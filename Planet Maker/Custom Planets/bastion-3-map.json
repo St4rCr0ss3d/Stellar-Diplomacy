@@ -1,0 +1,339 @@
+{
+  "name": "Bastion-3",
+  "biome": "Ecumenopolis",
+  "description": "A seemly vacant planetoid built as a defense against a forgotten foe. Reclaim the forgotten, but beware the still functioning assault droids defending their station.",
+  "maxStartingFactions": 2,
+  "stats": {
+    "totalMetropolises": 3,
+    "totalStarports": 2,
+    "totalGatewayPairs": 0,
+    "totalSpecialMarkers": 2,
+    "totalRegions": 10,
+    "totalHexes": 37,
+    "impassablePercent": 22
+  },
+  "bodies": [
+    {
+      "id": "body-1",
+      "name": "Bastion-3",
+      "radius": 3
+    }
+  ],
+  "regions": [
+    {
+      "id": "reg-1796432366165-60",
+      "bodyId": "body-1",
+      "name": "West Colony",
+      "impassable": false,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": -3,
+          "r": 0
+        },
+        {
+          "q": -2,
+          "r": 0
+        },
+        {
+          "q": -2,
+          "r": -1
+        },
+        {
+          "q": -3,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796432376888-850",
+      "bodyId": "body-1",
+      "name": "East Colony",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": 3,
+          "r": -1
+        },
+        {
+          "q": 2,
+          "r": 0
+        },
+        {
+          "q": 2,
+          "r": 1
+        },
+        {
+          "q": 3,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796432379648-470",
+      "bodyId": "body-1",
+      "name": "North Flak Battery",
+      "impassable": false,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": 1,
+          "r": -3
+        },
+        {
+          "q": 1,
+          "r": -2
+        },
+        {
+          "q": 2,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796432381536-509",
+      "bodyId": "body-1",
+      "name": "South Flak Battery",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": -1,
+          "r": 2
+        },
+        {
+          "q": -2,
+          "r": 3
+        },
+        {
+          "q": -1,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796432408377-713",
+      "bodyId": "body-1",
+      "name": "Central Command Hub",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": -1,
+          "r": 1
+        },
+        {
+          "q": 0,
+          "r": 0
+        },
+        {
+          "q": 1,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796432431592-226",
+      "bodyId": "body-1",
+      "name": "Steel Spires",
+      "impassable": true,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": 0,
+          "r": -3
+        },
+        {
+          "q": 0,
+          "r": -2
+        },
+        {
+          "q": 2,
+          "r": -2
+        },
+        {
+          "q": 3,
+          "r": -3
+        },
+        {
+          "q": 0,
+          "r": 2
+        },
+        {
+          "q": 0,
+          "r": 3
+        },
+        {
+          "q": -2,
+          "r": 2
+        },
+        {
+          "q": -3,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796432459317-196",
+      "bodyId": "body-1",
+      "name": "Reactor Room",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": -1,
+          "r": -2
+        },
+        {
+          "q": -1,
+          "r": -1
+        },
+        {
+          "q": 0,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796432461659-776",
+      "bodyId": "body-1",
+      "name": "Life Support Bay",
+      "impassable": false,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 1
+        },
+        {
+          "q": 1,
+          "r": 1
+        },
+        {
+          "q": 1,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796432465273-478",
+      "bodyId": "body-1",
+      "name": "West Corridor",
+      "impassable": false,
+      "color": "#6366f1",
+      "hexes": [
+        {
+          "q": -1,
+          "r": 0
+        },
+        {
+          "q": -2,
+          "r": 1
+        },
+        {
+          "q": -3,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796432469025-941",
+      "bodyId": "body-1",
+      "name": "East Corridor",
+      "impassable": false,
+      "color": "#84cc16",
+      "hexes": [
+        {
+          "q": 1,
+          "r": 0
+        },
+        {
+          "q": 2,
+          "r": -1
+        },
+        {
+          "q": 3,
+          "r": -2
+        }
+      ]
+    }
+  ],
+  "markers": {
+    "metropolises": [
+      {
+        "bodyId": "body-1",
+        "q": 0,
+        "r": 0,
+        "regionId": "reg-1796432408377-713"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 3,
+        "r": 0,
+        "regionId": "reg-1796432376888-850"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -3,
+        "r": 0,
+        "regionId": "reg-1796432366165-60"
+      }
+    ],
+    "starports": [
+      {
+        "bodyId": "body-1",
+        "q": 2,
+        "r": -3,
+        "regionId": "reg-1796432379648-470"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -2,
+        "r": 3,
+        "regionId": "reg-1796432381536-509"
+      }
+    ],
+    "gateways": [],
+    "special": [
+      {
+        "id": "sp-1796432303844",
+        "bodyId": "body-1",
+        "q": 1,
+        "r": -2,
+        "label": "Automated Defense Hub",
+        "note": "Serves as a metropolis for an NPC faction which captures territory and defends (using the scripted AI.) Capture this sector to reduce their supply."
+      },
+      {
+        "id": "sp-1796432318317",
+        "bodyId": "body-1",
+        "q": -1,
+        "r": 2,
+        "label": "Automated Defense Hub",
+        "note": "Serves as a metropolis for an NPC faction which captures territory and defends (using the scripted AI.) Capture this sector to reduce their supply."
+      }
+    ]
+  },
+  "hexPalette": {
+    "planetClear": "#596369",
+    "planetObstruct": "#2b2b2b",
+    "moonClear": "#172554",
+    "moonObstruct": "#334155",
+    "extra1": "#ff5252",
+    "extra2": "#2bb667"
+  },
+  "hexColors": {
+    "body-1:-3,0": "extra2",
+    "body-1:-2,-1": "extra2",
+    "body-1:-2,0": "extra2",
+    "body-1:-3,1": "extra2",
+    "body-1:3,-1": "extra2",
+    "body-1:2,0": "extra2",
+    "body-1:2,1": "extra2",
+    "body-1:3,0": "extra2",
+    "body-1:1,-3": "extra1",
+    "body-1:2,-3": "extra1",
+    "body-1:-2,3": "extra1",
+    "body-1:-1,3": "extra1"
+  }
+}

@@ -1,0 +1,732 @@
+{
+  "name": "Bastion-9",
+  "biome": "Jungle",
+  "description": "A overgrown planet with a massive derelict defense structure built around it. Conquer the ruins, but beware the still functioning assault droids hiding in the trees.",
+  "maxStartingFactions": 4,
+  "stats": {
+    "totalMetropolises": 8,
+    "totalStarports": 4,
+    "totalGatewayPairs": 0,
+    "totalSpecialMarkers": 2,
+    "totalRegions": 22,
+    "totalHexes": 91,
+    "impassablePercent": 12
+  },
+  "bodies": [
+    {
+      "id": "body-1",
+      "name": "Bastion-9",
+      "radius": 5
+    }
+  ],
+  "regions": [
+    {
+      "id": "reg-1796430273873-981",
+      "bodyId": "body-1",
+      "name": "Bastion Core",
+      "impassable": false,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": -1
+        },
+        {
+          "q": -1,
+          "r": 1
+        },
+        {
+          "q": 0,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796430438377-73",
+      "bodyId": "body-1",
+      "name": "Battlements Ruins",
+      "impassable": true,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": 1,
+          "r": -2
+        },
+        {
+          "q": 1,
+          "r": -3
+        },
+        {
+          "q": 2,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796430467832-858",
+      "bodyId": "body-1",
+      "name": "Orbital Battlements",
+      "impassable": false,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": -1,
+          "r": 2
+        },
+        {
+          "q": -2,
+          "r": 3
+        },
+        {
+          "q": -1,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796430551775-995",
+      "bodyId": "body-1",
+      "name": "Steel Spires",
+      "impassable": true,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": 0,
+          "r": -5
+        },
+        {
+          "q": 0,
+          "r": -4
+        },
+        {
+          "q": 4,
+          "r": -4
+        },
+        {
+          "q": 5,
+          "r": -5
+        },
+        {
+          "q": 0,
+          "r": 5
+        },
+        {
+          "q": 0,
+          "r": 4
+        },
+        {
+          "q": -5,
+          "r": 5
+        },
+        {
+          "q": -4,
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "reg-1796430576630-638",
+      "bodyId": "body-1",
+      "name": "Hydraulics Riverside",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": -1,
+          "r": -4
+        },
+        {
+          "q": -1,
+          "r": -3
+        },
+        {
+          "q": -2,
+          "r": -2
+        },
+        {
+          "q": -2,
+          "r": -1
+        },
+        {
+          "q": -2,
+          "r": 0
+        },
+        {
+          "q": -3,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796430653363-888",
+      "bodyId": "body-1",
+      "name": "Bramblefen",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": -1,
+          "r": -2
+        },
+        {
+          "q": 0,
+          "r": -3
+        },
+        {
+          "q": 0,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796430776087-178",
+      "bodyId": "body-1",
+      "name": "Collapsed Relay",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": -1,
+          "r": -1
+        },
+        {
+          "q": -1,
+          "r": 0
+        },
+        {
+          "q": -2,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796430805025-981",
+      "bodyId": "body-1",
+      "name": "Canopy Trench",
+      "impassable": false,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": 1,
+          "r": 2
+        },
+        {
+          "q": 2,
+          "r": 1
+        },
+        {
+          "q": 3,
+          "r": 0
+        },
+        {
+          "q": 4,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": 2
+        },
+        {
+          "q": 0,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796430836307-132",
+      "bodyId": "body-1",
+      "name": "Battery Ridge",
+      "impassable": false,
+      "color": "#6366f1",
+      "hexes": [
+        {
+          "q": 1,
+          "r": 1
+        },
+        {
+          "q": 1,
+          "r": 0
+        },
+        {
+          "q": 2,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796430867776-858",
+      "bodyId": "body-1",
+      "name": "Gloomroot Thicket",
+      "impassable": false,
+      "color": "#84cc16",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 2
+        },
+        {
+          "q": -3,
+          "r": 3
+        },
+        {
+          "q": -3,
+          "r": 2
+        },
+        {
+          "q": -4,
+          "r": 3
+        },
+        {
+          "q": -5,
+          "r": 4
+        },
+        {
+          "q": -3,
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "reg-1796430938934-263",
+      "bodyId": "body-1",
+      "name": "Rusty Hollow",
+      "impassable": false,
+      "color": "#fb923c",
+      "hexes": [
+        {
+          "q": 1,
+          "r": -4
+        },
+        {
+          "q": 2,
+          "r": -4
+        },
+        {
+          "q": 2,
+          "r": -5
+        },
+        {
+          "q": 1,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796430965147-16",
+      "bodyId": "body-1",
+      "name": "Oily Marsh",
+      "impassable": false,
+      "color": "#22d3ee",
+      "hexes": [
+        {
+          "q": -5,
+          "r": 3
+        },
+        {
+          "q": -4,
+          "r": 2
+        },
+        {
+          "q": -5,
+          "r": 2
+        },
+        {
+          "q": -4,
+          "r": 1
+        },
+        {
+          "q": -4,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796430974711-913",
+      "bodyId": "body-1",
+      "name": "Mossy Basin",
+      "impassable": false,
+      "color": "#c084fc",
+      "hexes": [
+        {
+          "q": -5,
+          "r": 0
+        },
+        {
+          "q": -5,
+          "r": 1
+        },
+        {
+          "q": -4,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796430977413-521",
+      "bodyId": "body-1",
+      "name": "Toxic Overgrowth",
+      "impassable": false,
+      "color": "#4ade80",
+      "hexes": [
+        {
+          "q": -3,
+          "r": 0
+        },
+        {
+          "q": -3,
+          "r": -1
+        },
+        {
+          "q": -3,
+          "r": -2
+        },
+        {
+          "q": -2,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796431141454-544",
+      "bodyId": "body-1",
+      "name": "Sunken Slag Trench",
+      "impassable": false,
+      "color": "#f87171",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -2
+        },
+        {
+          "q": 3,
+          "r": -3
+        },
+        {
+          "q": 3,
+          "r": -4
+        },
+        {
+          "q": 4,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796431162796-573",
+      "bodyId": "body-1",
+      "name": "Hidden Clearing",
+      "impassable": false,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": 3,
+          "r": -5
+        },
+        {
+          "q": 4,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796431210639-624",
+      "bodyId": "body-1",
+      "name": "Scarred Battlegrounds",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": -3,
+          "r": 5
+        },
+        {
+          "q": -2,
+          "r": 5
+        },
+        {
+          "q": -1,
+          "r": 5
+        },
+        {
+          "q": -1,
+          "r": 4
+        },
+        {
+          "q": -2,
+          "r": 4
+        },
+        {
+          "q": -4,
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796431336608-665",
+      "bodyId": "body-1",
+      "name": "Salvager Hideout",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": 1,
+          "r": 4
+        },
+        {
+          "q": 1,
+          "r": 3
+        },
+        {
+          "q": 2,
+          "r": 3
+        },
+        {
+          "q": 3,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796431348383-5",
+      "bodyId": "body-1",
+      "name": "Ruined Overlook",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": 2,
+          "r": 2
+        },
+        {
+          "q": 3,
+          "r": 1
+        },
+        {
+          "q": 4,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796431467415-777",
+      "bodyId": "body-1",
+      "name": "Clearcut Fields",
+      "impassable": false,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": 2,
+          "r": 0
+        },
+        {
+          "q": 3,
+          "r": -1
+        },
+        {
+          "q": 4,
+          "r": -2
+        },
+        {
+          "q": 3,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796431557143-182",
+      "bodyId": "body-1",
+      "name": "Acidic Swamp",
+      "impassable": false,
+      "color": "#6366f1",
+      "hexes": [
+        {
+          "q": 5,
+          "r": -4
+        },
+        {
+          "q": 5,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796431570469-94",
+      "bodyId": "body-1",
+      "name": "Derelict Factory",
+      "impassable": false,
+      "color": "#84cc16",
+      "hexes": [
+        {
+          "q": 4,
+          "r": -1
+        },
+        {
+          "q": 5,
+          "r": -2
+        },
+        {
+          "q": 5,
+          "r": -1
+        },
+        {
+          "q": 5,
+          "r": 0
+        }
+      ]
+    }
+  ],
+  "markers": {
+    "metropolises": [
+      {
+        "bodyId": "body-1",
+        "q": -5,
+        "r": 0,
+        "regionId": "reg-1796430974711-913"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 4,
+        "r": -5,
+        "regionId": "reg-1796431162796-573"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 1,
+        "r": 4,
+        "regionId": "reg-1796431336608-665"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 5,
+        "r": -1,
+        "regionId": "reg-1796431570469-94"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 0,
+        "r": -3,
+        "regionId": "reg-1796430653363-888"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -4,
+        "r": 5,
+        "regionId": "reg-1796431210639-624"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -5,
+        "r": 3,
+        "regionId": "reg-1796430965147-16"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 0,
+        "r": -1,
+        "regionId": "reg-1796430273873-981"
+      }
+    ],
+    "starports": [
+      {
+        "bodyId": "body-1",
+        "q": 1,
+        "r": -1,
+        "regionId": "reg-1796430273873-981"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -1,
+        "r": 1,
+        "regionId": "reg-1796430273873-981"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 1,
+        "r": 0,
+        "regionId": "reg-1796430836307-132"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -1,
+        "r": 0,
+        "regionId": "reg-1796430776087-178"
+      }
+    ],
+    "gateways": [],
+    "special": [
+      {
+        "id": "sp-1796430434489",
+        "bodyId": "body-1",
+        "q": 0,
+        "r": 0,
+        "label": "Automated Defense Hub",
+        "note": "Serves as a metropolis for an NPC faction which captures territory and defends (using the scripted AI.) Capture this sector to reduce their supply."
+      },
+      {
+        "id": "sp-1796430525551",
+        "bodyId": "body-1",
+        "q": -1,
+        "r": 2,
+        "label": "Automated Defense Hub",
+        "note": "Serves as a metropolis for an NPC faction which captures territory and defends (using the scripted AI.) Capture this sector to reduce their supply."
+      }
+    ]
+  },
+  "hexPalette": {
+    "planetClear": "#115f21",
+    "planetObstruct": "#12161c",
+    "moonClear": "#172554",
+    "moonObstruct": "#334155",
+    "extra1": "#7e7f9a",
+    "extra2": "#034f39"
+  },
+  "hexColors": {
+    "body-1:0,-1": "extra1",
+    "body-1:1,-1": "extra1",
+    "body-1:0,0": "extra1",
+    "body-1:-1,1": "extra1",
+    "body-1:0,1": "extra1",
+    "body-1:2,-1": "extra1",
+    "body-1:1,0": "extra1",
+    "body-1:1,1": "extra1",
+    "body-1:-1,-1": "extra1",
+    "body-1:-1,0": "extra1",
+    "body-1:-2,1": "extra1",
+    "body-1:-1,2": "extra1",
+    "body-1:-2,3": "extra1",
+    "body-1:-1,3": "extra1",
+    "body-1:1,-3": "extra1",
+    "body-1:2,-3": "extra1",
+    "body-1:1,-2": "extra1",
+    "body-1:-1,-4": "extra2",
+    "body-1:-1,-3": "extra2",
+    "body-1:-2,-2": "extra2",
+    "body-1:-2,-1": "extra2",
+    "body-1:-2,0": "extra2",
+    "body-1:-3,1": "extra2",
+    "body-1:4,0": "extra2",
+    "body-1:3,0": "extra2",
+    "body-1:2,1": "extra2",
+    "body-1:1,2": "extra2",
+    "body-1:0,3": "extra2",
+    "body-1:0,2": "extra2",
+    "body-1:-4,5": "extra2",
+    "body-1:-3,5": "extra2",
+    "body-1:-2,5": "extra2",
+    "body-1:-1,5": "extra2",
+    "body-1:-1,4": "extra2",
+    "body-1:-2,4": "extra2",
+    "body-1:2,-2": "extra2",
+    "body-1:3,-3": "extra2",
+    "body-1:3,-4": "extra2",
+    "body-1:4,-3": "extra2"
+  }
+}

@@ -1,0 +1,558 @@
+{
+  "name": "Gundhimir Singh",
+  "biome": "Mushroom Forests and Crystal Moon",
+  "description": "A exotic planet covered in strange megaflora fungi which cover most of the planet and are known for their hallucinogenic properties. Its crystalline moon's equator is impassible.",
+  "maxStartingFactions": 3,
+  "stats": {
+    "totalMetropolises": 5,
+    "totalStarports": 2,
+    "totalGatewayPairs": 2,
+    "totalSpecialMarkers": 1,
+    "totalRegions": 15,
+    "totalHexes": 68,
+    "impassablePercent": 13
+  },
+  "bodies": [
+    {
+      "id": "body-1",
+      "name": "Gundhimir",
+      "radius": 4
+    },
+    {
+      "id": "body-2",
+      "name": "Singh",
+      "radius": 1
+    }
+  ],
+  "regions": [
+    {
+      "id": "reg-1796439078410-982",
+      "bodyId": "body-2",
+      "name": "North Pole",
+      "impassable": false,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": 0,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796439081744-950",
+      "bodyId": "body-2",
+      "name": "South Pole",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": -1,
+          "r": 1
+        },
+        {
+          "q": 0,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796439085289-478",
+      "bodyId": "body-2",
+      "name": "Crystaline Equator",
+      "impassable": true,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 0
+        },
+        {
+          "q": -1,
+          "r": 0
+        },
+        {
+          "q": 1,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796439183200-455",
+      "bodyId": "body-1",
+      "name": "The Great Shroom",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 0
+        },
+        {
+          "q": 1,
+          "r": 0
+        },
+        {
+          "q": 1,
+          "r": -1
+        },
+        {
+          "q": 0,
+          "r": -1
+        },
+        {
+          "q": -1,
+          "r": 0
+        },
+        {
+          "q": -1,
+          "r": 1
+        },
+        {
+          "q": 0,
+          "r": 1
+        },
+        {
+          "q": 1,
+          "r": 1
+        },
+        {
+          "q": 1,
+          "r": 2
+        },
+        {
+          "q": 2,
+          "r": 2
+        },
+        {
+          "q": -2,
+          "r": 1
+        },
+        {
+          "q": -3,
+          "r": 2
+        },
+        {
+          "q": -4,
+          "r": 2
+        },
+        {
+          "q": -3,
+          "r": 3
+        },
+        {
+          "q": -1,
+          "r": -1
+        },
+        {
+          "q": -1,
+          "r": -2
+        },
+        {
+          "q": 0,
+          "r": -3
+        },
+        {
+          "q": -2,
+          "r": -2
+        },
+        {
+          "q": 2,
+          "r": -2
+        },
+        {
+          "q": 3,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796439333905-437",
+      "bodyId": "body-1",
+      "name": "Trippy Sound",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": 1,
+          "r": -3
+        },
+        {
+          "q": 0,
+          "r": -2
+        },
+        {
+          "q": 1,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796439376136-533",
+      "bodyId": "body-1",
+      "name": "The Undergrowth",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": -1,
+          "r": 3
+        },
+        {
+          "q": -2,
+          "r": 4
+        },
+        {
+          "q": -1,
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "reg-1796439379095-749",
+      "bodyId": "body-1",
+      "name": "The Biodome",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": -4,
+          "r": 0
+        },
+        {
+          "q": -3,
+          "r": 0
+        },
+        {
+          "q": -3,
+          "r": -1
+        },
+        {
+          "q": -2,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796439383198-271",
+      "bodyId": "body-1",
+      "name": "Stinkhorn Descent",
+      "impassable": false,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 0
+        },
+        {
+          "q": -3,
+          "r": 1
+        },
+        {
+          "q": -4,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796439402628-610",
+      "bodyId": "body-1",
+      "name": "Rotting Roots",
+      "impassable": false,
+      "color": "#84cc16",
+      "hexes": [
+        {
+          "q": -4,
+          "r": 3
+        },
+        {
+          "q": -4,
+          "r": 4
+        },
+        {
+          "q": -3,
+          "r": 4
+        },
+        {
+          "q": -2,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796439408682-338",
+      "bodyId": "body-1",
+      "name": "Stinkhorn Ascent",
+      "impassable": false,
+      "color": "#fb923c",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 2
+        },
+        {
+          "q": -1,
+          "r": 2
+        },
+        {
+          "q": 0,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796439415392-128",
+      "bodyId": "body-1",
+      "name": "Toadstool Fields",
+      "impassable": false,
+      "color": "#c084fc",
+      "hexes": [
+        {
+          "q": 4,
+          "r": -1
+        },
+        {
+          "q": 4,
+          "r": 0
+        },
+        {
+          "q": 4,
+          "r": -2
+        },
+        {
+          "q": 3,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796439420604-270",
+      "bodyId": "body-1",
+      "name": "Hanging Moss Canopy",
+      "impassable": false,
+      "color": "#4ade80",
+      "hexes": [
+        {
+          "q": 3,
+          "r": 1
+        },
+        {
+          "q": 2,
+          "r": 1
+        },
+        {
+          "q": 2,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796439423851-470",
+      "bodyId": "body-1",
+      "name": "Spore Concentration Area",
+      "impassable": true,
+      "color": "#f87171",
+      "hexes": [
+        {
+          "q": 3,
+          "r": -1
+        },
+        {
+          "q": 2,
+          "r": -1
+        },
+        {
+          "q": 4,
+          "r": -3
+        },
+        {
+          "q": 0,
+          "r": 3
+        },
+        {
+          "q": 1,
+          "r": 3
+        },
+        {
+          "q": 0,
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "reg-1796439431912-74",
+      "bodyId": "body-1",
+      "name": "Mycelium Plateau",
+      "impassable": false,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -3
+        },
+        {
+          "q": 3,
+          "r": -4
+        },
+        {
+          "q": 4,
+          "r": -4
+        },
+        {
+          "q": 3,
+          "r": -3
+        },
+        {
+          "q": 2,
+          "r": -4
+        }
+      ]
+    },
+    {
+      "id": "reg-1796439435018-805",
+      "bodyId": "body-1",
+      "name": "Laughing Caves",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": 1,
+          "r": -4
+        },
+        {
+          "q": 0,
+          "r": -4
+        },
+        {
+          "q": -1,
+          "r": -3
+        }
+      ]
+    }
+  ],
+  "markers": {
+    "metropolises": [
+      {
+        "bodyId": "body-2",
+        "q": 1,
+        "r": -1,
+        "regionId": "reg-1796439078410-982"
+      },
+      {
+        "bodyId": "body-2",
+        "q": -1,
+        "r": 1,
+        "regionId": "reg-1796439081744-950"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -4,
+        "r": 0,
+        "regionId": "reg-1796439379095-749"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 4,
+        "r": -1,
+        "regionId": "reg-1796439415392-128"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -1,
+        "r": 3,
+        "regionId": "reg-1796439376136-533"
+      }
+    ],
+    "starports": [
+      {
+        "bodyId": "body-1",
+        "q": 0,
+        "r": 0,
+        "regionId": "reg-1796439183200-455"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 3,
+        "r": -4,
+        "regionId": "reg-1796439431912-74"
+      }
+    ],
+    "gateways": [
+      {
+        "id": "gw-1796440506971",
+        "from": {
+          "bodyId": "body-2",
+          "q": 0,
+          "r": 1
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": -2,
+          "r": 3
+        }
+      },
+      {
+        "id": "gw-1796440510652",
+        "from": {
+          "bodyId": "body-2",
+          "q": 0,
+          "r": -1
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": 1,
+          "r": -3
+        }
+      }
+    ],
+    "special": [
+      {
+        "id": "sp-1796440303200",
+        "bodyId": "body-1",
+        "q": -1,
+        "r": 0,
+        "label": "Hallucenogic Spores",
+        "note": "At the end of turn 2, any army or starship in or supporting The Great Shroom change to a random faction on this planet until the end of turn 4."
+      }
+    ]
+  },
+  "hexPalette": {
+    "planetClear": "#144c10",
+    "planetObstruct": "#420039",
+    "moonClear": "#9faad1",
+    "moonObstruct": "#0048ad",
+    "extra1": "#e766f0",
+    "extra2": "#6ab03b"
+  },
+  "hexColors": {
+    "body-1:-2,-2": "extra1",
+    "body-1:-1,-2": "extra1",
+    "body-1:0,-3": "extra1",
+    "body-1:-1,-1": "extra1",
+    "body-1:-1,0": "extra1",
+    "body-1:-2,1": "extra1",
+    "body-1:-3,2": "extra1",
+    "body-1:-4,2": "extra1",
+    "body-1:-3,3": "extra1",
+    "body-1:-1,1": "extra1",
+    "body-1:0,1": "extra1",
+    "body-1:0,0": "extra1",
+    "body-1:0,-1": "extra1",
+    "body-1:1,-1": "extra1",
+    "body-1:2,-2": "extra1",
+    "body-1:3,-2": "extra1",
+    "body-1:1,0": "extra1",
+    "body-1:1,1": "extra1",
+    "body-1:1,2": "extra1",
+    "body-1:2,2": "extra1",
+    "body-1:-3,-1": "extra2",
+    "body-1:-2,-1": "extra2",
+    "body-1:-3,0": "extra2",
+    "body-1:-4,0": "extra2",
+    "body-1:4,-1": "extra2",
+    "body-1:-1,3": "extra2"
+  }
+}

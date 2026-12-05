@@ -1,0 +1,585 @@
+{
+  "name": "Arrakis",
+  "biome": "Desert",
+  "description": "A desert wasteland planet with dangerous sandworms ready to eat some hapless armies, but beneath the sands lies an invaluable resource which controls a universe.",
+  "maxStartingFactions": 3,
+  "stats": {
+    "totalMetropolises": 5,
+    "totalStarports": 2,
+    "totalGatewayPairs": 2,
+    "totalSpecialMarkers": 5,
+    "totalRegions": 16,
+    "totalHexes": 68,
+    "impassablePercent": 18
+  },
+  "bodies": [
+    {
+      "id": "body-1",
+      "name": "Arrakis",
+      "radius": 4
+    },
+    {
+      "id": "body-2",
+      "name": "Krelln",
+      "radius": 1
+    }
+  ],
+  "regions": [
+    {
+      "id": "reg-1796422239605-674",
+      "bodyId": "body-1",
+      "name": "Carthag",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -3
+        },
+        {
+          "q": 3,
+          "r": -4
+        },
+        {
+          "q": 3,
+          "r": -3
+        },
+        {
+          "q": 4,
+          "r": -4
+        }
+      ]
+    },
+    {
+      "id": "reg-1796422246011-664",
+      "bodyId": "body-1",
+      "name": "Arrakeen",
+      "impassable": false,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": 0,
+          "r": -4
+        },
+        {
+          "q": 1,
+          "r": -4
+        },
+        {
+          "q": 0,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796422275549-842",
+      "bodyId": "body-1",
+      "name": "Sietch Tabr",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796422279467-278",
+      "bodyId": "body-1",
+      "name": "Tuek's Sietch",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": 2,
+          "r": 1
+        },
+        {
+          "q": 3,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796422284914-210",
+      "bodyId": "body-1",
+      "name": "Barrier Wall",
+      "impassable": true,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": 2,
+          "r": 0
+        },
+        {
+          "q": 1,
+          "r": 1
+        },
+        {
+          "q": 1,
+          "r": 2
+        },
+        {
+          "q": 0,
+          "r": -1
+        },
+        {
+          "q": 0,
+          "r": 4
+        },
+        {
+          "q": 3,
+          "r": 0
+        },
+        {
+          "q": -1,
+          "r": -2
+        },
+        {
+          "q": -1,
+          "r": -1
+        },
+        {
+          "q": 0,
+          "r": 2
+        },
+        {
+          "q": -3,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796422315836-322",
+      "bodyId": "body-1",
+      "name": "Broken Land",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": 4,
+          "r": 0
+        },
+        {
+          "q": 4,
+          "r": -1
+        },
+        {
+          "q": 4,
+          "r": -2
+        },
+        {
+          "q": 3,
+          "r": -1
+        },
+        {
+          "q": 2,
+          "r": -1
+        },
+        {
+          "q": 2,
+          "r": -2
+        },
+        {
+          "q": 1,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796422344743-96",
+      "bodyId": "body-1",
+      "name": "The Great Flat",
+      "impassable": false,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": -2,
+          "r": -1
+        },
+        {
+          "q": -2,
+          "r": -2
+        },
+        {
+          "q": -3,
+          "r": -1
+        },
+        {
+          "q": -4,
+          "r": 0
+        },
+        {
+          "q": -3,
+          "r": 0
+        },
+        {
+          "q": -3,
+          "r": 1
+        },
+        {
+          "q": -1,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796422431185-254",
+      "bodyId": "body-1",
+      "name": "Arsunt Desert",
+      "impassable": false,
+      "color": "#6366f1",
+      "hexes": [
+        {
+          "q": -1,
+          "r": 0
+        },
+        {
+          "q": 1,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": 1
+        },
+        {
+          "q": -2,
+          "r": 1
+        },
+        {
+          "q": -1,
+          "r": 2
+        },
+        {
+          "q": -1,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796422497236-410",
+      "bodyId": "body-1",
+      "name": "South Mesa",
+      "impassable": false,
+      "color": "#84cc16",
+      "hexes": [
+        {
+          "q": 2,
+          "r": 2
+        },
+        {
+          "q": 1,
+          "r": 3
+        },
+        {
+          "q": -1,
+          "r": 3
+        },
+        {
+          "q": -2,
+          "r": 4
+        },
+        {
+          "q": -1,
+          "r": 4
+        },
+        {
+          "q": -3,
+          "r": 4
+        },
+        {
+          "q": 0,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796422533892-467",
+      "bodyId": "body-1",
+      "name": "Habbanya Flat",
+      "impassable": false,
+      "color": "#fb923c",
+      "hexes": [
+        {
+          "q": -4,
+          "r": 1
+        },
+        {
+          "q": -4,
+          "r": 2
+        },
+        {
+          "q": -4,
+          "r": 3
+        },
+        {
+          "q": -4,
+          "r": 4
+        },
+        {
+          "q": -3,
+          "r": 3
+        },
+        {
+          "q": -2,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796423194778-644",
+      "bodyId": "body-2",
+      "name": "Titanium Mines",
+      "impassable": false,
+      "color": "#c084fc",
+      "hexes": [
+        {
+          "q": 1,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": 1
+        },
+        {
+          "q": -1,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796423332126-511",
+      "bodyId": "body-2",
+      "name": "Imperial Observatory",
+      "impassable": false,
+      "color": "#4ade80",
+      "hexes": [
+        {
+          "q": 0,
+          "r": -1
+        },
+        {
+          "q": 0,
+          "r": 0
+        },
+        {
+          "q": -1,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796423391659-437",
+      "bodyId": "body-1",
+      "name": "Shield Wall",
+      "impassable": true,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": 4,
+          "r": -3
+        },
+        {
+          "q": 3,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796423430276-366",
+      "bodyId": "body-1",
+      "name": "Imperial Basin",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -4
+        },
+        {
+          "q": 1,
+          "r": -3
+        },
+        {
+          "q": 0,
+          "r": -2
+        },
+        {
+          "q": 1,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796423895222-791",
+      "bodyId": "body-1",
+      "name": "Habbanya Sietch",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796424742467-727",
+      "bodyId": "body-1",
+      "name": "Polar Sink",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 0
+        }
+      ]
+    }
+  ],
+  "markers": {
+    "metropolises": [
+      {
+        "bodyId": "body-1",
+        "q": 0,
+        "r": -3,
+        "regionId": "reg-1796422246011-664"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 3,
+        "r": -4,
+        "regionId": "reg-1796422239605-674"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 2,
+        "r": 1,
+        "regionId": "reg-1796422279467-278"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -2,
+        "r": 0,
+        "regionId": "reg-1796422275549-842"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -2,
+        "r": 3,
+        "regionId": "reg-1796423895222-791"
+      }
+    ],
+    "starports": [
+      {
+        "bodyId": "body-1",
+        "q": 1,
+        "r": -4,
+        "regionId": "reg-1796422246011-664"
+      },
+      {
+        "bodyId": "body-2",
+        "q": 0,
+        "r": 1,
+        "regionId": "reg-1796423194778-644"
+      }
+    ],
+    "gateways": [
+      {
+        "id": "gw-1796422234152",
+        "from": {
+          "bodyId": "body-2",
+          "q": 0,
+          "r": 0
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": 2,
+          "r": -3
+        }
+      },
+      {
+        "id": "gw-1796424778843",
+        "from": {
+          "bodyId": "body-1",
+          "q": 0,
+          "r": 0
+        },
+        "to": {
+          "bodyId": "body-2",
+          "q": -1,
+          "r": 1
+        }
+      }
+    ],
+    "special": [
+      {
+        "id": "sp-1796422806443",
+        "bodyId": "body-1",
+        "q": -2,
+        "r": -1,
+        "label": "Spice Blow/ Sandworm Threat",
+        "note": "Each year, one of the five marked deserts receives two spice starports. Spice starports persist until a sandworm strike destroys them. After Turn 4 on Arrakis each year, sandworms strike two of the five marked deserts. Each strike removes all armies and spice starports in that desert and returns the region to neutral. The desert that received spice starports this year can be struck."
+      },
+      {
+        "id": "sp-1796422848547",
+        "bodyId": "body-1",
+        "q": 2,
+        "r": -1,
+        "label": "Spice Blow/ Sandworm Threat",
+        "note": "Each year, one of the five marked deserts receives two spice starports. Spice starports persist until a sandworm strike destroys them. After Turn 4 on Arrakis each year, sandworms strike two of the five marked deserts. Each strike removes all armies and spice starports in that desert and returns the region to neutral. The desert that received spice starports this year can be struck."
+      },
+      {
+        "id": "sp-1796422884719",
+        "bodyId": "body-1",
+        "q": 0,
+        "r": 3,
+        "label": "Spice Blow/ Sandworm Threat",
+        "note": "Each year, one of the five marked deserts receives two spice starports. Spice starports persist until a sandworm strike destroys them. After Turn 4 on Arrakis each year, sandworms strike two of the five marked deserts. Each strike removes all armies and spice starports in that desert and returns the region to neutral. The desert that received spice starports this year can be struck."
+      },
+      {
+        "id": "sp-1796424144075",
+        "bodyId": "body-1",
+        "q": -2,
+        "r": 2,
+        "label": "Spice Blow/ Sandworm Threat",
+        "note": "Each year, one of the five marked deserts receives two spice starports. Spice starports persist until a sandworm strike destroys them. After Turn 4 on Arrakis each year, sandworms strike two of the five marked deserts. Each strike removes all armies and spice starports in that desert and returns the region to neutral. The desert that received spice starports this year can be struck."
+      },
+      {
+        "id": "sp-1796424740320",
+        "bodyId": "body-1",
+        "q": -2,
+        "r": 1,
+        "label": "Spice Blow/ Sandworm Threat",
+        "note": "Each year, one of the five marked deserts receives two spice starports. Spice starports persist until a sandworm strike destroys them. After Turn 4 on Arrakis each year, sandworms strike two of the five marked deserts. Each strike removes all armies and spice starports in that desert and returns the region to neutral. The desert that received spice starports this year can be struck."
+      }
+    ]
+  },
+  "hexPalette": {
+    "planetClear": "#dfc95d",
+    "planetObstruct": "#57250f",
+    "moonClear": "#848a9f",
+    "moonObstruct": "#334155",
+    "extra1": "#c3983c",
+    "extra2": "#aeeae6"
+  },
+  "hexColors": {
+    "body-1:0,-4": "extra1",
+    "body-1:1,-4": "extra1",
+    "body-1:0,-3": "extra1",
+    "body-1:2,-3": "extra1",
+    "body-1:3,-4": "extra1",
+    "body-1:4,-4": "extra1",
+    "body-1:3,-3": "extra1",
+    "body-1:-2,0": "extra1",
+    "body-1:-2,3": "extra1",
+    "body-1:2,1": "extra1",
+    "body-1:3,1": "extra1",
+    "body-1:0,0": "extra2"
+  }
+}

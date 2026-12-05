@@ -1,0 +1,469 @@
+{
+  "name": "Ganymede",
+  "biome": "Oceanic",
+  "description": "A small planet with most of its surface covered in water. The planet has one large landmass with a central low ground that floods every other year.",
+  "maxStartingFactions": 3,
+  "stats": {
+    "totalMetropolises": 5,
+    "totalStarports": 2,
+    "totalGatewayPairs": 0,
+    "totalSpecialMarkers": 2,
+    "totalRegions": 12,
+    "totalHexes": 61,
+    "impassablePercent": 54
+  },
+  "bodies": [
+    {
+      "id": "body-1",
+      "name": "Ganymede",
+      "radius": 4
+    }
+  ],
+  "regions": [
+    {
+      "id": "reg-1796441157843-194",
+      "bodyId": "body-1",
+      "name": "Mount Poseiden",
+      "impassable": false,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": -2,
+          "r": -1
+        },
+        {
+          "q": -1,
+          "r": -1
+        },
+        {
+          "q": 0,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796441163547-675",
+      "bodyId": "body-1",
+      "name": "North Beach",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": -1,
+          "r": -2
+        },
+        {
+          "q": -2,
+          "r": -2
+        },
+        {
+          "q": -1,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796441168582-565",
+      "bodyId": "body-1",
+      "name": "Ice Flats",
+      "impassable": false,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -2
+        },
+        {
+          "q": 3,
+          "r": -3
+        },
+        {
+          "q": 4,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796441171846-39",
+      "bodyId": "body-1",
+      "name": "Basin Overlook",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -1
+        },
+        {
+          "q": 3,
+          "r": -2
+        },
+        {
+          "q": 3,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796441175412-379",
+      "bodyId": "body-1",
+      "name": "Icy Cliffs",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": 4,
+          "r": -2
+        },
+        {
+          "q": 4,
+          "r": -1
+        },
+        {
+          "q": 3,
+          "r": 0
+        },
+        {
+          "q": 2,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796441202086-144",
+      "bodyId": "body-1",
+      "name": "Marshland",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 2
+        },
+        {
+          "q": -2,
+          "r": 3
+        },
+        {
+          "q": -1,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796441206388-947",
+      "bodyId": "body-1",
+      "name": "Mount Neptune",
+      "impassable": false,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": 1,
+          "r": 2
+        },
+        {
+          "q": 0,
+          "r": 3
+        },
+        {
+          "q": 1,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796441208530-211",
+      "bodyId": "body-1",
+      "name": "Fisherman's Wharf",
+      "impassable": false,
+      "color": "#6366f1",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 4
+        },
+        {
+          "q": -1,
+          "r": 3
+        },
+        {
+          "q": -1,
+          "r": 4
+        },
+        {
+          "q": 0,
+          "r": 4
+        },
+        {
+          "q": 0,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796441251716-918",
+      "bodyId": "body-1",
+      "name": "Deep Ocean",
+      "impassable": true,
+      "color": "#84cc16",
+      "hexes": [
+        {
+          "q": 0,
+          "r": -4
+        },
+        {
+          "q": 1,
+          "r": -4
+        },
+        {
+          "q": 2,
+          "r": -4
+        },
+        {
+          "q": 3,
+          "r": -4
+        },
+        {
+          "q": 4,
+          "r": -4
+        },
+        {
+          "q": 2,
+          "r": -3
+        },
+        {
+          "q": 1,
+          "r": -3
+        },
+        {
+          "q": 0,
+          "r": -3
+        },
+        {
+          "q": -3,
+          "r": -1
+        },
+        {
+          "q": -4,
+          "r": 0
+        },
+        {
+          "q": -3,
+          "r": 0
+        },
+        {
+          "q": -2,
+          "r": 0
+        },
+        {
+          "q": -2,
+          "r": 1
+        },
+        {
+          "q": -3,
+          "r": 1
+        },
+        {
+          "q": -4,
+          "r": 1
+        },
+        {
+          "q": -4,
+          "r": 2
+        },
+        {
+          "q": -3,
+          "r": 2
+        },
+        {
+          "q": -3,
+          "r": 3
+        },
+        {
+          "q": -4,
+          "r": 3
+        },
+        {
+          "q": -4,
+          "r": 4
+        },
+        {
+          "q": -3,
+          "r": 4
+        },
+        {
+          "q": 2,
+          "r": 1
+        },
+        {
+          "q": 2,
+          "r": 2
+        },
+        {
+          "q": 3,
+          "r": 1
+        },
+        {
+          "q": 4,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796441281855-284",
+      "bodyId": "body-1",
+      "name": "East Tidal Basin",
+      "impassable": true,
+      "color": "#fb923c",
+      "hexes": [
+        {
+          "q": 1,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": 0
+        },
+        {
+          "q": 1,
+          "r": 1
+        },
+        {
+          "q": 0,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796441557417-447",
+      "bodyId": "body-1",
+      "name": "West Tidal Basin",
+      "impassable": true,
+      "color": "#22d3ee",
+      "hexes": [
+        {
+          "q": 1,
+          "r": -2
+        },
+        {
+          "q": 0,
+          "r": -1
+        },
+        {
+          "q": -1,
+          "r": 1
+        },
+        {
+          "q": -1,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796441897592-278",
+      "bodyId": "body-1",
+      "name": "Basin Highlands",
+      "impassable": false,
+      "color": "#c084fc",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 0
+        }
+      ]
+    }
+  ],
+  "markers": {
+    "metropolises": [
+      {
+        "bodyId": "body-1",
+        "q": -1,
+        "r": -3,
+        "regionId": "reg-1796441163547-675"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -2,
+        "r": 4,
+        "regionId": "reg-1796441208530-211"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 4,
+        "r": -2,
+        "regionId": "reg-1796441175412-379"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 2,
+        "r": -2,
+        "regionId": "reg-1796441168582-565"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 0,
+        "r": 0,
+        "regionId": "reg-1796441897592-278"
+      }
+    ],
+    "starports": [
+      {
+        "bodyId": "body-1",
+        "q": -1,
+        "r": -1,
+        "regionId": "reg-1796441157843-194"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 1,
+        "r": 2,
+        "regionId": "reg-1796441206388-947"
+      }
+    ],
+    "gateways": [],
+    "special": [
+      {
+        "id": "sp-1796441506888",
+        "bodyId": "body-1",
+        "q": 1,
+        "r": -1,
+        "label": "Flooding",
+        "note": "Both tidal basins start flooded. They open together in even-numbered years and flood together in odd-numbered years. Flooding removes armies in either basin and returns both basins to neutral."
+      },
+      {
+        "id": "sp-1796441596170",
+        "bodyId": "body-1",
+        "q": 0,
+        "r": -1,
+        "label": "Flooding",
+        "note": "Both tidal basins start flooded. They open together in even-numbered years and flood together in odd-numbered years. Flooding removes armies in either basin and returns both basins to neutral."
+      }
+    ]
+  },
+  "hexPalette": {
+    "planetClear": "#368c2b",
+    "planetObstruct": "#002561",
+    "moonClear": "#172554",
+    "moonObstruct": "#334155",
+    "extra1": "#2acadf",
+    "extra2": "#e5de8a"
+  },
+  "hexColors": {
+    "body-1:1,-2": "extra1",
+    "body-1:0,-1": "extra1",
+    "body-1:-1,0": "extra1",
+    "body-1:-1,1": "extra1",
+    "body-1:0,1": "extra1",
+    "body-1:1,1": "extra1",
+    "body-1:1,0": "extra1",
+    "body-1:1,-1": "extra1",
+    "body-1:-1,-3": "extra2",
+    "body-1:0,2": "extra2",
+    "body-1:-1,2": "extra2",
+    "body-1:-2,2": "extra2",
+    "body-1:-2,3": "extra2",
+    "body-1:-2,4": "extra2",
+    "body-1:0,0": "extra2",
+    "body-1:-2,-2": "extra2"
+  }
+}

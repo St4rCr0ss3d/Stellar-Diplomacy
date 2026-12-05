@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>Planetary Campaign · Aphelion Accord</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="emblem" aria-hidden="true"><i></i></span><span>Aphelion <strong>Accord</strong></span></a>
+    <div class="top-actions">
+      <select id="replay" aria-label="Saved campaigns"><option value="">Saved campaigns</option></select>
+      <button id="sound" class="quiet" type="button" aria-pressed="false">Sound off</button>
+      <button id="stop" class="quiet" type="button" hidden>Stop campaign</button>
+      <button id="rules" class="quiet" type="button">Rules</button>
+    </div>
+  </header>
+  <main class="workspace" id="workspace" data-view="orbit">
+    <div class="masthead">
+      <div class="view-title"><p id="perspective">Emperor’s view</p><h1 id="view-heading" tabindex="-1">Orbital orrery</h1><p id="summary">Loading system…</p></div>
+      <div id="status" class="status waiting" role="status">Standby</div>
+    </div>
+    <p id="error" class="error" role="alert" hidden></p>
+    <div class="dashboard">
+      <section class="panel campaign-map" aria-labelledby="view-heading">
+          <div class="map-top orbital-toolbar orbit-only">
+            <strong id="orbital-year">Year 01</strong>
+            <label class="tilt-control">Orbital tilt <input id="tilt" type="range" min="27" max="70" value="52" aria-valuetext="52 degrees"><output id="tilt-angle" for="tilt">52°</output></label>
+          </div>
+          <div class="map-top surface-toolbar surface-only">
+            <button id="back-to-system" class="quiet" type="button"><span aria-hidden="true">←</span> Solar system</button>
+            <p id="world-info"></p>
+          </div>
+          <div id="playback" class="playback" hidden>
+            <label for="frames" id="playback-period">Timeline</label>
+            <input id="frames" aria-label="Campaign position" type="range" min="0" value="0">
+            <button id="latest" type="button" class="quiet" hidden>Latest</button>
+          </div>
+          <div id="viewport" class="camera-viewport">
+            <canvas id="orrery" aria-hidden="true"></canvas>
+            <div id="planet-targets" role="group" aria-label="Orbital planets"></div>
+            <div id="surface-scene" inert>
+              <svg id="hex-map" viewBox="0 -14 700 448" role="group" aria-label="Tactical hex map. Use the arrow keys to select a region."></svg>
+            </div>
+          </div>
+          <div class="chart-footer">
+            <div class="legend" aria-label="Map legend">
+              <span><span id="legend-metro" aria-hidden="true"></span> Metropolis</span>
+              <span><span id="legend-starport" aria-hidden="true"></span> Starport</span>
+              <span><span id="legend-gateway" aria-hidden="true"></span> Gateway pair</span>
+              <span class="surface-only" id="blocked-terrain" hidden><span id="blocked-colors" aria-hidden="true"></span> Blocked terrain</span>
+            </div>
+          </div>
+          <div id="orbital" class="orbital-strip surface-only" hidden></div>
+      </section>
+      <aside class="sidebar">
+        <section class="panel fleet-sanctions" id="sanctions-panel" aria-labelledby="sanctions-title" hidden>
+          <div class="section-head"><h2 id="sanctions-title">Fleet sanctions</h2></div>
+          <div id="sanctions"></div>
+        </section>
+        <section class="panel setup orbit-only" id="setup-panel" aria-labelledby="setup-title">
+          <div class="section-head"><h2 id="setup-title">Campaign setup</h2></div>
+          <form id="campaign-form">
+            <label>Players<select id="mode"><option value="demo">Scripted captains</option><option value="models" disabled>Configured LLMs</option></select></label>
+            <p id="players" class="field-hint"></p>
+            <div class="field-pairs">
+              <label>Factions<select id="seats"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option></select></label>
+              <label>Planets<input id="planets" type="number" min="1" max="8" placeholder="One per faction"></label>
+              <label>Generated gateway pairs<select id="gateways"><option value="2">2</option></select></label>
+              <label>Year limit<input id="years" type="number" value="8" min="1" max="100" required></label>
+              <label>Obstacle quota (%)<input id="obstacles" type="number" value="20" min="0" max="100" required></label>
+              <label>Map seed<input id="seed" type="text" maxlength="80" placeholder="Random"></label>
+            </div>
+            <details id="custom-planets" hidden><summary>Custom planets</summary><div id="custom-choices"></div></details>
+            <details><summary>Faction names</summary><div id="names" class="field-pairs"></div></details>
+            <label class="check-option"><input id="diplomacy" type="checkbox" checked> Planet diplomacy</label>
+            <div class="form-actions">
+              <button id="preview" class="quiet" type="submit">Preview system</button>
+              <button id="launch" class="primary" type="submit">Launch campaign <span aria-hidden="true">↗</span></button>
+            </div>
+          </form>
+        </section>
+        <section class="panel campaign-standing orbit-only" aria-labelledby="standing-title">
+          <div class="section-head"><div><h2 id="standing-title">Faction standings</h2><p id="victory-target"></p></div></div>
+          <div id="scores"></div>
+        </section>
+        <section class="panel campaign-details surface-only" id="region-inspector" aria-labelledby="region-title" inert>
+          <div class="section-head"><div><h2 id="region-title">Region details</h2><p id="region-owner"></p></div></div>
+          <div id="region-facts"></div>
+        </section>
+        <section class="panel local-diplomacy surface-only" aria-labelledby="diplomacy-title" inert>
+          <div class="section-head"><div><h2 id="diplomacy-title">Local diplomacy</h2><p id="diplomacy-world"></p></div></div>
+          <div id="dispatches"></div>
+        </section>
+      </aside>
+      <section class="panel campaign-log" aria-labelledby="log-title">
+        <div class="section-head"><h2 id="log-title">Campaign log</h2><p id="log-year"></p></div>
+        <div id="events" class="campaign-events"></div>
+      </section>
+    </div>
+  </main>
+  <dialog id="rulebook">
+    <div class="section-head"><h2>Planetary campaign rules</h2><form method="dialog"><button class="quiet">Close</button></form></div>
+    <ol>
+      <li>At campaign start, Emperors issue public decrees and rank the numbered planets. Admirals with a higher preference pick a starting metropolis first. Planets with 3–4 metropolises admit up to two starting factions, 5–6 admit three, and 7 or more admit four.</li>
+      <li>Each year starts with two rounds of imperial deliberation. Each faction gets one starship plus one per controlled starport. Several ships can deploy to the same planet. Assignments are revealed together, then Emperors brief their Admirals.</li>
+      <li>Each year has four turns, alternating Transit and Settlement. At each Transit, planetside deliberations have zero rounds with up to two factions, one with three, and two with four or more. Ship-only factions skip round one when there are two rounds.</li>
+      <li>On each Transit, Admirals submit ground and orbital orders together. A ship can support an army or land at a vacant friendly metropolis. A landed army holds on arrival, serves through the final Settlement, and has its own supply slot. The ship returns to the fleet at year end, subject to the fleet cap.</li>
+      <li>Each outlined region is one space and holds at most one army. Armies move, support, and retreat between neighboring regions or across a gateway pair. A planet generates with zero, two, or three gateways in separate, non-touching regions. Mountains and oceans are impassable. Orders resolve simultaneously across planets.</li>
+      <li>After each Settlement, armies claim occupied regions and each metropolis supplies one local army. Factions need an army or a ship to take local decisions.</li>
+      <li>Admirals report privately to the Emperor at year end. Each Emperor may sanction one rival, barring its starships from one planet for the following year.</li>
+      <li>Normally, owning every metropolis takes permanent control of the world and all of its starports. Custom maps can specify another objective. Secured worlds close their gateways and deployment slots. Secure the only world in a one-planet campaign, or two worlds in a larger campaign, to win.</li>
+    </ol>
+  </dialog>
+</body>
+</html>

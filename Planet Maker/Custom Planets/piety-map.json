@@ -1,0 +1,842 @@
+{
+  "name": "Piety",
+  "biome": "Ecumenopolis",
+  "description": "A massive planet with a great spire megastructure. Breach its halls and capture the great throne to capture this world.",
+  "maxStartingFactions": 4,
+  "stats": {
+    "totalMetropolises": 7,
+    "totalStarports": 3,
+    "totalGatewayPairs": 0,
+    "totalSpecialMarkers": 1,
+    "totalRegions": 21,
+    "totalHexes": 127,
+    "impassablePercent": 28
+  },
+  "bodies": [
+    {
+      "id": "body-1",
+      "name": "Piety Prime",
+      "radius": 6
+    }
+  ],
+  "regions": [
+    {
+      "id": "reg-1796428828324-539",
+      "bodyId": "body-1",
+      "name": "Outer Citadel Walls",
+      "impassable": true,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -5
+        },
+        {
+          "q": 1,
+          "r": -4
+        },
+        {
+          "q": 3,
+          "r": -5
+        },
+        {
+          "q": 3,
+          "r": -4
+        },
+        {
+          "q": 5,
+          "r": -3
+        },
+        {
+          "q": 4,
+          "r": -3
+        },
+        {
+          "q": 5,
+          "r": -2
+        },
+        {
+          "q": 4,
+          "r": -1
+        },
+        {
+          "q": 3,
+          "r": 2
+        },
+        {
+          "q": 3,
+          "r": 1
+        },
+        {
+          "q": 2,
+          "r": 3
+        },
+        {
+          "q": 1,
+          "r": 3
+        },
+        {
+          "q": -1,
+          "r": 4
+        },
+        {
+          "q": -2,
+          "r": 5
+        },
+        {
+          "q": -3,
+          "r": 5
+        },
+        {
+          "q": -3,
+          "r": 4
+        },
+        {
+          "q": -5,
+          "r": 3
+        },
+        {
+          "q": -4,
+          "r": 3
+        },
+        {
+          "q": -5,
+          "r": 2
+        },
+        {
+          "q": -4,
+          "r": 1
+        },
+        {
+          "q": -3,
+          "r": -2
+        },
+        {
+          "q": -3,
+          "r": -1
+        },
+        {
+          "q": -2,
+          "r": -3
+        },
+        {
+          "q": -1,
+          "r": -3
+        },
+        {
+          "q": 3,
+          "r": -6
+        },
+        {
+          "q": -3,
+          "r": 6
+        }
+      ]
+    },
+    {
+      "id": "reg-1796428893999-12",
+      "bodyId": "body-1",
+      "name": "Inner Sanctum Walls",
+      "impassable": true,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 0
+        },
+        {
+          "q": -1,
+          "r": -1
+        },
+        {
+          "q": 0,
+          "r": -2
+        },
+        {
+          "q": 2,
+          "r": -2
+        },
+        {
+          "q": 2,
+          "r": -1
+        },
+        {
+          "q": 2,
+          "r": 0
+        },
+        {
+          "q": -2,
+          "r": 2
+        },
+        {
+          "q": -1,
+          "r": 2
+        },
+        {
+          "q": 0,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796428922409-601",
+      "bodyId": "body-1",
+      "name": "The Great Throne",
+      "impassable": false,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": -1,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": 1
+        },
+        {
+          "q": -1,
+          "r": 1
+        },
+        {
+          "q": 0,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796428943849-762",
+      "bodyId": "body-1",
+      "name": "1st Turret",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": -4,
+          "r": 2
+        },
+        {
+          "q": -3,
+          "r": 1
+        },
+        {
+          "q": -2,
+          "r": 1
+        },
+        {
+          "q": -3,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796428962521-92",
+      "bodyId": "body-1",
+      "name": "2nd Turret",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": 1,
+          "r": -2
+        },
+        {
+          "q": 1,
+          "r": -3
+        },
+        {
+          "q": 2,
+          "r": -4
+        },
+        {
+          "q": 2,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796428972539-131",
+      "bodyId": "body-1",
+      "name": "3rd Turret",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": 2,
+          "r": 2
+        },
+        {
+          "q": 1,
+          "r": 2
+        },
+        {
+          "q": 1,
+          "r": 1
+        },
+        {
+          "q": 2,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796428995187-933",
+      "bodyId": "body-1",
+      "name": "1st Hall Left",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": -3,
+          "r": 3
+        },
+        {
+          "q": -2,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796429006462-238",
+      "bodyId": "body-1",
+      "name": "2nd Hall Right",
+      "impassable": false,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": -3,
+          "r": 0
+        },
+        {
+          "q": -2,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796429008892-217",
+      "bodyId": "body-1",
+      "name": "2nd Hall Left",
+      "impassable": false,
+      "color": "#6366f1",
+      "hexes": [
+        {
+          "q": 0,
+          "r": -3
+        },
+        {
+          "q": -1,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796429010708-316",
+      "bodyId": "body-1",
+      "name": "3rd Hall Right",
+      "impassable": false,
+      "color": "#84cc16",
+      "hexes": [
+        {
+          "q": 3,
+          "r": -3
+        },
+        {
+          "q": 3,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796429012962-330",
+      "bodyId": "body-1",
+      "name": "3rd Hall Left",
+      "impassable": false,
+      "color": "#fb923c",
+      "hexes": [
+        {
+          "q": 3,
+          "r": 0
+        },
+        {
+          "q": 3,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796429015171-536",
+      "bodyId": "body-1",
+      "name": "1st Hall Right",
+      "impassable": false,
+      "color": "#22d3ee",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 3
+        },
+        {
+          "q": -1,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796429018728-578",
+      "bodyId": "body-1",
+      "name": "The 2nd Sanctum",
+      "impassable": false,
+      "color": "#c084fc",
+      "hexes": [
+        {
+          "q": -2,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796429024086-505",
+      "bodyId": "body-1",
+      "name": "The 3rd Sanctum",
+      "impassable": false,
+      "color": "#4ade80",
+      "hexes": [
+        {
+          "q": 4,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796429025829-535",
+      "bodyId": "body-1",
+      "name": "The 1st Sanctum",
+      "impassable": false,
+      "color": "#f87171",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "reg-1796429076047-518",
+      "bodyId": "body-1",
+      "name": "NW Courtyard",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": -2,
+          "r": -4
+        },
+        {
+          "q": -1,
+          "r": -5
+        },
+        {
+          "q": 0,
+          "r": -6
+        },
+        {
+          "q": 1,
+          "r": -6
+        },
+        {
+          "q": 2,
+          "r": -6
+        },
+        {
+          "q": 1,
+          "r": -5
+        },
+        {
+          "q": 0,
+          "r": -4
+        },
+        {
+          "q": -1,
+          "r": -4
+        },
+        {
+          "q": 0,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796429081876-374",
+      "bodyId": "body-1",
+      "name": "NE Courtyard",
+      "impassable": false,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": 4,
+          "r": -6
+        },
+        {
+          "q": 5,
+          "r": -6
+        },
+        {
+          "q": 6,
+          "r": -6
+        },
+        {
+          "q": 6,
+          "r": -5
+        },
+        {
+          "q": 6,
+          "r": -4
+        },
+        {
+          "q": 5,
+          "r": -4
+        },
+        {
+          "q": 4,
+          "r": -5
+        },
+        {
+          "q": 4,
+          "r": -4
+        },
+        {
+          "q": 5,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796429088601-528",
+      "bodyId": "body-1",
+      "name": "East Courtyard",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": 4,
+          "r": 0
+        },
+        {
+          "q": 5,
+          "r": -1
+        },
+        {
+          "q": 6,
+          "r": -2
+        },
+        {
+          "q": 6,
+          "r": -1
+        },
+        {
+          "q": 6,
+          "r": 0
+        },
+        {
+          "q": 5,
+          "r": 1
+        },
+        {
+          "q": 4,
+          "r": 2
+        },
+        {
+          "q": 4,
+          "r": 1
+        },
+        {
+          "q": 5,
+          "r": 0
+        },
+        {
+          "q": 6,
+          "r": -3
+        },
+        {
+          "q": 3,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796429093975-472",
+      "bodyId": "body-1",
+      "name": "SE Courtyard",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 4
+        },
+        {
+          "q": -1,
+          "r": 5
+        },
+        {
+          "q": -2,
+          "r": 6
+        },
+        {
+          "q": -1,
+          "r": 6
+        },
+        {
+          "q": 0,
+          "r": 6
+        },
+        {
+          "q": 1,
+          "r": 5
+        },
+        {
+          "q": 2,
+          "r": 4
+        },
+        {
+          "q": 1,
+          "r": 4
+        },
+        {
+          "q": 0,
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796429104561-284",
+      "bodyId": "body-1",
+      "name": "SW Courtyard",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": -6,
+          "r": 4
+        },
+        {
+          "q": -6,
+          "r": 5
+        },
+        {
+          "q": -6,
+          "r": 6
+        },
+        {
+          "q": -5,
+          "r": 6
+        },
+        {
+          "q": -4,
+          "r": 6
+        },
+        {
+          "q": -4,
+          "r": 5
+        },
+        {
+          "q": -5,
+          "r": 5
+        },
+        {
+          "q": -5,
+          "r": 4
+        },
+        {
+          "q": -4,
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "reg-1796429110752-156",
+      "bodyId": "body-1",
+      "name": "West Courtyard",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": -4,
+          "r": -2
+        },
+        {
+          "q": -5,
+          "r": -1
+        },
+        {
+          "q": -6,
+          "r": 0
+        },
+        {
+          "q": -6,
+          "r": 1
+        },
+        {
+          "q": -6,
+          "r": 2
+        },
+        {
+          "q": -5,
+          "r": 1
+        },
+        {
+          "q": -4,
+          "r": 0
+        },
+        {
+          "q": -4,
+          "r": -1
+        },
+        {
+          "q": -5,
+          "r": 0
+        },
+        {
+          "q": -3,
+          "r": -3
+        },
+        {
+          "q": -6,
+          "r": 3
+        }
+      ]
+    }
+  ],
+  "markers": {
+    "metropolises": [
+      {
+        "bodyId": "body-1",
+        "q": 0,
+        "r": -6,
+        "regionId": "reg-1796429076047-518"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -6,
+        "r": 0,
+        "regionId": "reg-1796429110752-156"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -6,
+        "r": 6,
+        "regionId": "reg-1796429104561-284"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 0,
+        "r": 6,
+        "regionId": "reg-1796429093975-472"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 6,
+        "r": 0,
+        "regionId": "reg-1796429088601-528"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 6,
+        "r": -6,
+        "regionId": "reg-1796429081876-374"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 0,
+        "r": 0,
+        "regionId": "reg-1796428922409-601"
+      }
+    ],
+    "starports": [
+      {
+        "bodyId": "body-1",
+        "q": -2,
+        "r": -2,
+        "regionId": "reg-1796429018728-578"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 4,
+        "r": -2,
+        "regionId": "reg-1796429024086-505"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -2,
+        "r": 4,
+        "regionId": "reg-1796429025829-535"
+      }
+    ],
+    "gateways": [],
+    "special": [
+      {
+        "id": "sp-1796429198196",
+        "bodyId": "body-1",
+        "q": 0,
+        "r": 0,
+        "label": "The Sovereign Spire",
+        "note": "Holding this Metropolis at Settlement captures the planet. Starships and initial deployment cannot deploy to this region."
+      }
+    ]
+  },
+  "hexPalette": {
+    "planetClear": "#39592c",
+    "planetObstruct": "#210042",
+    "moonClear": "#172554",
+    "moonObstruct": "#334155",
+    "extra1": "#f95353",
+    "extra2": "#b500b8"
+  },
+  "hexColors": {
+    "body-1:-2,-2": "extra1",
+    "body-1:-1,-2": "extra1",
+    "body-1:0,-3": "extra1",
+    "body-1:-2,-1": "extra1",
+    "body-1:-3,0": "extra1",
+    "body-1:-3,3": "extra1",
+    "body-1:-2,3": "extra1",
+    "body-1:-1,3": "extra1",
+    "body-1:0,3": "extra1",
+    "body-1:-2,4": "extra1",
+    "body-1:3,0": "extra1",
+    "body-1:3,-1": "extra1",
+    "body-1:3,-2": "extra1",
+    "body-1:3,-3": "extra1",
+    "body-1:4,-2": "extra1",
+    "body-1:0,0": "extra2",
+    "body-1:0,1": "extra2",
+    "body-1:1,0": "extra2",
+    "body-1:1,-1": "extra2",
+    "body-1:0,-1": "extra2",
+    "body-1:-1,0": "extra2",
+    "body-1:-1,1": "extra2",
+    "body-1:1,-2": "extra2",
+    "body-1:1,-3": "extra1",
+    "body-1:2,-4": "extra1",
+    "body-1:2,-3": "extra1",
+    "body-1:2,1": "extra1",
+    "body-1:1,2": "extra1",
+    "body-1:2,2": "extra1",
+    "body-1:-3,1": "extra1",
+    "body-1:-4,2": "extra1",
+    "body-1:-3,2": "extra1",
+    "body-1:-2,1": "extra2",
+    "body-1:1,1": "extra2"
+  }
+}
