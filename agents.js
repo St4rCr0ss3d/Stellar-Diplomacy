@@ -68,6 +68,7 @@ async function main() {
       }
       if (event.type === 'missions') {
         for (const { ship, unit } of event.landings ?? []) console.log('  ' + ship + ' landed at ' + place(unit.at) + ' as ' + unit.id)
+        for (const { ship, at } of event.bouncedLandings ?? []) console.log('  ' + ship + ' bounced on landing at ' + place(at))
       }
       if (event.type === 'landingsExpired') {
         for (const unit of event.units) console.log('  ' + unit.id + ' ended its landing deployment at ' + place(unit.at))

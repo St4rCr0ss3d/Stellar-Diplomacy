@@ -12,6 +12,99 @@ const hold = view => ({ orders: view.menu.map(({ id }) => ({ id, action: 'hold' 
 const army = (id, owner, at) => ({ id, owner, at, type: 'army' })
 const sites = (board, planet, type) => planet.surface.filter(at => board.regions[at].special?.type === type)
 
+test('Umbria hides enemy ground activity across the planet while resolving blind orders', async () => {
+  const match = createCampaign(seats.slice(0, 2), { planets: 1, customPlanets: ['umbria'], maxYears: 1, diplomacy: false })
+  const { board } = match
+  const [umbria] = board.planets
+  const find = name => umbria.surface.find(at => board.regions[at].name === name)
+  const port = find('Decayed Forest')
+  const attacker = army('F1-A1', 'F1', find('Ashen Meadow'))
+  const defender = army('F2-A1', 'F2', port)
+  assert.deepEqual(umbria.effects.map(effect => effect.type), ['darkness'])
+  assert.equal(umbria.maxStartingFactions, 2)
+  assert.ok(umbria.surface.every(at => board.regions[at].special?.type !== 'darkness'))
+  match.openingComplete = true
+  match.owners[find('Aurora Gleams')] = 'F1'
+  match.owners[find('Dusk Town')] = 'F2'
+  match.armies = [attacker, defender]
+
+  const reports = []
+  await playCampaign(match, (seat, view) => {
+    if (view.stage === 'deployment') {
+      assert.ok(view.planets[0].neutralLandingSites.some(site => site.id === port))
+      assert.match(view.planets[0].rules.join(' '), /entire planet/)
+      return { deployments: { [view.ships[0]]: umbria.id } }
+    }
+    if (view.planet) {
+      assert.match(view.planet.rules.join(' '), /Permanent Darkness/)
+      assert.ok(view.armies.every(unit => unit.owner === seat.id))
+      assert.ok(view.ships.filter(ship => ship.owner !== seat.id).every(ship => !Object.hasOwn(ship, 'target')))
+    }
+    if (view.stage === 'orders' && seat.id === 'F1') {
+      assert.ok(view.menu.every(entry => entry.options.every(option => option.unit !== defender.id)))
+      if (view.season === 'Transit') {
+        assert.deepEqual(view.supportable, [attacker.id])
+        assert.ok(view.landingSites.includes(port))
+        assert.ok(view.menu[0].options.some(option => option.action === 'move' && option.to === port))
+        return { orders: view.turn === 1 ? [{ id: attacker.id, action: 'move', to: port }] : hold(view).orders,
+          missions: [{ id: view.availableShips[0], action: 'land', target: port }] }
+      }
+    }
+    if (view.stage === 'orders' && seat.id === 'F2') {
+      if (view.turn === 1) return { ...hold(view), missions: [{ id: view.availableShips[0], action: 'support', target: defender.id }] }
+      if (view.turn === 2) return { orders: [{ id: defender.id, action: 'move', to: find('Calm Estuary') }] }
+    }
+    if (view.stage === 'orders') return hold(view)
+    if (view.stage === 'supply') return { build: [], remove: [] }
+    if (view.stage === 'notebook') {
+      reports.push(seat.id)
+      assert.ok(view.results.every(event => event.outcomes?.every(result => result.unit.owner === seat.id) ?? true))
+      assert.ok(view.results.every(event => event.captures?.every(capture => capture.owner === seat.id) ?? true))
+    }
+    return campaignDemo(seat, view)
+  })
+  assert.equal(match.status, 'finished', match.events.at(-1)?.message)
+  assert.ok(!match.events.some(event => event.type === 'fallback'))
+  assert.deepEqual(reports, ['F1', 'F2'])
+  const first = match.events.find(event => event.type === 'moves')
+  assert.equal(first.outcomes.find(item => item.unit.id === attacker.id).result, 'blocked')
+  assert.ok(first.snapshot.armies.some(unit => unit.id === defender.id && unit.at === port))
+  const missions = match.events.filter(event => event.type === 'missions')
+  assert.deepEqual(missions[0].bouncedLandings, [{ ship: 'F1-S1', at: port }])
+  assert.equal(missions[1].landings[0].unit.at, port)
+  assert.equal(match.owners[port], 'F1')
+})
+
+test('a blind Umbria retreat into a hidden army disbands without overlapping units', async () => {
+  const match = createCampaign(seats.slice(0, 2), { planets: 1, customPlanets: ['umbria'], maxYears: 1, diplomacy: false })
+  const [planet] = match.board.planets
+  const find = name => planet.surface.find(at => match.board.regions[at].name === name)
+  const origin = find('Ashen Meadow')
+  const escape = find('Aurora Gleams')
+  match.openingComplete = true
+  match.owners[find('Calm Estuary')] = 'F1'
+  match.owners[find('Dusk Town')] = match.owners[find('Black Overlook')] = 'F2'
+  match.armies = [army('F1-A1', 'F1', origin), army('F2-A1', 'F2', find('Decayed Forest')), army('F2-A2', 'F2', escape)]
+  await playCampaign(match, (seat, view) => {
+    if (view.stage === 'deployment') return { deployments: seat.id === 'F2' ? { [view.ships[0]]: planet.id } : {} }
+    if (view.stage === 'orders' && view.turn === 1 && seat.id === 'F2') return {
+      orders: [{ id: 'F2-A1', action: 'move', to: origin }, { id: 'F2-A2', action: 'hold' }],
+      missions: [{ id: view.availableShips[0], action: 'support', target: 'F2-A1' }],
+    }
+    if (view.stage === 'orders') return hold(view)
+    if (view.stage === 'retreats') {
+      assert.ok(view.menu[0].options.includes(escape))
+      assert.deepEqual(view.armies, [])
+      return { retreats: [{ id: 'F1-A1', to: escape }] }
+    }
+    return campaignDemo(seat, view)
+  })
+  assert.equal(match.status, 'finished', match.events.at(-1)?.message)
+  const retreat = match.events.find(event => event.type === 'retreats')
+  assert.equal(retreat.outcomes[0].result, 'disbanded')
+  assert.deepEqual(retreat.snapshot.armies.filter(unit => unit.at === escape).map(unit => unit.id), ['F2-A2'])
+})
+
 test('Planet Maker v2 colors preserve painted hexes and follow terrain changes', () => {
   const [data] = loadCustomPlanets(['ganymede'])
   const basin = data.source.markers.special.find(marker => marker.label === 'Flooding')
@@ -154,24 +247,20 @@ test('a faction can replace its last flooded army at a controlled metropolis wit
   match.armies = [flooded]
   await playCampaign(match, (seat, view) => {
     if (view.stage === 'deployment') return { deployments: {} }
-    if (view.stage === 'supply') {
-      assert.equal(seat.id, flooded.owner)
-      assert.deepEqual([view.year, view.turn, view.budget], [3, 2, 1])
-      assert.deepEqual(view.sites, [home])
-      assert.deepEqual(view.armies, [])
-      assert.deepEqual(view.ships, [])
-      return { build: [home], remove: [] }
-    }
+    assert.notEqual(view.stage, 'supply')
     return view.stage === 'orders' ? hold(view) : campaignDemo(seat, view)
   })
   assert.equal(match.status, 'finished', match.events.at(-1)?.message)
   const tide = match.events.find(event => event.type === 'tide')
   assert.deepEqual(tide.lost, [flooded])
-  assert.deepEqual(tide.snapshot.armies, [])
+  assert.ok(!tide.snapshot.armies.some(unit => unit.owner === 'F1'))
   assert.equal(tide.snapshot.regionChanges[ford].terrain, 'ocean')
   const replacement = army('F1-A2', 'F1', home)
-  assert.deepEqual(match.events.find(event => event.type === 'supply').builds, [replacement])
-  assert.deepEqual(match.armies, [replacement])
+  const supplies = match.events.filter(event => event.type === 'supply')
+  assert.deepEqual(supplies.map(({ year, turn }) => [year, turn]), [[1, 0], [3, 0]])
+  assert.deepEqual(supplies[0].builds, [army('F2-A1', 'F2', dormant)])
+  assert.deepEqual(supplies[1].builds, [replacement])
+  assert.ok(supplies[1].seq < match.events.find(event => event.year === 3 && event.type === 'deployments').seq)
 })
 
 test('Ganymede opens and floods both tidal basins in the same yearly event', async () => {
