@@ -1,0 +1,13 @@
+{
+  "name": "aphelion-accord",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "model": "node local-model.js",
+    "agents": "node agents.js",
+    "test": "node --test"
+  }
+}

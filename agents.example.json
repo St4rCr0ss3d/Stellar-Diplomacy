@@ -1,0 +1,14 @@
+{
+  "defaults": {
+    "provider": "http",
+    "endpoint": "http://127.0.0.1:11434/v1/chat/completions",
+    "model": "qwen3:4b-instruct",
+    "timeoutMs": 180000
+  },
+  "seats": [
+    { "name": "Ollama 1" },
+    { "name": "Ollama 2" },
+    { "name": "Ollama 3" },
+    { "name": "Ollama 4" }
+  ]
+}

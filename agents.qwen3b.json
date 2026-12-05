@@ -1,0 +1,16 @@
+{
+  "defaults": {
+    "provider": "http",
+    "endpoint": "http://127.0.0.1:8081/v1/chat/completions",
+    "model": "aphelion-qwen-3b",
+    "jsonMode": "schema",
+    "cachePrompt": true,
+    "timeoutMs": 1800000
+  },
+  "seats": [
+    { "name": "Qwen 3B 1" },
+    { "name": "Qwen 3B 2" },
+    { "name": "Qwen 3B 3" },
+    { "name": "Qwen 3B 4" }
+  ]
+}

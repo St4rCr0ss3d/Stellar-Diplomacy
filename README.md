@@ -1,0 +1,91 @@
+# Aphelion Accord
+
+Planetary Campaign is a Diplomacy-style game. Campaign Setup offers two, three, or four factions. Each faction can use a configured LLM or the built-in scripted captains. Secure the only planet in a one-planet campaign, or two planets in a larger campaign, to win.
+
+## Play in the browser
+
+Install Node.js 22 or later. From this folder in PowerShell, run:
+
+```powershell
+npm.cmd start
+```
+
+Open **http://127.0.0.1:3210/**. Choose your faction count, planet count, gateway pairs, obstacle quota, and year limit. Use **Preview system** to generate a board and **Launch campaign** to start it. A seed reproduces a board with the same settings. Select a planet and region to inspect its terrain, owner, and connections.
+
+Use the campaign log and timeline to review decisions and their outcomes. Finished, stopped, and failed campaigns save under `replays/planetary/` and appear under **Saved campaigns**.
+
+The orbital orrery follows the year shown in the timeline. Adjust **Orbital tilt** to change the camera angle. Select a planet in the orrery to descend to its tactical map. Select **Solar system** to return to orbit. **Sound** enables the projection-lock cue. On the surface, click a region to inspect it, or tab to the map and use the arrow keys. Region borders show faction control, with gray for unclaimed regions and lime for Defense Droids. Solid tile colors show terrain. The map legend identifies the colors for impassable terrain on the selected world.
+
+## Custom planets
+
+Choose worlds under **Custom planets** in Campaign Setup, then preview or launch. Selected worlds occupy slots in the total planet count, and the generator fills the remaining slots. The generated gateway and obstacle settings apply to the generated worlds. Authored worlds use the terrain, resources, and paired gateways from their Planet Maker exports. Planet Maker v2 palettes and painted hexes also carry over to the surface map. Gateway links use matched numbers and dashed lines. Each authored world counts as one planet toward victory, including its moons.
+
+- **Aquarius** flips its marked Ocean Fords after two completed years, before Years 3, 5, and so on. Flooded fords become neutral and remove any armies left there. Factions can rebuild through normal Settlement supply at vacant controlled metropolises, even after losing their last local unit to the flood.
+- **Bastion-3 and Bastion-9** each start with a scripted Defense Droid army on each Automated Defense Hub. The droids take ground actions only and receive one army slot per owned Hub. Metropolises and starports do not supply them. Empires win by taking the metropolises outside the Hub regions. Bastion-3's North and South Flak Batteries each have one starport. Bastion-9's Bastion Core has one metropolis and two starports.
+- **Arrakis** adds two spice starports to one marked desert before yearly fleet assignments. Spice starports stack and persist until destroyed. After Turn 4 on Arrakis, two distinct marked deserts are struck, clearing armies, spice starports, and ownership.
+- **Ganymede** floods and opens both tidal basins together. Both start flooded, open in even-numbered years, and flood in odd-numbered years. Flooding clears any armies on the basins and returns control to neutral.
+- **Gundhimir Singh** has two gateway pairs linking Gundhimir to the poles of its crystal moon. After Turn 2, armies occupying or supporting The Great Shroom and ships providing orbital support there switch to a randomly chosen different faction present on the world. Surviving units return to their original faction after Turn 4 Settlement, before supply adjustments.
+- **Phobos** has two playable moons joined by its authored gateway pair. The gas giant has no land map.
+- **Piety** falls when an army occupies The Great Throne at Settlement. Opening claims exclude the Throne, and orbital support cannot defend it or strengthen an attack into it.
+
+The terminal runner accepts repeatable options such as `--custom-planet arrakis --custom-planet phobos`.
+
+## How the campaign works
+
+At the opening, Emperors issue public decrees and rank the numbered planets. Every faction gets a foothold, then the remaining slots fill by preference rank. Admirals pick available metropolises in rank order with ties broken by the map seed. Each claim starts with one army. Worlds with 3–4 metropolises admit up to two starting factions, 5–6 admit three, and 7 or more admit four.
+
+Each year starts with two rounds of public or private imperial deliberation. A faction gets one starship plus one per controlled starport. Several ships can deploy to the same planet, and ships can stay in reserve. Assignments are revealed together. Emperors then privately brief each Admiral with an army or assigned ship on an open planet.
+
+Each active planet plays four turns, alternating Transit and Settlement. In Transit, each Admiral submits ground orders and orbital missions in one decision. Each assigned ship can add one strength to an army’s attack or defense on its planet, or land at a vacant metropolis it controls. A landed army holds on arrival and takes ground orders on later turns, with its own supply slot. It expires after the final Settlement, and the ship returns to the fleet subject to the fleet cap. At Settlement, armies claim occupied regions. Metropolises fund regular armies, which factions with a presence can build in their vacant controlled metropolises.
+
+Adjacent hexes form named regions. Each region is one space and holds at most one army. Armies move, support, and retreat between neighboring regions. Mountains and oceans are impassable. Ground orders resolve simultaneously across planets.
+
+Each hex holds at most one feature and each region holds at most one of each kind. Each gateway has exactly one partner, forming a bidirectional link between two surface regions. A planet starts with zero, two, or three gateways, and their regions never share a hex border. Only metropolis regions can stay playable with a single hex. The obstacle quota defaults to 20% of each planet's hexes. The generator can fall short of that quota because it converts whole, resource-free regions and keeps playable terrain connected.
+
+Owning every metropolis on a planet permanently secures the world and all its starports. Its gateways and deployment slots close. Factions that secure their second planets in the same Settlement share the victory. The year limit can end a campaign without a winner.
+
+With **Planet diplomacy** enabled, each Transit has zero local deliberation rounds with up to two present factions, one with three, and two with four or more. A faction with only starships skips the first of two rounds. A faction needs an army or an assigned ship to take local decisions.
+
+The **Admiral** sees the local board, relevant gateway endpoints, and its private planet notebook. At year end, each Admiral files a private solar-system report. The **Emperor** may sanction one rival on one open planet for the following year. Sanctions are public and block only the targeted faction’s starship deployments to that planet. Reports and briefings stay private and are excluded from replays.
+
+## LLM presets
+
+**Three Luna players on Ganymede.** Start the server with the three-seat preset and one-planet defaults.
+
+```powershell
+npm.cmd start -- --config agents.luna3.json --planets 1 --custom-planet ganymede
+```
+
+Campaign Setup opens with **Configured LLMs**, **1 planet**, and **Ganymede** selected. Choose **Launch campaign** to play. A custom world must have enough starting slots for the factions selected for its campaign.
+
+**Four Luna players.** Sign in to the Codex CLI locally, then run:
+
+```powershell
+npm.cmd start -- --config agents.cli.json
+```
+
+Choose **Configured LLMs** in the viewer and select two, three, or four factions. The game uses the first seats in the configured roster. To run the same preset in a terminal:
+
+```powershell
+npm.cmd run agents -- --config agents.cli.json --max-years 1
+```
+
+**Custom providers.** Copy `agents.example.json` to `agents.local.json`. Set `provider` to `http`, `codex`, or `antigravity` and supply a `model` ID. An HTTP provider uses a full OpenAI-compatible chat-completions `endpoint`. If it requires a bearer token, set `apiKeyEnv` to the corresponding environment variable name. For a CLI provider, use `executable` if the command is installed outside PATH. Each seat can override defaults.
+
+**Local Qwen on Windows.** The launcher looks for llama.cpp in `%LOCALAPPDATA%\AphelionAccord\llama.cpp` and the GGUF weights in `%LOCALAPPDATA%\AphelionAccord\models`. Run the model and game commands in separate terminals. Both model sizes use port 8081. [llama.cpp Windows CPU release](https://github.com/ggml-org/llama.cpp/releases/tag/b12973) · [Qwen 4B weights](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/blob/892322e1c0d25bf63f43c26df479b666d74e7a1b/Qwen3-4B-Instruct-2507-Q4_K_M.gguf) · [Qwen 3B weights](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/blob/cc1e68eea5f05f88f41a6de1fc73110178f23715/qwen2.5-3b-instruct-q4_k_m.gguf)
+
+```powershell
+npm.cmd run model -- 3b
+npm.cmd start -- --config agents.qwen3b.json
+```
+
+For 4B, use `npm.cmd run model -- 4b` with the `agents.qwen.json` preset. The local seats share an inference server, so each decision on a CPU can take several minutes.
+
+## Terminal and tests
+
+```powershell
+npm.cmd run agents -- --demo --seats 4 --seed first-frontier --planets 4 --gateways 2 --obstacle-percent 20 --max-years 2
+npm.cmd test
+```
+
+Run `npm.cmd run agents -- --help` for options. Repeat `--faction-name "Name"` in seat order to rename factions, or pass `--no-diplomacy` to skip the conference phase.
