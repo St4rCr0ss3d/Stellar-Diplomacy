@@ -314,6 +314,8 @@ function renderMap(state, planet, outcomes = []) {
     const points = vertices.map(vertex => vertex.join(',')).join(' ')
     groups.get(id).append(svg('polygon', { points, fill,
       stroke: '#0a121c', 'stroke-opacity': .52, 'stroke-width': .65, class: 'tile' }))
+    if (terrain !== 'land') groups.get(id).append(svg('polygon', { points, fill: 'url(#blocked-hatch)',
+      class: 'blocked-hatch', 'aria-hidden': 'true' }))
     for (const [edge, [dq, dr]] of directions.entries()) {
       const adjacent = cells.get(cellKey(bodyId, q + dq, r + dr))
       if (adjacent === id) continue
@@ -383,6 +385,10 @@ function renderMap(state, planet, outcomes = []) {
     labels.append(label)
   }
   const defs = svg('defs', {})
+  const hatch = svg('pattern', { id: 'blocked-hatch', patternUnits: 'userSpaceOnUse', width: 9, height: 9 })
+  hatch.append(svg('path', { d: 'M-1 1L1-1M0 9L9 0M8 10L10 8', fill: 'none', stroke: '#e2e8f0',
+    'stroke-opacity': .26, 'stroke-width': 1.15 }))
+  defs.append(hatch)
   const bodyLabels = [...bodies.values()].flatMap(body => renderMapBody(defs, body, size))
   map.replaceChildren(defs, ...bodyLabels, ...groups.values(), svgBorderGroup(borders, 'region-borders'),
     svgBorderGroup(selectedBorders, 'glowing-borders'), gatewayConnections(svg, board, planet, endpoints, gatewaySites, point, won),
@@ -402,6 +408,14 @@ function renderMap(state, planet, outcomes = []) {
   $('world-info').textContent = winner ? 'Secured by ' + winner.name
     : biome + ' · ' + planet.surface.filter(id => terrainAt(id) === 'land').length + ' regions · ' + metros + ' metropolises · ' + gateways + ' gateways · '
       + Math.round(100 * blocked / planet.hexes.length) + '% blocked'
+  const effects = planet.effects ?? []
+  $('planet-effects').hidden = effects.length === 0
+  $('planet-effect-list').replaceChildren(...effects.map(({ label, note }) => {
+    const rule = node('div', undefined, 'region-rule')
+    rule.append(node('strong', label))
+    if (note) rule.append(node('p', note))
+    return rule
+  }))
   const ships = fleet.filter(ship => ship.planet === planet.id && !ship.landed)
   $('orbital').hidden = !ships.length
   $('orbital').replaceChildren(node('b', 'Orbital fleet'), ...ships.map(ship => {
@@ -532,6 +546,8 @@ function logText(state, event, world) {
       .map(ship => ship.id + ' · ' + ship.mission + ' · ' + (ship.mission === 'support' ? ship.target : place(ship.target))),
     ...(event.landings ?? []).filter(({ unit }) => atWorld(unit.at))
       .map(({ ship, unit }) => ship + ' landed at ' + place(unit.at) + ' as temporary army ' + unit.id),
+    ...(event.bouncedLandings ?? []).filter(({ at }) => atWorld(at))
+      .map(({ ship, at }) => ship + ' bounced on landing at ' + place(at) + ' and stayed in orbit'),
   ]
   if (event.type === 'landingsExpired') return event.units.filter(unit => atWorld(unit.at))
     .map(unit => unit.id + ' ended its landing deployment at ' + place(unit.at))
@@ -539,11 +555,13 @@ function logText(state, event, world) {
     ...event.added.map(ship => name(ship.owner) + ' gained ' + ship.id),
     ...event.removed.map(ship => name(ship.owner) + ' lost ' + ship.id + ' from its fleet cap'),
   ]
-  if (event.type === 'supply' && world) {
+  if (event.type === 'supply') {
     const natives = board.planets.find(planet => planet.id === world)?.natives
-    if (natives) return [
-      ...event.builds.filter(unit => unit.owner === natives.id).map(unit => natives.name + ' built ' + unit.id + ' at ' + place(unit.at)),
-      ...event.removed.filter(id => id.startsWith(natives.id + '-A')).map(id => natives.name + ' disbanded ' + id + ' after a supply loss'),
+    return [
+      ...event.builds.filter(unit => world ? atWorld(unit.at) : event.turn === 0)
+        .map(unit => name(unit.owner) + ' built ' + unit.id + ' at ' + place(unit.at)),
+      ...(natives ? event.removed.filter(id => id.startsWith(natives.id + '-A'))
+        .map(id => natives.name + ' disbanded ' + id + ' after a supply loss') : []),
     ]
   }
   if (event.type === 'fallback') {
@@ -641,7 +659,8 @@ function render() {
     spores: 'Turn 2 · Hallucinogenic spores', sporesCleared: 'Turn 4 · Spores wear off' }
   const lines = visibleEvents
     .flatMap(event => {
-      const period = event.season && event.turn ? 'Turn ' + event.turn + ' · ' + event.season : 'Strategy'
+      const period = event.type === 'supply' && event.turn === 0 ? 'Year-start replenishment'
+        : event.season && event.turn ? 'Turn ' + event.turn + ' · ' + event.season : 'Strategy'
       const fallbackPhase = event.type === 'fallback' ? event.phase
         ?? ({ imperialConference: 'Imperial deliberations', briefings: 'Admiral briefings' }[event.stage]) : undefined
       const sanctionLabel = event.type === 'sanctions' ? 'Sanctions · Year ' + event.forYear : undefined

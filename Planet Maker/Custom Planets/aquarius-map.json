@@ -5,7 +5,7 @@
   "maxStartingFactions": 4,
   "stats": {
     "totalMetropolises": 7,
-    "totalStarports": 3,
+    "totalStarports": 4,
     "totalGatewayPairs": 2,
     "totalSpecialMarkers": 6,
     "totalRegions": 24,
@@ -808,6 +808,12 @@
         "q": -1,
         "r": -3,
         "regionId": "reg-1796426775160-414"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 6,
+        "r": -5,
+        "regionId": "reg-1796427130285-498"
       }
     ],
     "gateways": [
