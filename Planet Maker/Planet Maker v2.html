@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aphelion Accord — Hex Map & Planet Editor</title>
+  <title>Stellar Diplomacy — Planet Maker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -106,6 +106,8 @@
       border: none;
       border-radius: 4px;
     }
+    .faction-check { color: #a7b5c4; }
+    .faction-check[data-ready="true"] { color: #86efac; }
   </style>
 </head>
 <body class="flex flex-col h-screen w-screen bg-[#0b0f19] text-slate-200 select-none">
@@ -121,7 +123,7 @@
         </svg>
       </div>
       <div class="leading-tight">
-        <h1 class="text-sm font-bold tracking-wider uppercase text-slate-100">Aphelion Accord</h1>
+        <h1 class="text-sm font-bold tracking-wider uppercase text-slate-100">Stellar Diplomacy</h1>
         <p class="text-[10px] font-mono uppercase tracking-widest text-sky-400/80">Hex Map & Planet Editor</p>
       </div>
     </div>
@@ -422,9 +424,15 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-2 px-3 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30">
-      <span class="text-[11px] uppercase tracking-wider font-semibold text-amber-300">Max Starting Factions:</span>
-      <span id="stat-factions" class="font-mono font-bold text-sm text-amber-400">1</span>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30" aria-live="polite">
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] uppercase tracking-wider font-semibold text-amber-300">Max Starting Factions</span>
+        <span id="stat-factions" class="font-mono font-bold text-sm text-amber-400">0</span>
+      </div>
+      <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px]" title="Starting metropolises must be in distinct passable regions outside the Throne and Defense Hubs.">
+        <span id="stat-5-factions" class="faction-check">5 factions · 0/9 eligible</span>
+        <span id="stat-6-factions" class="faction-check">6 factions · 0/11 eligible</span>
+      </div>
     </div>
   </footer>
 
@@ -498,7 +506,7 @@
   <script>
     /**
      * ============================================================================
-     * APHELION ACCORD — HEX MAP & PLANET EDITOR
+     * STELLAR DIPLOMACY — HEX MAP & PLANET EDITOR
      * Self-contained interactive axial hex grid editor for up to 3 planetary bodies.
      * ============================================================================
      */
@@ -1719,8 +1727,31 @@
     }
 
     // --- LIVE STATS & RULES ---
+    const LARGE_FACTION_STARTS = [{ factions: 5, metros: 9 }, { factions: 6, metros: 11 }];
+
+    function countStartingMetropolises() {
+      const eligibleRegions = new Set(state.regions.filter(region => !region.impassable).map(region => region.id));
+      for (const { bodyId, q, r, label } of state.specialMarkers) {
+        if (['the sovereign spire', 'automated defense hub'].includes(label.trim().toLowerCase())) {
+          eligibleRegions.delete(state.hexMap.get(hexKey(bodyId, q, r))?.regionId);
+        }
+      }
+      const usedHexes = new Set(state.starports);
+      for (const { from, to } of state.gateways) {
+        usedHexes.add(hexKey(from.bodyId, from.q, from.r));
+        usedHexes.add(hexKey(to.bodyId, to.q, to.r));
+      }
+      const startingRegions = new Set();
+      for (const key of state.metropolises) {
+        const region = state.hexMap.get(key)?.regionId;
+        if (eligibleRegions.has(region) && !usedHexes.has(key)) startingRegions.add(region);
+      }
+      return startingRegions.size;
+    }
+
     function computeStats() {
       const totalMetros = state.metropolises.size;
+      const startingMetros = countStartingMetropolises();
       const totalPorts = state.starports.size;
       const totalGateways = state.gateways.length;
       const totalSpecial = state.specialMarkers.length;
@@ -1733,18 +1764,12 @@
       }
       const impassablePct = totalHexes > 0 ? Math.round((impassableHexes / totalHexes) * 100) : 0;
 
-      let maxStartingFactions = Math.min(6, Math.max(1, Math.floor((totalMetros + 1) / 2)));
-      if (totalMetros >= 9) {
-        const excluded = new Set(state.specialMarkers
-          .filter(marker => ['the sovereign spire', 'automated defense hub'].includes(marker.label.trim().toLowerCase()))
-          .map(({ bodyId, q, r }) => state.hexMap.get(hexKey(bodyId, q, r))?.regionId)
-          .filter(Boolean));
-        const startingMetros = [...state.metropolises].filter(key => !excluded.has(state.hexMap.get(key)?.regionId)).length;
-        maxStartingFactions = Math.max(maxStartingFactions, Math.min(6, Math.floor((startingMetros + 1) / 2)));
-      }
+      const standardLimit = Math.min(4, startingMetros, Math.floor((totalMetros + 1) / 2));
+      const maxStartingFactions = LARGE_FACTION_STARTS.findLast(({ metros }) => startingMetros >= metros)?.factions ?? standardLimit;
 
       return {
         totalMetros,
+        startingMetros,
         totalPorts,
         totalGateways,
         totalSpecial,
@@ -1764,6 +1789,12 @@
       document.getElementById('stat-regions').textContent = s.totalRegions;
       document.getElementById('stat-impassable').textContent = `${s.impassablePct}%`;
       document.getElementById('stat-factions').textContent = s.maxStartingFactions;
+      for (const { factions, metros } of LARGE_FACTION_STARTS) {
+        const check = document.getElementById(`stat-${factions}-factions`);
+        const ready = s.startingMetros >= metros;
+        check.textContent = `${factions} factions · ${ready ? 'Ready' : `${s.startingMetros}/${metros} eligible`}`;
+        check.dataset.ready = String(ready);
+      }
     }
 
     // --- TOOL SWITCHING ---
@@ -1983,6 +2014,7 @@
         maxStartingFactions: stats.maxStartingFactions,
         stats: {
           totalMetropolises: stats.totalMetros,
+          startingMetropolises: stats.startingMetros,
           totalStarports: stats.totalPorts,
           totalGatewayPairs: stats.totalGateways,
           totalSpecialMarkers: stats.totalSpecial,

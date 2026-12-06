@@ -27,7 +27,7 @@ export function gatewayPairs(pairs) {
 }
 
 export function surfaceIcon(svg, type, [x, y], scale, { color = symbolColors[type], label = '', count = 0 } = {}) {
-  const mark = svg('g', { class: 'surface-icon', 'data-icon': type, 'aria-hidden': 'true',
+  const mark = svg('g', { class: 'surface-icon', 'aria-hidden': 'true',
     transform: 'translate(' + x + ' ' + y + ') scale(' + scale + ')' })
   mark.append(svg('circle', { r: 12, fill: '#0d1520', stroke: color,
     'stroke-opacity': type === 'gateway' ? 1 : .78, 'stroke-width': type === 'gateway' ? 1.8 : 1.1 }))
@@ -71,7 +71,7 @@ export function gatewayConnections(svg, board, planet, endpoints, sites, point, 
         'stroke-dasharray': '6 4', 'stroke-linecap': 'round' }))
     if (!local) {
       const destination = board.planets.find(world => world.id === partner.planet).name
-      route.append(svg('rect', { x: x2 - 48, y: y2 - 9, width: 96, height: 18, rx: 4,
+      route.append(svg('rect', { x: x2 - 48, y: y2 - 9, width: 96, height: 18, rx: 4, 'data-order-target': other, class: 'gateway-drop',
         fill: '#0e1825', stroke: color, 'stroke-opacity': .65 }),
       svg('text', { x: x2, y: y2 + 3.4, fill: '#edf4fc', 'text-anchor': 'middle',
         'font-size': 10.5, class: 'gateway-id' }, label + ' · ' + destination))

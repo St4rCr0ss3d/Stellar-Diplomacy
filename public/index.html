@@ -4,33 +4,60 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1220">
-  <title>Planetary Campaign · Aphelion Accord</title>
+  <title>Stellar Diplomacy</title>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/"><span class="emblem" aria-hidden="true"><i></i></span><span>Aphelion <strong>Accord</strong></span></a>
+  <section id="title-screen" class="title-screen" aria-labelledby="title-name">
+    <div class="title-orrery" aria-hidden="true"><i class="title-star"></i><i class="title-orbit"></i><i class="title-orbit"></i><i class="title-orbit"></i></div>
+    <div class="title-content">
+      <h1 id="title-name"><span>Stellar</span> Diplomacy</h1>
+      <nav aria-label="Main menu" class="title-menu">
+        <button id="create-skirmish" class="primary" type="button">Create skirmish <span aria-hidden="true">↗</span></button>
+        <button id="join-menu" class="quiet" type="button">Join lobby</button>
+        <button id="resume-lobby" class="quiet" type="button" hidden>Resume lobby</button>
+        <a class="quiet" href="/planet-maker" target="_blank" rel="noopener">Planet Maker</a>
+        <button id="settings-menu" class="quiet" type="button">Settings</button>
+      </nav>
+      <p id="title-error" class="error" role="alert" hidden></p>
+    </div>
+  </section>
+  <header class="topbar" id="game-topbar" hidden>
+    <a class="brand" href="/" id="title-link"><span class="emblem" aria-hidden="true"><i></i></span><span>Stellar <strong>Diplomacy</strong></span></a>
     <div class="top-actions">
+      <button id="results-menu" class="primary" type="button" hidden>Main menu</button>
       <select id="replay" aria-label="Saved campaigns"><option value="">Saved campaigns</option></select>
       <button id="sound" class="quiet" type="button" aria-pressed="false">Sound off</button>
       <button id="stop" class="quiet" type="button" hidden>Stop campaign</button>
       <button id="rules" class="quiet" type="button">Rules</button>
     </div>
   </header>
-  <main class="workspace" id="workspace" data-view="orbit">
+  <section id="lobby-screen" class="lobby-screen" aria-labelledby="lobby-title" hidden>
+    <div class="panel lobby-card">
+      <h1 id="lobby-title">Skirmish lobby</h1><p id="lobby-info"></p>
+      <ul id="lobby-roster"></ul><p id="lobby-address" class="field-hint" hidden></p><p id="lobby-status" role="status"></p>
+      <div class="form-actions"><button id="lobby-start" class="primary" type="button" hidden>Start skirmish</button><button id="lobby-leave" class="quiet" type="button">Leave lobby</button></div>
+    </div>
+  </section>
+  <section id="handoff-screen" class="lobby-screen" aria-labelledby="handoff-title" hidden>
+    <div class="panel lobby-card"><h1 id="handoff-title">Pass the device</h1><p id="handoff-status" role="status"></p>
+      <div class="form-actions"><button id="handoff-open" class="primary" type="button" hidden></button><button id="handoff-leave" class="quiet" type="button">Lobby</button></div>
+    </div>
+  </section>
+  <main class="workspace" id="workspace" data-view="orbit" hidden>
     <div class="masthead">
       <div class="view-title"><p id="perspective">Emperor’s view</p><h1 id="view-heading" tabindex="-1">Orbital orrery</h1><p id="planet-description" hidden></p><p id="summary">Loading system…</p></div>
       <div id="status" class="status waiting" role="status">Standby</div>
     </div>
     <p id="error" class="error" role="alert" hidden></p>
     <div class="dashboard">
-      <section class="panel campaign-map" aria-labelledby="view-heading">
-          <div class="map-top orbital-toolbar orbit-only">
+      <section id="campaign-map" class="panel campaign-map" aria-labelledby="view-heading">
+          <div class="map-top orbit-only">
             <strong id="orbital-year">Year 01</strong>
             <label class="tilt-control">Orbital tilt <input id="tilt" type="range" min="27" max="70" value="52" aria-valuetext="52 degrees"><output id="tilt-angle" for="tilt">52°</output></label>
           </div>
-          <div class="map-top surface-toolbar surface-only">
+          <div class="map-top surface-only">
             <button id="back-to-system" class="quiet" type="button"><span aria-hidden="true">←</span> Solar system</button>
             <p id="world-info"></p>
           </div>
@@ -53,28 +80,53 @@
               <span><span id="legend-gateway" aria-hidden="true"></span> Gateway pair</span>
               <span class="surface-only" id="blocked-terrain" hidden><span id="blocked-colors" aria-hidden="true"></span> Blocked terrain</span>
             </div>
+            <div class="order-key surface-only" aria-label="Order arrows" hidden>
+              <span id="revealed-key" hidden></span><span id="draft-key" hidden>Your draft</span>
+            </div>
           </div>
-          <div id="orbital" class="orbital-strip surface-only" hidden></div>
+          <div id="orbital" class="orbital-strip" hidden></div>
+          <div id="map-order-controls" class="map-order-controls" hidden>
+            <span id="map-order-hint"></span>
+            <p id="map-order-status" role="status" hidden></p>
+          </div>
       </section>
       <aside class="sidebar">
+        <section id="decision-panel" class="panel setup" aria-labelledby="decision-title" hidden>
+          <div class="section-head"><h2 id="decision-title">Your orders</h2><p id="order-clock" role="timer"></p></div>
+          <p id="decision-status" class="field-hint" role="status"></p>
+          <form id="orders-form"><div id="order-tasks"></div><button id="lock-orders" class="primary" type="submit" hidden>Lock orders</button></form>
+        </section>
         <section class="panel fleet-sanctions" id="sanctions-panel" aria-labelledby="sanctions-title" hidden>
           <div class="section-head"><h2 id="sanctions-title">Fleet sanctions</h2></div>
           <div id="sanctions"></div>
         </section>
         <section class="panel setup orbit-only" id="setup-panel" aria-labelledby="setup-title">
-          <div class="section-head"><h2 id="setup-title">Campaign setup</h2></div>
+          <div class="section-head">
+            <h2 id="setup-title">Skirmish setup</h2>
+            <button id="setup-menu" class="quiet" type="button">Main menu</button>
+          </div>
           <form id="campaign-form">
-            <label>Players<select id="mode"><option value="demo">Scripted captains</option><option value="models" disabled>Configured LLMs</option></select></label>
+            <label>Game type<select id="game-type"><option value="planet">1 Planet</option><option value="solar" selected>Solar System Conflict</option></select></label>
+            <label>Game mode<select id="mode"><option value="agentic">Agentic Conflict</option><option value="human" selected>Human Conflict</option><option value="emperor">Emperor</option></select></label>
             <p id="players" class="field-hint"></p>
             <div class="field-pairs">
               <label>Factions<select id="seats"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option></select></label>
-              <label>Planets<input id="planets" type="number" min="1" max="8" placeholder="One per faction"></label>
-              <label>Generated gateway pairs<select id="gateways"><option value="2">2</option></select></label>
-              <label>Year limit<input id="years" type="number" value="8" min="1" max="100" required></label>
+              <label id="planets-field">Planets<input id="planets" type="number" min="2" max="8" placeholder="One per faction"></label>
+              <label id="gateways-field">Generated gateway pairs<select id="gateways"><option value="2">2</option></select></label>
+              <label id="victory-field">Planets required for victory<input id="victory-planets" type="number" value="2" min="1" max="8" required></label>
+              <label>Year limit<input id="years" type="number" value="8" min="1" max="50" required></label>
               <label>Obstacle quota (%)<input id="obstacles" type="number" value="20" min="0" max="100" required></label>
               <label>Map seed<input id="seed" type="text" maxlength="80" placeholder="Random"></label>
+              <label id="local-seats-field">Pass &amp; play seats<input id="local-seats" type="number" value="1" min="1" max="6" required></label>
+              <label id="countdown-field">Order countdown (seconds)<input id="countdown" type="number" value="0" min="0" max="3600" required><small>0 disables the timer</small></label>
             </div>
-            <details id="custom-planets" hidden><summary>Custom planets</summary><div id="custom-choices"></div></details>
+            <details id="custom-planets">
+              <summary>Custom planets</summary>
+              <div id="custom-choices"></div>
+              <button id="import-planet" class="quiet" type="button">Import Planet Maker JSON</button>
+              <input id="planet-json" type="file" accept=".json,application/json" multiple hidden>
+              <p id="planet-import-status" class="field-hint" role="status" hidden></p>
+            </details>
             <details><summary>Faction names</summary><div id="names" class="field-pairs"></div></details>
             <label class="check-option"><input id="diplomacy" type="checkbox" checked> Planet diplomacy</label>
             <div class="form-actions">
@@ -106,6 +158,25 @@
       </section>
     </div>
   </main>
+  <dialog id="map-order-dialog" class="map-order-dialog" aria-labelledby="map-order-heading">
+    <h2 id="map-order-heading"></h2>
+    <p>Orbital support follows the chosen army’s actual order.</p>
+    <div class="order-options"></div>
+    <button type="button" class="quiet order-cancel">Cancel</button>
+  </dialog>
+  <div id="map-order-ghost" class="map-order-ghost" aria-hidden="true" hidden></div>
+  <dialog id="join-dialog">
+    <div class="section-head"><h2>Join lobby</h2><form method="dialog"><button class="quiet">Close</button></form></div>
+    <form id="join-form" class="menu-form"><p>Open the host’s LAN address, then enter their lobby code.</p>
+      <label>Lobby code<input id="lobby-code" required maxlength="6" minlength="6" pattern="[A-Fa-f0-9]{6}" autocomplete="off" autocapitalize="characters"></label>
+      <p id="join-error" class="error" role="alert" hidden></p><button class="primary" type="submit">Join lobby</button>
+    </form>
+  </dialog>
+  <dialog id="settings-dialog">
+    <div class="section-head"><h2>Settings</h2><form method="dialog"><button class="quiet">Done</button></form></div>
+    <div class="menu-form"><label class="check-option"><input id="setting-sound" type="checkbox"> Game sound</label>
+      <label>Default orbital tilt <input id="setting-tilt" type="range" min="27" max="70" value="52"></label></div>
+  </dialog>
   <dialog id="rulebook">
     <div class="section-head"><h2>Planetary campaign rules</h2><form method="dialog"><button class="quiet">Close</button></form></div>
     <ol>
@@ -116,7 +187,8 @@
       <li>Each outlined region is one space and holds at most one army. Armies move, support, and retreat between neighboring regions or across a gateway pair. A planet generates with zero, two, or three gateways in separate, non-touching regions. Mountains and oceans are impassable. Orders resolve simultaneously across planets.</li>
       <li>After each Settlement, armies claim occupied regions and each metropolis supplies one local army. At the start of the year, vacant controlled metropolises automatically replenish missing armies up to the local supply limit. Factions need an army or a ship to take local decisions.</li>
       <li>Admirals report privately to the Emperor at year end. Each Emperor may sanction one rival, barring its starships from one planet for the following year.</li>
-      <li>Normally, owning every metropolis takes permanent control of the world and all of its starports. Custom maps can specify another objective. Secured worlds close their gateways and deployment slots. Secure the only world in a one-planet campaign, or two worlds in a larger campaign, to win.</li>
+      <li>In 1 Planet skirmishes, capture a strict majority of the eligible metropolises at Settlement to win. Starships are assigned automatically each year. In Solar System Conflict, secure the required number of planets. A world normally falls when one faction owns all its metropolises, with exceptions for authored objectives.</li>
+      <li>Human Transit, Settlement, fleet placement, and sanctions combine planning and diplomacy. The first locked submission starts the optional countdown. Unsubmitted armies hold, ships take no mission or stay in reserve, and sanctions default to none.</li>
     </ol>
   </dialog>
 </body>

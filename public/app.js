@@ -1,12 +1,18 @@
 import { createOrrery, surfaceGeometry } from './orrery.js'
 import { planetBiome, terrainColors } from './terrain.js'
 import { gatewayConnections, gatewayPairs, regionCenter, surfaceIcon } from './surface-markers.js'
+import { showDecision } from './human-orders.js'
+import { createMapOrders, draftOrders, revealedOrders } from './order-map.js'
 
 const $ = id => document.getElementById(id)
 const svgNS = 'http://www.w3.org/2000/svg'
 const cellKey = (bodyId, q, r) => JSON.stringify([bodyId, q, r])
 const siteKey = ({ bodyId, q, r }) => cellKey(bodyId, q, r)
 const directions = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]]
+const unitPaths = {
+  army: 'M -9 0 L -7 -3 H -4 V -6 H 3 V -4 H 10 V -2 H 4 V 0 H 8 L 9 4 L 6 6 H -7 L -9 4 Z',
+  ship: 'M 0 -10 L 3 -4 L 9 6 L 4 5 L 2 8 L 0 5 L -2 8 L -4 5 L -9 6 L -3 -4 Z',
+}
 const corners = directions.map((_, index) => {
   const angle = (index * 60 - 30) * Math.PI / 180
   return [Math.cos(angle), Math.sin(angle)]
@@ -23,13 +29,20 @@ let worldId
 let regionId
 let position = null
 let busy = false
-let pollTimer
 let listedReplays = []
 let view = 'orbit'
-let flying = false
-let queuedVisit
+let activeVisit
 let audio
 let soundEnabled = false
+let screen = 'title'
+let lobbySession
+let lobbyState
+let lobbyOverview = false
+let seatId
+let previousLocalSeat
+let handoffSeat
+let taskForms = new Map()
+let clockOffset = 0
 const factionNames = []
 
 const orrery = createOrrery({
@@ -51,16 +64,38 @@ function svg(tag, attributes, text) {
   return element
 }
 
+function unitPath(kind, color) {
+  return svg('path', { d: unitPaths[kind], fill: color, stroke: '#07111b', 'stroke-width': 1.3, 'stroke-linejoin': 'round' })
+}
+
+function unitGlyph({ kind, color }) {
+  const icon = svg('svg', { class: 'unit-glyph', viewBox: '-12 -12 24 24', 'aria-hidden': 'true' })
+  icon.append(unitPath(kind, color))
+  return icon
+}
+
+const mapOrders = createMapOrders({
+  map: $('campaign-map'), dialog: $('map-order-dialog'), status: $('map-order-status'), ghost: $('map-order-ghost'),
+  getUnits: () => $('lock-orders').disabled ? new Map() : activeMapUnits(), glyph: unitGlyph, onChange: render,
+})
+
+function activeMapUnits() {
+  if (screen !== 'game' || !seatId || replay || position !== null) return new Map()
+  return [...taskForms.values()].find(task => view === 'surface' ? task.stage === 'orders' && task.planet === worldId
+    : task.stage === 'deployment')?.units ?? new Map()
+}
+
 for (const type of ['metro', 'starport', 'gateway']) {
   const icon = svg('svg', { class: 'legend-icon', viewBox: '-14 -14 28 28' })
   icon.append(surfaceIcon(svg, type, [0, 0], 1))
   $('legend-' + type).append(icon)
 }
 
-async function request(route, body) {
+async function request(route, body, token) {
   const options = body === undefined ? {} : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   }
+  if (token) options.headers = { ...options.headers, Authorization: 'Bearer ' + token }
   const response = await fetch('/api' + route, options)
   const result = await response.json()
   if (!response.ok) throw new Error(result.error)
@@ -72,8 +107,192 @@ function report(message = '') {
   $('error').textContent = message
 }
 
+function showScreen(next) {
+  if (screen === next) return
+  mapOrders.reset()
+  screen = next
+  for (const [id, name] of [['title-screen', 'title'], ['lobby-screen', 'lobby'], ['handoff-screen', 'handoff'], ['workspace', 'game']]) {
+    $(id).hidden = name !== next
+  }
+  $('game-topbar').hidden = next !== 'game'
+  window.scrollTo(0, 0)
+}
+
+function lobbyRequest(action = '', body, query) {
+  const suffix = query ? '?' + new URLSearchParams(query) : ''
+  return request(`/lobbies/${lobbySession.code}${action ? '/' + action : ''}${suffix}`, body, lobbySession.token)
+}
+
+function clearPlayerView() {
+  match = undefined
+  replay = undefined
+  position = null
+  taskForms.clear()
+  mapOrders.reset()
+  orrery.setFleetMarkers()
+  snapToView()
+  for (const id of ['order-tasks', 'events', 'dispatches', 'hex-map', 'orbital']) $(id).replaceChildren()
+  $('viewport').classList.add('view-cleared')
+  report()
+}
+
+function returnToMainMenu({ discardLobby = false } = {}) {
+  if (discardLobby) sessionStorage.removeItem('stellar-lobby')
+  lobbySession = undefined
+  lobbyState = undefined
+  seatId = undefined
+  clearPlayerView()
+  $('decision-panel').hidden = true
+  $('replay').value = ''
+  $('resume-lobby').hidden = !sessionStorage.getItem('stellar-lobby')
+  showScreen('title')
+  $('create-skirmish').focus({ preventScroll: true })
+}
+
+function snapToView(planet) {
+  activeVisit = undefined
+  delete $('viewport').dataset.flying
+  if (planet) worldId = planet
+  const onSurface = !!planet
+  void orrery.flightTo(worldId, onSurface, { instant: true })
+  $('surface-scene').inert = !onSurface
+  setView(onSurface ? 'surface' : 'orbit')
+}
+
+function showMatch(tasksChanged = false) {
+  showScreen('game')
+  const source = replay ?? match
+  if (source?.gameType === 'planet') {
+    snapToView(source.board.planets[0].id)
+  } else if ((view === 'surface' || activeVisit) && lobbyState?.tasks.length
+    && (source?.conflict === 'emperor' || (tasksChanged && lobbyState.tasks[0].view.stage === 'deployment'))) {
+    snapToView()
+  }
+  render()
+  $('viewport').classList.remove('view-cleared')
+}
+
+function renderLobby() {
+  const { code, status, host, seats, phase, conflict, seconds } = lobbyState
+  showScreen('lobby')
+  $('lobby-title').textContent = 'Lobby ' + code
+  $('lobby-info').textContent = (conflict === 'emperor' ? 'Emperor' : 'Human Conflict') + ' · '
+    + (seconds ? `${seconds}s after the first submission` : 'No order timer')
+  $('lobby-roster').replaceChildren(...seats.map(seat => {
+    const row = node('li')
+    const marker = node('i', undefined, 'dot')
+    marker.style.setProperty('--dot', seat.color)
+    row.append(marker, node('strong', seat.name), node('span', seat.local ? 'Pass & play' : seat.ready ? 'Connected' : 'Open remote seat'))
+    return row
+  }))
+  const addresses = setup?.lanAddresses ?? []
+  $('lobby-address').hidden = !host || seats.every(seat => seat.local) || status !== 'waiting'
+  $('lobby-address').textContent = addresses.length ? `LAN address ${addresses.join(' or ')}` : 'Start the host server with LAN access to invite remote seats.'
+  $('lobby-status').textContent = status === 'waiting' ? (seats.every(seat => seat.ready) ? 'All seats are ready.' : 'Waiting for remote seats.')
+    : status === 'closed' ? 'The host closed this lobby.' : phase ?? status
+  const button = $('lobby-start')
+  button.hidden = status === 'closed' || (status === 'waiting' && !host)
+  button.disabled = status === 'waiting' && seats.some(seat => !seat.ready)
+  button.textContent = status === 'waiting' ? 'Start skirmish' : 'Return to match'
+  $('lobby-leave').textContent = status === 'finished' ? 'Main menu'
+    : host && ['waiting', 'running'].includes(status) ? 'Close lobby' : 'Leave lobby'
+}
+
+function renderHandoff() {
+  const { allowed, waiting, seats, status } = lobbyState
+  handoffSeat = allowed.find(id => waiting.includes(id))
+  if (!handoffSeat && status !== 'running') handoffSeat = previousLocalSeat ?? allowed[0]
+  const name = seats.find(seat => seat.id === handoffSeat)?.name
+  showScreen('handoff')
+  $('handoff-title').textContent = status === 'running' ? 'Pass the device' : 'Skirmish complete'
+  $('handoff-status').textContent = name && status === 'running' ? `Hand the device to ${name}.` : status === 'running' ? 'Waiting for the next decision.' : 'Open the results.'
+  $('handoff-open').hidden = !name
+  $('handoff-open').textContent = status === 'running' ? `Open ${name}’s view` : 'View results'
+  $('handoff-leave').textContent = status === 'finished' ? 'Main menu' : 'Lobby'
+}
+
+function renderHumanDecisions() {
+  if (!lobbyState || !seatId || !match) return
+  const { tasks, seats, phase, status } = lobbyState
+  const name = seats.find(seat => seat.id === seatId)?.name
+  $('decision-panel').hidden = status !== 'running'
+  $('decision-title').textContent = name
+  $('decision-status').textContent = tasks.length ? phase : `Waiting · ${phase}`
+  const changed = tasks.length !== taskForms.size || tasks.some(task => !taskForms.has(task.id))
+  if (changed) {
+    mapOrders.reset()
+    taskForms = new Map(tasks.map(task => [task.id, showDecision(task, sendLobbyMessage)]))
+    $('order-tasks').replaceChildren(...[...taskForms.values()].map(task => task.box))
+  }
+  for (const task of taskForms.values()) task.update(match.events)
+  $('lock-orders').hidden = !tasks.length
+  $('lock-orders').textContent = tasks[0]?.view.stage === 'briefings' ? 'Send briefings'
+    : ['orders', 'deployment', 'sanction', 'retreats'].includes(tasks[0]?.view.stage) ? 'Lock orders' : 'Confirm decision'
+  updateClock()
+  return changed
+}
+
+function updateClock() {
+  const deadline = lobbyState?.deadline
+  const seconds = deadline ? Math.max(0, Math.ceil((deadline - (Date.now() + clockOffset)) / 1000)) : null
+  $('order-clock').textContent = seconds === null ? '' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+async function refreshLobby() {
+  const session = lobbySession
+  const activeSeat = seatId
+  const lastSequence = activeSeat ? match?.events.at(-1)?.seq ?? 0 : 0
+  const next = await lobbyRequest('', undefined, { ...(activeSeat ? { seat: activeSeat } : {}), after: lastSequence })
+  if (lobbySession !== session || seatId !== activeSeat || screen === 'title') return
+  const previous = lobbyState
+  lobbyState = next
+  clockOffset = next.now - Date.now()
+  if (lobbyOverview || ['waiting', 'closed'].includes(next.status)) return renderLobby()
+  if (!seatId && next.allowed.length === 1) {
+    seatId = next.allowed[0]
+    return refreshLobby()
+  }
+  if (seatId && next.allowed.length > 1 && next.status === 'running' && previous?.tasks.length
+    && !next.tasks.some(task => previous.tasks.some(old => old.id === task.id))) {
+    previousLocalSeat = seatId
+    seatId = undefined
+    clearPlayerView()
+  }
+  if (!seatId) return renderHandoff()
+  if (!next.match) return
+  const redraw = !match || next.match.events.length || match.phase !== next.match.phase || match.status !== next.match.status || screen !== 'game'
+  match = { ...next.match, events: [...(match?.events ?? []), ...next.match.events] }
+  const tasksChanged = renderHumanDecisions()
+  if (redraw || tasksChanged) showMatch(tasksChanged)
+}
+
+async function enterLobby(session) {
+  lobbySession = session
+  sessionStorage.setItem('stellar-lobby', JSON.stringify(session))
+  seatId = undefined
+  lobbyState = undefined
+  lobbyOverview = false
+  previousLocalSeat = undefined
+  showingPreview = false
+  clearPlayerView()
+  showScreen('lobby')
+  $('lobby-status').textContent = 'Connecting…'
+  await refreshLobby()
+}
+
+async function sendLobbyMessage(task, to, message) {
+  try {
+    await lobbyRequest('message', { seat: seatId, task, to, message })
+    report()
+    return true
+  } catch (error) {
+    report(error.message)
+    return false
+  }
+}
+
 function selectRegion(planet, region, focus = false) {
-  if (view !== 'surface' || planet !== worldId || flying) {
+  if (view !== 'surface' || planet !== worldId || activeVisit) {
     void visitPlanet(planet, region)
     return
   }
@@ -85,6 +304,7 @@ function selectRegion(planet, region, focus = false) {
 
 function setView(next) {
   if (view === next) return
+  mapOrders.reset()
   view = next
   $('workspace').dataset.view = next
   for (const panel of document.querySelectorAll('.sidebar > .surface-only, .sidebar > .orbit-only')) {
@@ -94,8 +314,9 @@ function setView(next) {
 }
 
 async function visitPlanet(planet, region) {
-  if (flying) {
-    queuedVisit = { planet, region }
+  if (!planet && (replay ?? match)?.gameType === 'planet' && !showingPreview) return
+  if (activeVisit) {
+    activeVisit.next = { planet, region }
     return
   }
   if (view === 'surface' && planet === worldId) {
@@ -103,8 +324,10 @@ async function visitPlanet(planet, region) {
     return
   }
   if (view === 'orbit' && !planet) return
+  mapOrders.reset()
   const departingWorld = worldId
-  flying = true
+  const visit = {}
+  activeVisit = visit
   $('viewport').dataset.flying = ''
   $('surface-scene').inert = true
   try {
@@ -112,25 +335,25 @@ async function visitPlanet(planet, region) {
       setView('orbit')
       await orrery.flightTo(worldId, false)
     }
-    if (planet) {
+    if (activeVisit === visit && planet) {
       worldId = planet
       regionId = region
       render()
       await orrery.flightTo(planet, true)
-      setView('surface')
+      if (activeVisit === visit) setView('surface')
     }
   } finally {
-    flying = false
-    delete $('viewport').dataset.flying
-    $('surface-scene').inert = view !== 'surface'
-    if (queuedVisit) {
-      const next = queuedVisit
-      queuedVisit = undefined
-      void visitPlanet(next.planet, next.region)
-    } else {
-      const returnTarget = [...$('planet-targets').children].find(target => target.dataset.planet === departingWorld)
-      const focusTarget = view === 'surface' ? $('view-heading') : returnTarget ?? $('tilt')
-      focusTarget.focus({ preventScroll: true })
+    if (activeVisit === visit) {
+      activeVisit = undefined
+      delete $('viewport').dataset.flying
+      $('surface-scene').inert = view !== 'surface'
+      if (visit.next) {
+        void visitPlanet(visit.next.planet, visit.next.region)
+      } else {
+        const returnTarget = [...$('planet-targets').children].find(target => target.dataset.planet === departingWorld)
+        const focusTarget = view === 'surface' ? $('view-heading') : returnTarget ?? $('tilt')
+        focusTarget.focus({ preventScroll: true })
+      }
     }
   }
 }
@@ -163,45 +386,60 @@ function factionsOnBoard(board, seats) {
   return [...seats, ...board.planets.flatMap(planet => planet.natives ? [planet.natives] : [])]
 }
 
-function orderArrows(outcomes, board, planet, seats, centers) {
+function orderArrows(outcomes, board, planet, seats, centers, draft = false) {
   const arrows = []
   const markers = svg('defs', {})
+  const prefix = draft ? 'draft-arrow-' : 'arrow-'
+  const orbital = outcomes.filter(({ unit, order }) => !unit.at && (unit.planet ?? board.regions[order.to]?.planet) === planet.id)
+  const shipLine = Math.min(420, Math.max(...[...centers.values()].map(([, y]) => y)) + 38)
   for (const seat of seats) {
-    const head = svg('marker', { id: 'arrow-' + seat.id, viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 6, markerHeight: 6, orient: 'auto' })
+    const head = svg('marker', { id: prefix + seat.id, viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 6, markerHeight: 6, orient: 'auto' })
     head.append(svg('path', { d: 'M 0 0 L 8 4 L 0 8 L 2 4 Z', fill: seat.color }))
     markers.append(head)
   }
-  for (const { unit, order, result } of outcomes) {
+  for (const outcome of outcomes) {
+    const { unit, order, result } = outcome
     if (order.action === 'hold') continue
     const start = board.regions[unit.at]
     const end = board.regions[order.to]
-    if (start?.planet !== planet.id && end?.planet !== planet.id) continue
-    const at = region => centers.get(region.id)
+    const shipIndex = orbital.indexOf(outcome)
+    if (shipIndex < 0 && start?.planet !== planet.id && end?.planet !== planet.id) continue
+    const localStart = centers.get(start?.id)
+    const localEnd = centers.get(end?.id)
+    const orbitalSupportOrigin = shipIndex >= 0 && centers.get(unit.orbitFrom)
+    if (!localStart && !localEnd && !orbitalSupportOrigin) continue
     const edge = ([x, y]) => {
       const span = Math.hypot(x - 350, y - 210) || 1
       return [x + (x - 350) * 52 / span, y + (y - 210) * 52 / span]
     }
-    const localStart = start.planet === planet.id
-    const localEnd = end.planet === planet.id
-    const [x0, y0] = localStart ? at(start) : edge(at(end))
-    const [x1, y1] = localEnd ? at(end) : edge(at(start))
+    const [x0, y0] = shipIndex >= 0 ? [350 + (shipIndex - (orbital.length - 1) / 2) * Math.min(27, 580 / orbital.length), shipLine]
+      : localStart ?? edge(localEnd)
+    const [x1, y1] = localEnd ?? edge(localStart ?? orbitalSupportOrigin)
     const d = Math.hypot(x1 - x0, y1 - y0)
     if (d < 1) continue
     const dx = (x1 - x0) / d
     const dy = (y1 - y0) / d
     const color = seats.find(seat => seat.id === unit.owner)?.color ?? '#e3eaf1'
-    const startX = x0 + dx * 12
-    const startY = y0 + dy * 12
-    const endX = x1 - dx * 13
-    const endY = y1 - dy * 13
+    const inset = Math.min(d * .32, 12)
+    const startX = x0 + dx * inset
+    const startY = y0 + dy * inset
+    const endX = x1 - dx * inset
+    const endY = y1 - dy * inset
     const path = 'M ' + startX + ' ' + startY + ' Q ' + ((x0 + x1) / 2 - dy * 13) + ' ' + ((y0 + y1) / 2 + dx * 13) + ' ' + endX + ' ' + endY
-    arrows.push(svg('path', { d: path, stroke: '#071019', 'stroke-width': 5.4, fill: 'none' }))
-    arrows.push(svg('path', {
-      d: path, stroke: color, 'stroke-width': 2.3, fill: 'none', 'marker-end': 'url(#arrow-' + unit.owner + ')',
-      'stroke-dasharray': order.action === 'support' ? '2 5' : result === 'advanced' ? 'none' : '6 4',
+    const arrow = svg('g', { 'data-arrow-source': unit.id, 'data-arrow-action': order.action })
+    arrow.append(svg('path', { d: path, stroke: '#071019', 'stroke-width': 5.4, fill: 'none' }), svg('path', {
+      d: path, stroke: color, 'stroke-width': draft ? 3 : 2.3, fill: 'none',
+      ...(seats.some(seat => seat.id === unit.owner) ? { 'marker-end': 'url(#' + prefix + unit.owner + ')' } : {}),
+      'stroke-dasharray': order.action === 'support' ? '2 5' : draft || ['advanced', 'landed'].includes(result) ? 'none' : '6 4',
     }))
+    if (shipIndex >= 0) {
+      const origin = svg('g', { transform: `translate(${x0} ${y0}) scale(.85)` })
+      origin.append(unitPath('ship', color))
+      arrow.append(origin)
+    }
+    arrows.push(arrow)
   }
-  const group = svg('g', { class: 'orders-layer', 'aria-hidden': 'true' })
+  const group = svg('g', { class: `orders-layer ${draft ? 'draft-orders' : 'revealed-orders'}`, 'aria-hidden': 'true' })
   group.append(markers, ...arrows)
   return group
 }
@@ -253,8 +491,8 @@ function fitSurfaceMap() {
   if (width && height) map.setAttribute('viewBox', [x - 18, y - 18, width + 36, height + 36].join(' '))
 }
 
-function renderMap(state, planet, outcomes = []) {
-  const { board, seats, owners, armies, won, fleet } = state
+function renderMap(state, planet, revealed, drafts, orderUnits) {
+  const { board, seats, owners, armies, won } = state
   const actors = factionsOnBoard(board, seats)
   const names = new Map(actors.map(seat => [seat.id, seat]))
   const units = new Map(armies.map(unit => [unit.at, unit]))
@@ -335,7 +573,7 @@ function renderMap(state, planet, outcomes = []) {
   }
   const labels = svg('g', { class: 'region-labels', 'aria-hidden': 'true' })
   const markers = svg('g', { class: 'surface-icons', 'aria-hidden': 'true' })
-  const armyMarkers = svg('g', { class: 'surface-armies', 'aria-hidden': 'true' })
+  const armyMarkers = svg('g', { class: 'surface-armies' })
   const gatewaySites = new Map()
   for (const id of regions) {
     const place = board.regions[id]
@@ -369,11 +607,16 @@ function renderMap(state, planet, outcomes = []) {
       occupied.add(key)
     }
     const [cx, cy] = centers.get(id)
-    if (unit) armyMarkers.append(svg('path', {
-      d: 'M -9 0 L -7 -3 H -4 V -6 H 3 V -4 H 10 V -2 H 4 V 0 H 8 L 9 4 L 6 6 H -7 L -9 4 Z',
-      fill: names.get(unit.owner).color, stroke: '#07111b', 'stroke-width': 1.6, 'stroke-linejoin': 'round',
-      transform: 'translate(' + cx + ' ' + cy + ') scale(' + iconScale * 1.15 + ')', 'data-region': id,
-    }))
+    if (unit) {
+      const canOrder = orderUnits.has(unit.id)
+      const marker = svg('g', { transform: `translate(${cx} ${cy}) scale(${iconScale * 1.15})`,
+        ...(canOrder ? { 'data-order-unit': unit.id, 'data-region': id, role: 'button', tabindex: 0,
+          'aria-label': `Army at ${place.name}` } : { 'aria-hidden': 'true' }),
+      })
+      if (canOrder) marker.append(svg('circle', { r: 13, fill: 'transparent', class: 'army-order-hitbox' }))
+      marker.append(unitPath('army', names.get(unit.owner)?.color ?? '#e3eaf1'))
+      armyMarkers.append(marker)
+    }
     const distance = hex => {
       const [x, y] = center(hex)
       return (x - cx) ** 2 + (y - cy) ** 2
@@ -391,9 +634,17 @@ function renderMap(state, planet, outcomes = []) {
     'stroke-opacity': .26, 'stroke-width': 1.15 }))
   defs.append(hatch)
   const bodyLabels = [...bodies.values()].flatMap(body => renderMapBody(defs, body, size))
+  const history = orderArrows(revealed.outcomes, board, planet, actors, centers)
+  const planned = orderArrows(drafts, board, planet, actors, centers, true)
+  const hasHistory = history.children.length > 1
+  const hasDraft = planned.children.length > 1
+  $('revealed-key').textContent = hasHistory ? `Revealed · Turn ${revealed.turn}` : ''
+  $('revealed-key').hidden = !hasHistory
+  $('draft-key').hidden = !hasDraft
+  $('revealed-key').parentElement.hidden = !hasHistory && !hasDraft
   map.replaceChildren(defs, ...bodyLabels, ...groups.values(), svgBorderGroup(borders, 'region-borders'),
     svgBorderGroup(selectedBorders, 'glowing-borders'), gatewayConnections(svg, board, planet, endpoints, gatewaySites, point, won),
-    orderArrows(outcomes, board, planet, actors, centers), labels, markers, armyMarkers)
+    history, planned, labels, markers, armyMarkers)
   if (compactMap.matches) fitSurfaceMap()
   if (restoreFocus) groups.get(regionId)?.focus({ preventScroll: true })
   $('blocked-terrain').hidden = blockedColors.size === 0
@@ -417,16 +668,6 @@ function renderMap(state, planet, outcomes = []) {
     if (note) rule.append(node('p', note))
     return rule
   }))
-  const ships = fleet.filter(ship => ship.planet === planet.id && !ship.landed)
-  $('orbital').hidden = !ships.length
-  $('orbital').replaceChildren(node('b', 'Orbital fleet'), ...ships.map(ship => {
-    const tag = node('span', ship.id + (ship.mission ? ' · ' + ship.mission : '')
-      + (ship.originalOwner ? ' · spore-affected' : ''), 'fleet-tag')
-    tag.style.setProperty('--ship', names.get(ship.owner).color)
-    if (ship.originalOwner) tag.title = 'Original faction · ' + names.get(ship.originalOwner).name
-    return tag
-  }))
-
   const place = board.regions[regionId]
   const unit = units.get(regionId)
   $('region-title').textContent = place.name
@@ -446,7 +687,10 @@ function renderMap(state, planet, outcomes = []) {
   if (place.special) {
     const rule = node('div', undefined, 'region-rule')
     rule.append(node('strong', place.special.label))
-    if (place.special.note) rule.append(node('p', place.special.note))
+    const note = state.gameType === 'planet' && place.special.type === 'throne'
+      ? 'The Throne counts toward the metropolis majority. Opening claims, starship landings, and orbital support cannot target it.'
+      : place.special.note
+    if (note) rule.append(node('p', note))
     const hold = state.throneHolds?.[regionId]
     if (hold) rule.append(node('p', `${names.get(hold.owner)?.name} · ${hold.turnsHeld}/${hold.turnsRequired} turns held`))
     facts.push(rule)
@@ -567,6 +811,7 @@ function logText(state, event, world) {
     ]
   }
   if (event.type === 'fallback') {
+    if (event.reason === 'Order timer expired') return [name(event.seat) + ' ran out of time. Default orders applied.']
     if (event.stage === 'imperialConference') return [name(event.seat) + ' passed discussion.']
     const action = event.stage === 'conference' ? ' passed'
       : event.stage === 'briefings' ? ' sent a standard briefing' : ' used the default decision'
@@ -590,6 +835,78 @@ function renderSanctions(state, events, year, through) {
   $('sanctions').replaceChildren(...rows)
 }
 
+function renderFleetTray(state, planet, onSurface, orderUnits) {
+  const bar = $('orbital')
+  const assigning = !onSurface && orderUnits.size > 0
+  const assignments = assigning ? Map.groupBy(orderUnits.values(), unit => unit.read().planet) : new Map()
+  const markers = new Map()
+  for (const [world, units] of assignments) {
+    if (!world) continue
+    const [unit] = units
+    const marker = node('button', undefined, 'fleet-tag planet-fleet-marker')
+    marker.type = 'button'
+    marker.dataset.orderUnit = unit.id
+    marker.dataset.orderTarget = world
+    const count = units.length
+    const description = `${unit.read().label} · ${count} assigned ${count === 1 ? 'starship' : 'starships'}`
+    marker.setAttribute('aria-label', description)
+    marker.title = `${description} · Drag to move one`
+    marker.append(unitGlyph(unit))
+    if (count > 1) marker.append(node('span', '×' + count, 'fleet-count'))
+    markers.set(world, marker)
+  }
+  orrery.setFleetMarkers(markers)
+  const ships = onSurface ? state.fleet.filter(ship => ship.planet === planet.id && !ship.landed)
+    : assignments.get(null) ?? []
+  bar.hidden = !assigning && !ships.length
+  if (assigning) {
+    bar.dataset.orderTarget = 'reserve'
+    bar.tabIndex = 0
+    bar.setAttribute('role', 'group')
+    bar.setAttribute('aria-label', 'Fleet reserve')
+  } else {
+    delete bar.dataset.orderTarget
+    bar.removeAttribute('tabindex')
+    bar.removeAttribute('role')
+    bar.removeAttribute('aria-label')
+  }
+  const focusedShip = bar.contains(document.activeElement) ? document.activeElement.dataset.orderUnit : undefined
+  if (bar.hidden) {
+    bar.replaceChildren()
+    return
+  }
+  const heading = node('b', assigning ? 'Fleet reserve' : 'Orbital fleet')
+  const controls = ships.map(ship => {
+    const order = orderUnits.get(ship.id)
+    const faction = state.seats.find(seat => seat.id === ship.owner)
+    const original = state.seats.find(seat => seat.id === ship.originalOwner)
+    const label = order?.label ?? `${faction?.name ?? 'Unknown faction'} starship`
+    const tooltip = [label, ship.id, ship.mission, original && `Original faction · ${original.name}`].filter(Boolean).join(' · ')
+    const tag = node(order ? 'button' : 'span', undefined, 'fleet-tag')
+    tag.title = tooltip
+    tag.append(unitGlyph({ kind: 'ship', color: faction?.color ?? '#bed1e3' }))
+    if (order) {
+      tag.type = 'button'
+      tag.dataset.orderUnit = ship.id
+      const choice = order.read()
+      tag.setAttribute('aria-label', `${label} · ${choice.label}`)
+    } else {
+      tag.setAttribute('role', 'img')
+      tag.setAttribute('aria-label', label)
+    }
+    return tag
+  })
+  if (onSurface && controls.some(control => control.dataset.orderUnit)) {
+    const reserve = node('button', 'Stay in orbit', 'quiet fleet-reserve')
+    reserve.type = 'button'
+    reserve.dataset.orderTarget = 'reserve'
+    controls.push(reserve)
+  }
+  if (assigning && !controls.length) controls.push(node('span', 'Drop here to return a starship.'))
+  bar.replaceChildren(heading, ...controls)
+  if (focusedShip) controls.find(control => control.dataset.orderUnit === focusedShip)?.focus({ preventScroll: true })
+}
+
 function render() {
   const source = replay ?? (showingPreview ? preview : match ?? preview)
   if (!source) return
@@ -598,11 +915,16 @@ function render() {
   const state = frame ? { ...source, ...frame.snapshot } : source
   const { board, seats, owners } = state
   const onSurface = view === 'surface'
+  const single = source !== preview && source.gameType === 'planet'
+  $('workspace').dataset.single = String(single)
+  $('scores').closest('.campaign-standing').inert = onSurface && !single
+  $('back-to-system').hidden = single
   const year = frame?.year ?? source.year
   const turn = frame?.turn ?? source.turn
   const date = 'Year ' + year + (turn ? ' · Turn ' + turn + ' of 4' : '')
   const visibleEvents = source.events.filter(event => event.year === year && (!frame || event.seq <= frame.seq))
-  const orders = visibleEvents.findLast(event => event.type === 'moves' && event.turn === turn)?.outcomes
+  const orders = revealedOrders(visibleEvents, turn, source.conflict === 'human' || source.conflict === 'emperor')
+  const drafts = lobbySession && !replay && !frame ? draftOrders([...taskForms.values()]) : []
   const name = id => seats.find(seat => seat.id === id)?.name ?? id
   const planet = board.planets.find(world => world.id === worldId) ?? board.planets[0]
   worldId = planet.id
@@ -611,8 +933,11 @@ function render() {
   const description = onSurface && typeof planet.description === 'string' ? planet.description.trim() : ''
   $('planet-description').textContent = description
   $('planet-description').hidden = !description
-  $('summary').textContent = onSurface ? date : board.planets.length + (board.planets.length === 1 ? ' planet' : ' planets')
+  const totalMetros = planet.surface.filter(id => board.regions[id].metro && board.regions[id].special?.type !== 'nativeHub').length
+  $('summary').textContent = onSurface ? date + (single ? ` · ${Math.floor(totalMetros / 2) + 1} of ${totalMetros} metropolises to win` : '')
+    : board.planets.length + (board.planets.length === 1 ? ' planet' : ' planets')
     + ' · ' + board.gateways.length + (board.gateways.length === 1 ? ' gateway pair' : ' gateway pairs') + ' · Seed ' + board.seed
+    + (source !== preview && source.planetsToWin ? ` · Victory at ${source.planetsToWin} ${source.planetsToWin === 1 ? 'planet' : 'planets'}` : '')
   $('orbital-year').textContent = 'Year ' + String(year).padStart(2, '0')
   orrery.update(state, year, factionsOnBoard(board, seats))
   const live = !!match && match.status === 'running'
@@ -624,8 +949,11 @@ function render() {
     : winners.length ? winners.join(' and ') + (winners.length > 1 ? ' share victory' : ' wins')
       : source.status === 'finished' ? 'Complete · no winner'
         : last?.type === 'decision' && source.status === 'running' ? name(last.seat) + ' · ' + source.phase : source.phase
-  $('setup-panel').hidden = live
-  $('stop').hidden = !live
+  $('setup-panel').hidden = !beforeLaunch
+  $('results-menu').hidden = source.status !== 'finished'
+  $('stop').hidden = !live || (!!lobbySession && !lobbyState?.host)
+  $('replay').hidden = !!lobbySession && !showingPreview
+  if (!lobbySession) $('decision-panel').hidden = true
   $('scores').replaceChildren(...seats.map(seat => {
     const score = node('div', undefined, 'campaign-score')
     const title = node('strong')
@@ -643,7 +971,13 @@ function render() {
     score.append(title, node('small', `${metros} ${metros === 1 ? 'metropolis' : 'metropolises'} | ${ports} ${ports === 1 ? 'starport' : 'starports'}`))
     return score
   }))
-  if (onSurface || flying) renderMap(state, planet, orders)
+  const orderUnits = activeMapUnits()
+  if (onSurface || activeVisit) renderMap(state, planet, orders, drafts, orderUnits)
+  renderFleetTray(state, planet, onSurface, orderUnits)
+  $('map-order-controls').hidden = orderUnits.size === 0
+  $('map-order-hint').textContent = onSurface ? 'Drag a unit to its destination, or select the unit and destination.'
+    : 'Drag starships between planets and the reserve. A fleet icon moves one ship at a time.'
+  mapOrders.refresh()
   renderSanctions(state, source.events, year, frame?.seq ?? Infinity)
   const dispatches = visibleEvents.filter(event => event.type === 'message' && event.planet === worldId).slice(-8).reverse()
   $('diplomacy-world').textContent = planet.name + ' · Year ' + year
@@ -653,7 +987,7 @@ function render() {
     row.append(node('b', name(event.from) + ' → ' + recipient), node('p', event.message))
     return row
   }) : [node('p', 'No local dispatches yet.', 'empty')]))
-  $('playback').hidden = frames.length < 2
+  $('playback').hidden = frames.length < 2 || (!!lobbySession && live)
   $('playback-period').textContent = date
   $('frames').setAttribute('aria-valuetext', date)
   $('frames').max = Math.max(0, frames.length - 1)
@@ -686,19 +1020,57 @@ function selectedCustomPlanets() {
   return [...$('custom-choices').querySelectorAll('input:checked')].map(input => input.value)
 }
 
+function customPlanetChoice(planet, checked = false) {
+  const label = node('label', undefined, 'check-option')
+  const input = node('input')
+  input.type = 'checkbox'
+  input.value = planet.id
+  input.disabled = !!planet.invalid
+  input.dataset.invalid = String(!!planet.invalid)
+  input.checked = !input.disabled && checked
+  const details = [planet.name, planet.biome, planet.maxStartingFactions && `Up to ${planet.maxStartingFactions} starts`,
+    planet.imported && 'Imported', planet.invalid && 'Invalid map'].filter(Boolean)
+  label.append(input, document.createTextNode(details.join(' · ')))
+  return label
+}
+
 function updateSeats() {
-  const models = $('mode').value === 'models'
+  if (!setup) return
+  const single = $('game-type').value === 'planet'
+  $('planet-json').multiple = !single
+  const mode = $('mode')
+  const hasModels = !!setup.configured
+  mode.querySelector('[value="agentic"]').disabled = !hasModels
+  mode.querySelector('[value="emperor"]').disabled = !hasModels || single
+  if (mode.selectedOptions[0]?.disabled) mode.value = hasModels ? 'agentic' : 'human'
+  const models = mode.value !== 'human'
+  const human = mode.value !== 'agentic'
   const seatPicker = $('seats')
   const limit = models ? setup.configured.length : setup.factionNames.length
   const count = Math.min(Number(seatPicker.value), limit)
   for (const option of seatPicker.options) option.disabled = Number(option.value) > limit
   seatPicker.value = count
+  const customOptions = [...$('custom-choices').querySelectorAll('input')]
+  const selectedMap = single ? customOptions.find(input => input.checked) : undefined
+  for (const input of customOptions) {
+    if (selectedMap && input !== selectedMap) input.checked = false
+    input.disabled = input.dataset.invalid === 'true' || (!!selectedMap && input !== selectedMap)
+  }
   const customCount = selectedCustomPlanets().length
-  const minimum = Math.max(1, customCount)
+  const minimum = Math.max(2, customCount)
   $('planets').min = minimum
   $('planets').placeholder = 'Default ' + Math.max(count, customCount)
-  if ($('planets').value && Number($('planets').value) < minimum) $('planets').value = minimum
-  const generated = Math.max(minimum, Math.min(8, Math.floor(Number($('planets').value)) || Math.max(count, customCount))) - customCount
+  if (!single && $('planets').value && Number($('planets').value) < minimum) $('planets').value = minimum
+  const planetCount = single ? 1 : Math.max(minimum, Math.min(8, Math.floor(Number($('planets').value)) || Math.max(count, customCount)))
+  const generated = planetCount - customCount
+  for (const [id, hidden] of [['planets', single], ['gateways', single], ['victory-planets', single], ['local-seats', !human], ['countdown', !human]]) {
+    $(id).closest('label').hidden = hidden
+    $(id).disabled = hidden
+  }
+  $('victory-planets').max = planetCount
+  if (!single) $('victory-planets').value = Math.min(Number($('victory-planets').value) || 1, planetCount)
+  $('local-seats').max = count
+  $('local-seats').value = Math.min(Number($('local-seats').value) || 1, count)
   const maxPairs = generated === 2 ? 2 : Math.min(generated * (generated - 1) / 2, Math.floor(3 * generated / 2))
   const gatewayInput = $('gateways')
   const previous = Number(gatewayInput.value)
@@ -706,7 +1078,8 @@ function updateSeats() {
   for (let pairs = 2; pairs <= maxPairs; pairs++) gatewayInput.add(new Option(String(pairs), String(pairs)))
   gatewayInput.value = String(previous <= maxPairs ? previous : maxPairs)
   $('players').textContent = models ? setup.configured.slice(0, count).map(seat => seat.player).join(' · ')
-    + (limit < setup.factionNames.length ? ' · ' + limit + ' configured' : '') : 'Runs offline with the built-in captains.'
+    : hasModels ? 'Every faction is controlled by a human.' : 'Human play is available now. Start the server with a model roster to enable LLM modes.'
+  $('launch').textContent = human ? 'Create lobby' : 'Launch skirmish'
   $('names').replaceChildren(...setup.factionNames.slice(0, count).map((name, index) => {
     const label = node('label', 'Faction ' + (index + 1))
     const input = node('input')
@@ -731,10 +1104,14 @@ function campaignOptions() {
   const seed = $('seed').value.trim()
   const customPlanets = selectedCustomPlanets()
   const seats = Number($('seats').value)
+  const gameType = $('game-type').value
   return {
-    mode: $('mode').value, seats, planets: Number($('planets').value) || Math.max(seats, customPlanets.length),
+    gameType, conflict: $('mode').value, seats,
+    planets: gameType === 'planet' ? 1 : Number($('planets').value) || Math.max(seats, customPlanets.length),
+    planetsToWin: gameType === 'planet' ? 1 : Number($('victory-planets').value),
+    countdown: Number($('countdown').value), localSeats: Number($('local-seats').value),
     customPlanets,
-    gateways: Number($('gateways').value), obstaclePercent: Number($('obstacles').value),
+    gateways: gameType === 'planet' ? 0 : Number($('gateways').value), obstaclePercent: Number($('obstacles').value),
     maxYears: Number($('years').value), diplomacy: $('diplomacy').checked,
     factionNames: Array.from({ length: seats }, (_, index) => factionNames[index] ?? ''),
     ...(seed ? { seed } : {}),
@@ -742,26 +1119,31 @@ function campaignOptions() {
 }
 
 async function poll() {
-  clearTimeout(pollTimer)
   try {
-    if (!busy) {
+    if (!busy && lobbySession && screen !== 'title' && !showingPreview) await refreshLobby()
+    else if (!busy && screen === 'game' && !showingPreview && !lobbySession) {
       const previous = match
       const lastSequence = previous?.events.at(-1)?.seq ?? 0
       const update = await request('/match?' + new URLSearchParams({ id: previous?.id ?? '', after: lastSequence }))
-      if (match !== previous) return
+      if (screen !== 'game' || showingPreview || lobbySession || match !== previous) return
       if (!update) match = undefined
       else if (previous?.id === update.id) match = { ...update, events: [...previous.events, ...update.events] }
       else match = update
       if (match && match.status !== 'running' && !match.saveError && !listedReplays.includes(match.id)) {
-        replayOptions((await request('/setup')).replays)
+        const finished = match
+        const { replays } = await request('/setup')
+        if (match !== finished) return
+        replayOptions(replays)
       }
       if (match?.saveError) report(match.saveError)
-      if (!replay && !showingPreview && (update?.events.length || previous?.status !== match?.status)) render()
+      if (!replay && (update?.events.length || previous?.status !== match?.status)) showMatch()
     }
   } catch (error) {
-    report(error.message)
+    if (screen === 'lobby') $('lobby-status').textContent = error.message
+    else if (screen === 'handoff') $('handoff-status').textContent = error.message
+    else report(error.message)
   } finally {
-    pollTimer = setTimeout(poll, 1100)
+    setTimeout(poll, 850)
   }
 }
 
@@ -770,7 +1152,7 @@ form.addEventListener('submit', async event => {
   if (busy) return
   busy = true
   report()
-  $('preview').disabled = $('launch').disabled = true
+  $('preview').disabled = $('launch').disabled = $('setup-menu').disabled = true
   try {
     const options = campaignOptions()
     const key = JSON.stringify(options)
@@ -780,84 +1162,256 @@ form.addEventListener('submit', async event => {
       showingPreview = true
     } else {
       if (key === previewKey) options.seed = preview.board.seed
+      if (options.conflict !== 'agentic') {
+        await enterLobby(await request('/lobbies', options))
+        return
+      }
       match = await request('/match', options)
       showingPreview = false
     }
     replay = undefined
     position = null
     $('replay').value = ''
-    render()
+    showMatch()
   } catch (error) {
     report(error.message)
   } finally {
     busy = false
-    $('preview').disabled = $('launch').disabled = false
+    $('preview').disabled = $('launch').disabled = $('setup-menu').disabled = false
   }
 })
 $('stop').addEventListener('click', async () => {
-  try { await request('/stop', { id: match.id }) } catch (error) { report(error.message) }
+  try {
+    if (lobbySession) {
+      await lobbyRequest('stop', {})
+      await refreshLobby()
+    } else await request('/stop', { id: match.id })
+  } catch (error) { report(error.message) }
 })
 $('replay').addEventListener('change', async event => {
+  const select = event.target
+  const id = select.value
   try {
-    replay = event.target.value ? await request('/replays/' + event.target.value) : undefined
+    const next = id ? await request('/replays/' + id) : undefined
+    if (screen !== 'game' || select.value !== id) return
+    replay = next
     showingPreview = false
     position = null
-    render()
-  } catch (error) { report(error.message) }
+    if (replay?.gameType !== 'planet') snapToView()
+    showMatch()
+  } catch (error) {
+    if (screen === 'game' && select.value === id) report(error.message)
+  }
 })
 $('frames').addEventListener('input', event => { position = Number(event.target.value); render() })
 $('latest').addEventListener('click', () => { position = null; render() })
-$('tilt').addEventListener('input', event => {
-  const angle = Number(event.target.value)
+function changeTilt(angle) {
+  $('tilt').value = angle
+  $('setting-tilt').value = angle
   $('tilt-angle').value = angle + '°'
-  event.target.setAttribute('aria-valuetext', angle + ' degrees')
+  $('tilt').setAttribute('aria-valuetext', angle + ' degrees')
   orrery.setTilt(angle)
+}
+$('tilt').addEventListener('input', event => changeTilt(Number(event.target.value)))
+$('setting-tilt').addEventListener('input', event => {
+  changeTilt(Number(event.target.value))
+  localStorage.setItem('stellar-tilt', event.target.value)
 })
 $('back-to-system').addEventListener('click', () => visitPlanet(null))
 compactMap.addEventListener('change', fitSurfaceMap)
-$('sound').addEventListener('click', async event => {
-  const audioButton = event.currentTarget
+async function setSound(enabled) {
   const Audio = window.AudioContext ?? window.webkitAudioContext
-  if (!Audio) {
-    audioButton.disabled = true
-    return
-  }
-  if (!soundEnabled) {
+  if (enabled && Audio) {
     audio ??= new Audio()
     await audio.resume().catch(() => {})
     soundEnabled = audio.state === 'running'
   } else soundEnabled = false
-  audioButton.textContent = soundEnabled ? 'Sound on' : 'Sound off'
-  audioButton.setAttribute('aria-pressed', soundEnabled)
+  $('sound').textContent = soundEnabled ? 'Sound on' : 'Sound off'
+  $('sound').setAttribute('aria-pressed', soundEnabled)
+  $('setting-sound').checked = soundEnabled
+  localStorage.setItem('stellar-sound', String(soundEnabled))
+}
+$('sound').addEventListener('click', () => setSound(!soundEnabled))
+$('setting-sound').addEventListener('change', event => setSound(event.target.checked))
+$('settings-menu').addEventListener('click', () => $('settings-dialog').showModal())
+$('create-skirmish').addEventListener('click', () => {
+  lobbySession = undefined
+  lobbyState = undefined
+  seatId = undefined
+  showingPreview = true
+  clearPlayerView()
+  showMatch()
+  if (localStorage.getItem('stellar-sound') === 'true' && !soundEnabled) void setSound(true)
+})
+$('title-link').addEventListener('click', event => {
+  event.preventDefault()
+  returnToMainMenu({ discardLobby: lobbyState?.status === 'finished' })
+})
+$('results-menu').addEventListener('click', () => returnToMainMenu({ discardLobby: lobbyState?.status === 'finished' }))
+$('setup-menu').addEventListener('click', () => returnToMainMenu())
+$('join-menu').addEventListener('click', () => {
+  $('join-error').hidden = true
+  $('join-dialog').showModal()
+})
+$('join-form').addEventListener('submit', async event => {
+  event.preventDefault()
+  if (busy) return
+  busy = true
+  try {
+    const code = $('lobby-code').value.trim().toUpperCase()
+    await enterLobby(await request(`/lobbies/${code}/join`, {}))
+    $('join-dialog').close()
+  } catch (error) {
+    $('join-error').textContent = error.message
+    $('join-error').hidden = false
+  } finally { busy = false }
+})
+$('resume-lobby').addEventListener('click', async () => {
+  try { await enterLobby(JSON.parse(sessionStorage.getItem('stellar-lobby'))) }
+  catch (error) { $('lobby-status').textContent = error.message }
+})
+$('lobby-start').addEventListener('click', async () => {
+  if (busy) return
+  busy = true
+  try {
+    if (lobbyState.status === 'waiting') await lobbyRequest('start', {})
+    lobbyOverview = false
+    await refreshLobby()
+  } catch (error) { $('lobby-status').textContent = error.message }
+  finally { busy = false }
+})
+$('lobby-leave').addEventListener('click', async () => {
+  if (busy) return
+  busy = true
+  try {
+    if (lobbyState?.host && ['waiting', 'running'].includes(lobbyState.status)) await lobbyRequest('stop', {})
+    if (!lobbyState?.host && lobbyState?.status === 'waiting') await lobbyRequest('leave', {})
+    const canResume = !lobbyState?.host && lobbyState?.status === 'running'
+    returnToMainMenu({ discardLobby: !canResume })
+  } catch (error) { $('lobby-status').textContent = error.message }
+  finally { busy = false }
+})
+$('handoff-leave').addEventListener('click', () => {
+  if (lobbyState.status === 'finished') return returnToMainMenu({ discardLobby: true })
+  lobbyOverview = true
+  renderLobby()
+})
+$('handoff-open').addEventListener('click', async () => {
+  if (busy || !handoffSeat) return
+  busy = true
+  try {
+    seatId = handoffSeat
+    previousLocalSeat = seatId
+    await refreshLobby()
+    $('decision-title').setAttribute('tabindex', '-1')
+    $('decision-title').focus()
+  } catch (error) { $('handoff-status').textContent = error.message }
+  finally { busy = false }
+})
+$('orders-form').addEventListener('submit', async event => {
+  event.preventDefault()
+  if (busy || !taskForms.size) return
+  busy = true
+  mapOrders.reset()
+  $('lock-orders').disabled = true
+  try {
+    const answers = Object.fromEntries([...taskForms].map(([id, form]) => [id, form.read()]))
+    await lobbyRequest('orders', { seat: seatId, answers })
+    report()
+    if (lobbyState.allowed.length > 1) {
+      previousLocalSeat = seatId
+      seatId = undefined
+      clearPlayerView()
+      showScreen('handoff')
+      $('handoff-open').hidden = true
+      $('handoff-status').textContent = 'Orders locked. Waiting for the next seat.'
+    }
+    await refreshLobby()
+  } catch (error) { report(error.message) }
+  finally {
+    busy = false
+    $('lock-orders').disabled = false
+  }
+})
+$('order-tasks').addEventListener('change', event => {
+  if (event.target.matches('select[data-order-input]')) {
+    mapOrders.reset()
+    render()
+  }
 })
 $('rules').addEventListener('click', () => $('rulebook').showModal())
-for (const id of ['mode', 'seats', 'planets']) $(id).addEventListener('change', updateSeats)
+for (const id of ['game-type', 'mode', 'seats', 'planets']) $(id).addEventListener('change', updateSeats)
 $('custom-choices').addEventListener('change', updateSeats)
+$('import-planet').addEventListener('click', () => $('planet-json').click())
+$('planet-json').addEventListener('change', async event => {
+  const files = [...event.target.files]
+  event.target.value = ''
+  if (busy || !files.length) return
+  busy = true
+  for (const id of ['preview', 'launch', 'import-planet']) $(id).disabled = true
+  const status = $('planet-import-status')
+  status.hidden = false
+  status.textContent = 'Checking planet maps…'
+  const results = []
+  try {
+    for (const file of files) {
+      try {
+        let data
+        try { data = JSON.parse((await file.text()).replace(/^\uFEFF/, '')) }
+        catch { throw new Error('Choose a valid JSON export from Planet Maker.') }
+        const planet = await request('/custom-planets/import', data)
+        const existing = [...$('custom-choices').querySelectorAll('input')]
+        let input = existing.find(choice => choice.value === planet.id)
+        if (!input) {
+          const choice = customPlanetChoice(planet)
+          $('custom-choices').append(choice)
+          input = choice.querySelector('input')
+        }
+        if ($('game-type').value === 'planet') for (const choice of existing) choice.checked = false
+        const canSelect = input.checked || selectedCustomPlanets().length < 8
+        if (canSelect) input.checked = true
+        results.push(canSelect ? `${planet.name} imported and selected.` : `${planet.name} imported. Uncheck a planet to select it.`)
+        updateSeats()
+      } catch (error) {
+        results.push(`${file.name} — ${error.message}`)
+      }
+    }
+  } finally {
+    status.textContent = results.join('\n')
+    for (const id of ['preview', 'launch', 'import-planet']) $(id).disabled = false
+    busy = false
+  }
+})
+setInterval(updateClock, 250)
 
 try {
   setup = await request('/setup')
   preview = setup.preview
-  if (setup.campaignDefaults?.planets !== undefined) $('planets').value = setup.campaignDefaults.planets
-  $('custom-planets').hidden = !setup.customPlanets?.length
-  $('custom-choices').replaceChildren(...(setup.customPlanets ?? []).map(planet => {
-    const label = node('label', undefined, 'check-option')
-    const input = node('input')
-    input.type = 'checkbox'
-    input.value = planet.id
-    input.disabled = !!planet.invalid
-    input.checked = !input.disabled && !!setup.campaignDefaults?.customPlanets?.includes(planet.id)
-    const mapDetails = [planet.name, planet.biome, planet.maxStartingFactions && 'Up to ' + planet.maxStartingFactions + ' starts',
-      planet.invalid && 'Invalid map'].filter(Boolean)
-    label.append(input, document.createTextNode(mapDetails.join(' · ')))
-    return label
-  }))
-  $('mode').options[1].disabled = !setup.configured
-  if (setup.configured) $('mode').value = 'models'
+  if (setup.campaignDefaults?.planets !== undefined) {
+    $('planets').value = setup.campaignDefaults.planets
+    if (setup.campaignDefaults.planets === 1) $('game-type').value = 'planet'
+  }
+  $('custom-choices').replaceChildren(...(setup.customPlanets ?? []).map(planet =>
+    customPlanetChoice(planet, !!setup.campaignDefaults?.customPlanets?.includes(planet.id))))
+  if (setup.configured) $('mode').value = 'agentic'
   $('seats').value = setup.preview.seats.length
   updateSeats()
   replayOptions(setup.replays)
-  render()
+  changeTilt(Number(localStorage.getItem('stellar-tilt')) || 52)
+  $('setting-sound').checked = localStorage.getItem('stellar-sound') === 'true'
+  const saved = sessionStorage.getItem('stellar-lobby')
+  if (saved) {
+    try { await enterLobby(JSON.parse(saved)) }
+    catch {
+      sessionStorage.removeItem('stellar-lobby')
+      lobbySession = undefined
+      showScreen('title')
+    }
+  }
+  if (screen === 'game') showMatch()
   void poll()
 } catch (error) {
   report(error.message)
+  $('title-error').textContent = error.message
+  $('title-error').hidden = false
 }

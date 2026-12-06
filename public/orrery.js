@@ -19,7 +19,7 @@ const colors = [
 const resourceColors = { metro: '#ffd899', starport: '#a6e0ff', gateway: '#eeb1ff' }
 const seedOf = text => Array.from(text).reduce((hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619), 2166136261) >>> 0
 
-export const hexPosition = (q, r) => [Math.sqrt(3) * (q + r / 2), 1.5 * r]
+const hexPosition = (q, r) => [Math.sqrt(3) * (q + r / 2), 1.5 * r]
 
 export function surfaceGeometry(planet) {
   const bodies = new Map()
@@ -306,6 +306,9 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
         button.append(tooltip)
       }
       button.addEventListener('click', () => onPlanet(planet.id))
+      const fleetSlot = document.createElement('span')
+      fleetSlot.className = 'planet-fleet-slot'
+      fleetSlot.hidden = true
       const parts = (planet.bodies ?? [{ id: undefined }]).map((body, i) => {
         const colorsForBody = i === 0 ? tones : colors[(index + i * 2) % colors.length]
         const span = body.radius !== undefined ? body.radius * Math.sqrt(3)
@@ -318,7 +321,7 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
           }),
         }
       })
-      return { planet, index, seed, tones, parts, sizeScale, button, control, banners, tooltip }
+      return { planet, index, seed, tones, parts, sizeScale, button, control, banners, tooltip, fleetSlot }
     })
   }
 
@@ -332,7 +335,7 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
       boardKey = key
       worlds = createWorlds(board)
       for (const world of worlds) world.layout = world.planet.hexes.map(hex => hex.region + (hex.resource ?? '')).join()
-      targets.replaceChildren(...worlds.map(world => world.button))
+      targets.replaceChildren(...worlds.flatMap(world => [world.button, world.fleetSlot]))
       displayedYear = year
       yearTween = undefined
     }
@@ -364,11 +367,27 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
     schedule()
   }
 
-  function flightTo(id, down) {
+  function setFleetMarkers(markers) {
+    for (const { planet, fleetSlot } of worlds) {
+      const marker = markers?.get(planet.id)
+      if (!marker && fleetSlot.hidden) continue
+      const focused = fleetSlot.contains(document.activeElement)
+      fleetSlot.replaceChildren(...(marker ? [marker] : []))
+      fleetSlot.hidden = !marker
+      if (focused) marker?.focus({ preventScroll: true })
+    }
+  }
+
+  function flightTo(id, down, { instant = false } = {}) {
+    if (flight) {
+      const interrupted = flight
+      flight = undefined
+      interrupted.resolve()
+    }
     selected = id
     targets.inert = true
     const to = down ? 1 : 0
-    if (reduced.matches || progress === to) {
+    if (instant || reduced.matches || progress === to) {
       progress = to
       targets.inert = down
       schedule()
@@ -490,11 +509,15 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
         for (const ship of ships.filter(ship => ship.position[1] >= 0)) {
           shipGlyph(ctx, x + ship.position[0], y + ship.position[1], ship.size, ship.angle, ship.color)
         }
-        const { button, tooltip } = object.world
+        const { button, tooltip, fleetSlot } = object.world
         button.classList.toggle('label-above', object.world.index === 0 && y < centerY)
         button.style.left = x + 'px'
         button.style.top = y + 'px'
         button.style.setProperty('--diameter', radius * 2 + 'px')
+        const markerOnLeft = x + radius + 58 > width
+        fleetSlot.classList.toggle('fleet-slot-left', markerOnLeft)
+        fleetSlot.style.left = x + (markerOnLeft ? -1 : 1) * (radius + 6) + 'px'
+        fleetSlot.style.top = Math.max(21, y - radius * .55) + 'px'
         if (tooltip) {
           const tooltipLeft = clamp(x - tooltipWidth / 2, 8, width - tooltipWidth - 8)
           tooltip.style.width = tooltipWidth + 'px'
@@ -509,6 +532,6 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
 
   new ResizeObserver(resize).observe(canvas)
   return {
-    update, flightTo, setTilt(value) { tilt = value; schedule() },
+    update, setFleetMarkers, flightTo, setTilt(value) { tilt = value; schedule() },
   }
 }
