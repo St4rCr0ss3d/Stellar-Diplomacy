@@ -38,6 +38,7 @@ h1 { font: 400 clamp(33px, 4.5vw, 62px)/1.04 Georgia, serif; letter-spacing: -.0
 h2 { font-size: 17px; font-weight: 650; letter-spacing: -.022em; }
 .masthead p, .section-head p { color: var(--muted); font-size: 13px; }
 #perspective { color: var(--view-accent); font: 11px var(--mono); text-transform: uppercase; letter-spacing: .15em; }
+#planet-description { max-width: 64ch; margin-bottom: 7px; font-size: 12px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
 #summary { overflow-wrap: anywhere; }
 .status { color: #b8e4d9; background: #122c32; border: 1px solid #2b5055; border-radius: 999px; padding: 7px 11px; font-size: 12px; font-weight: 650; align-self: end; max-width: min(44%, 320px); overflow-wrap: anywhere; }
 .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; display: inline-block; background: currentColor; margin: 0 7px 1px 0; }
@@ -155,6 +156,12 @@ dialog li + li { margin-top: 8px; }
   clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 50%, 100% 100%, 0 100%);
   background: var(--faction-color, #a7b5c4); color: #111927; font: 800 8px var(--mono); text-shadow: none; }
 .planet-target:hover .planet-name { color: #ffd2a8; }
+.planet-tooltip { position: absolute; bottom: calc(100% + 8px); visibility: hidden; pointer-events: none;
+  padding: 9px 11px; border: 1px solid #50647b; border-radius: 8px; background: #111b28;
+  color: #e1e9f5; box-shadow: 0 8px 24px #030910a8; text-align: left; white-space: pre-line; overflow-wrap: anywhere;
+  font-size: 12px; line-height: 1.45; }
+.planet-target.label-above .planet-tooltip { top: calc(100% + 8px); bottom: auto; }
+.planet-target:hover .planet-tooltip, .planet-target:focus-visible .planet-tooltip { visibility: visible; }
 #surface-scene {
   overflow: hidden;
   background:

@@ -1,0 +1,1540 @@
+{
+  "name": "Earth",
+  "biome": "Oceanic",
+  "description": "The homeworld of the Terran.",
+  "maxStartingFactions": 6,
+  "stats": {
+    "totalMetropolises": 13,
+    "totalStarports": 4,
+    "totalGatewayPairs": 11,
+    "totalSpecialMarkers": 0,
+    "totalRegions": 36,
+    "totalHexes": 224,
+    "impassablePercent": 49
+  },
+  "bodies": [
+    {
+      "id": "body-1",
+      "name": "Earth",
+      "radius": 8
+    },
+    {
+      "id": "body-2",
+      "name": "Luna",
+      "radius": 1
+    }
+  ],
+  "regions": [
+    {
+      "id": "reg-1796533173070-230",
+      "bodyId": "body-1",
+      "name": "Vast Oceans",
+      "impassable": true,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": 1,
+          "r": 7
+        },
+        {
+          "q": 0,
+          "r": 7
+        },
+        {
+          "q": -1,
+          "r": 7
+        },
+        {
+          "q": -2,
+          "r": 7
+        },
+        {
+          "q": -2,
+          "r": 6
+        },
+        {
+          "q": -3,
+          "r": 6
+        },
+        {
+          "q": -4,
+          "r": 7
+        },
+        {
+          "q": -6,
+          "r": 7
+        },
+        {
+          "q": -7,
+          "r": 7
+        },
+        {
+          "q": -8,
+          "r": 7
+        },
+        {
+          "q": -1,
+          "r": 6
+        },
+        {
+          "q": 0,
+          "r": 6
+        },
+        {
+          "q": 1,
+          "r": 6
+        },
+        {
+          "q": 2,
+          "r": 6
+        },
+        {
+          "q": 5,
+          "r": 3
+        },
+        {
+          "q": 5,
+          "r": 2
+        },
+        {
+          "q": 5,
+          "r": 1
+        },
+        {
+          "q": 4,
+          "r": 1
+        },
+        {
+          "q": 3,
+          "r": 1
+        },
+        {
+          "q": 4,
+          "r": 3
+        },
+        {
+          "q": 1,
+          "r": 4
+        },
+        {
+          "q": 1,
+          "r": 3
+        },
+        {
+          "q": 1,
+          "r": 2
+        },
+        {
+          "q": 2,
+          "r": 1
+        },
+        {
+          "q": 1,
+          "r": 5
+        },
+        {
+          "q": 0,
+          "r": 4
+        },
+        {
+          "q": -1,
+          "r": 5
+        },
+        {
+          "q": -3,
+          "r": 5
+        },
+        {
+          "q": -3,
+          "r": 4
+        },
+        {
+          "q": -2,
+          "r": 3
+        },
+        {
+          "q": -3,
+          "r": 3
+        },
+        {
+          "q": -3,
+          "r": 2
+        },
+        {
+          "q": -3,
+          "r": 1
+        },
+        {
+          "q": -2,
+          "r": 0
+        },
+        {
+          "q": -1,
+          "r": -1
+        },
+        {
+          "q": 0,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": -1
+        },
+        {
+          "q": -3,
+          "r": 0
+        },
+        {
+          "q": -4,
+          "r": 1
+        },
+        {
+          "q": -4,
+          "r": 2
+        },
+        {
+          "q": -4,
+          "r": 3
+        },
+        {
+          "q": -5,
+          "r": 4
+        },
+        {
+          "q": -4,
+          "r": 4
+        },
+        {
+          "q": -4,
+          "r": 5
+        },
+        {
+          "q": -5,
+          "r": 5
+        },
+        {
+          "q": -4,
+          "r": 6
+        },
+        {
+          "q": -5,
+          "r": 6
+        },
+        {
+          "q": -6,
+          "r": 6
+        },
+        {
+          "q": -6,
+          "r": 5
+        },
+        {
+          "q": -8,
+          "r": 3
+        },
+        {
+          "q": -8,
+          "r": 4
+        },
+        {
+          "q": -8,
+          "r": 5
+        },
+        {
+          "q": -8,
+          "r": 6
+        },
+        {
+          "q": -3,
+          "r": 7
+        },
+        {
+          "q": -7,
+          "r": 2
+        },
+        {
+          "q": -5,
+          "r": 1
+        },
+        {
+          "q": -4,
+          "r": 0
+        },
+        {
+          "q": -3,
+          "r": -1
+        },
+        {
+          "q": -1,
+          "r": -2
+        },
+        {
+          "q": 0,
+          "r": -3
+        },
+        {
+          "q": 0,
+          "r": -4
+        },
+        {
+          "q": -7,
+          "r": 1
+        },
+        {
+          "q": -6,
+          "r": -1
+        },
+        {
+          "q": -7,
+          "r": 0
+        },
+        {
+          "q": -8,
+          "r": 2
+        },
+        {
+          "q": -8,
+          "r": 1
+        },
+        {
+          "q": -8,
+          "r": 0
+        },
+        {
+          "q": -6,
+          "r": -2
+        },
+        {
+          "q": -7,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": -5
+        },
+        {
+          "q": 3,
+          "r": -5
+        },
+        {
+          "q": 4,
+          "r": -5
+        },
+        {
+          "q": 5,
+          "r": -6
+        },
+        {
+          "q": 2,
+          "r": -6
+        },
+        {
+          "q": 4,
+          "r": -8
+        },
+        {
+          "q": 3,
+          "r": -7
+        },
+        {
+          "q": 1,
+          "r": -6
+        },
+        {
+          "q": 1,
+          "r": -7
+        },
+        {
+          "q": 1,
+          "r": -8
+        },
+        {
+          "q": 0,
+          "r": -8
+        },
+        {
+          "q": 5,
+          "r": -8
+        },
+        {
+          "q": 6,
+          "r": -8
+        },
+        {
+          "q": 7,
+          "r": -8
+        },
+        {
+          "q": 2,
+          "r": 3
+        },
+        {
+          "q": 2,
+          "r": 2
+        },
+        {
+          "q": 3,
+          "r": 3
+        },
+        {
+          "q": 6,
+          "r": 2
+        },
+        {
+          "q": 7,
+          "r": 1
+        },
+        {
+          "q": 8,
+          "r": 0
+        },
+        {
+          "q": 8,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": -4
+        },
+        {
+          "q": 2,
+          "r": 0
+        },
+        {
+          "q": 5,
+          "r": 0
+        },
+        {
+          "q": 2,
+          "r": -4
+        },
+        {
+          "q": 1,
+          "r": -3
+        },
+        {
+          "q": -6,
+          "r": 0
+        },
+        {
+          "q": 8,
+          "r": -8
+        },
+        {
+          "q": 3,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796533556108-626",
+      "bodyId": "body-1",
+      "name": "Rocky Mountains",
+      "impassable": true,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": -3,
+          "r": -4
+        },
+        {
+          "q": -3,
+          "r": -3
+        },
+        {
+          "q": -2,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796533611724-989",
+      "bodyId": "body-1",
+      "name": "Himalayas",
+      "impassable": true,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": 6,
+          "r": -3
+        },
+        {
+          "q": 6,
+          "r": -2
+        },
+        {
+          "q": 7,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796533899189-472",
+      "bodyId": "body-1",
+      "name": "The Great Lakes",
+      "impassable": true,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": -1,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796533917629-25",
+      "bodyId": "body-1",
+      "name": "The Black Sea",
+      "impassable": true,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": 3,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534123307-599",
+      "bodyId": "body-1",
+      "name": "Greenland",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -8
+        },
+        {
+          "q": 3,
+          "r": -8
+        },
+        {
+          "q": 2,
+          "r": -7
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534147512-213",
+      "bodyId": "body-1",
+      "name": "Norway",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": 4,
+          "r": -7
+        },
+        {
+          "q": 3,
+          "r": -6
+        },
+        {
+          "q": 2,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534158579-920",
+      "bodyId": "body-1",
+      "name": "Finland",
+      "impassable": false,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": 4,
+          "r": -6
+        },
+        {
+          "q": 5,
+          "r": -7
+        },
+        {
+          "q": 6,
+          "r": -7
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534168679-395",
+      "bodyId": "body-1",
+      "name": "Canada",
+      "impassable": false,
+      "color": "#6366f1",
+      "hexes": [
+        {
+          "q": 0,
+          "r": -6
+        },
+        {
+          "q": 0,
+          "r": -7
+        },
+        {
+          "q": -1,
+          "r": -7
+        },
+        {
+          "q": -1,
+          "r": -6
+        },
+        {
+          "q": -2,
+          "r": -6
+        },
+        {
+          "q": -3,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534200657-821",
+      "bodyId": "body-1",
+      "name": "SE USA",
+      "impassable": false,
+      "color": "#84cc16",
+      "hexes": [
+        {
+          "q": -3,
+          "r": -2
+        },
+        {
+          "q": -2,
+          "r": -3
+        },
+        {
+          "q": -2,
+          "r": -2
+        },
+        {
+          "q": -2,
+          "r": -1
+        },
+        {
+          "q": -1,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534247788-191",
+      "bodyId": "body-1",
+      "name": "NE USA",
+      "impassable": false,
+      "color": "#fb923c",
+      "hexes": [
+        {
+          "q": -2,
+          "r": -4
+        },
+        {
+          "q": -1,
+          "r": -4
+        },
+        {
+          "q": 0,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534267252-93",
+      "bodyId": "body-1",
+      "name": "West USA",
+      "impassable": false,
+      "color": "#22d3ee",
+      "hexes": [
+        {
+          "q": -4,
+          "r": -2
+        },
+        {
+          "q": -4,
+          "r": -3
+        },
+        {
+          "q": -4,
+          "r": -4
+        },
+        {
+          "q": -5,
+          "r": -3
+        },
+        {
+          "q": -5,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534305667-477",
+      "bodyId": "body-1",
+      "name": "Chile",
+      "impassable": false,
+      "color": "#c084fc",
+      "hexes": [
+        {
+          "q": -7,
+          "r": 6
+        },
+        {
+          "q": -7,
+          "r": 5
+        },
+        {
+          "q": -7,
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534321252-476",
+      "bodyId": "body-1",
+      "name": "Brazil",
+      "impassable": false,
+      "color": "#4ade80",
+      "hexes": [
+        {
+          "q": -6,
+          "r": 4
+        },
+        {
+          "q": -6,
+          "r": 3
+        },
+        {
+          "q": -5,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534333128-639",
+      "bodyId": "body-1",
+      "name": "Mexico",
+      "impassable": false,
+      "color": "#f87171",
+      "hexes": [
+        {
+          "q": -5,
+          "r": -1
+        },
+        {
+          "q": -5,
+          "r": 0
+        },
+        {
+          "q": -4,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534393780-981",
+      "bodyId": "body-1",
+      "name": "West Europe",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": 3,
+          "r": -4
+        },
+        {
+          "q": 2,
+          "r": -3
+        },
+        {
+          "q": 1,
+          "r": -2
+        },
+        {
+          "q": 0,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534422799-825",
+      "bodyId": "body-1",
+      "name": "East Europe",
+      "impassable": false,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -2
+        },
+        {
+          "q": 3,
+          "r": -3
+        },
+        {
+          "q": 4,
+          "r": -4
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534442183-968",
+      "bodyId": "body-1",
+      "name": "North Africa",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": -1,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": 0
+        },
+        {
+          "q": 1,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534482798-309",
+      "bodyId": "body-1",
+      "name": "Panamerica",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": -7,
+          "r": 3
+        },
+        {
+          "q": -6,
+          "r": 2
+        },
+        {
+          "q": -6,
+          "r": 1
+        },
+        {
+          "q": -5,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534500718-818",
+      "bodyId": "body-1",
+      "name": "South Africa",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 5
+        },
+        {
+          "q": -2,
+          "r": 4
+        },
+        {
+          "q": -1,
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534552398-619",
+      "bodyId": "body-1",
+      "name": "West Russia",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": 4,
+          "r": -3
+        },
+        {
+          "q": 5,
+          "r": -4
+        },
+        {
+          "q": 5,
+          "r": -5
+        },
+        {
+          "q": 6,
+          "r": -6
+        },
+        {
+          "q": 7,
+          "r": -7
+        },
+        {
+          "q": 5,
+          "r": -3
+        },
+        {
+          "q": 6,
+          "r": -5
+        },
+        {
+          "q": 6,
+          "r": -4
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534592086-47",
+      "bodyId": "body-1",
+      "name": "Siberia",
+      "impassable": false,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": 7,
+          "r": -5
+        },
+        {
+          "q": 8,
+          "r": -5
+        },
+        {
+          "q": 8,
+          "r": -6
+        },
+        {
+          "q": 7,
+          "r": -6
+        },
+        {
+          "q": 8,
+          "r": -7
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534605703-466",
+      "bodyId": "body-1",
+      "name": "West China",
+      "impassable": false,
+      "color": "#6366f1",
+      "hexes": [
+        {
+          "q": 7,
+          "r": -3
+        },
+        {
+          "q": 7,
+          "r": -4
+        },
+        {
+          "q": 8,
+          "r": -4
+        },
+        {
+          "q": 8,
+          "r": -3
+        },
+        {
+          "q": 8,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534630173-614",
+      "bodyId": "body-1",
+      "name": "Vietnam",
+      "impassable": false,
+      "color": "#84cc16",
+      "hexes": [
+        {
+          "q": 6,
+          "r": 1
+        },
+        {
+          "q": 7,
+          "r": 0
+        },
+        {
+          "q": 7,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534677360-736",
+      "bodyId": "body-1",
+      "name": "India",
+      "impassable": false,
+      "color": "#fb923c",
+      "hexes": [
+        {
+          "q": 4,
+          "r": -1
+        },
+        {
+          "q": 5,
+          "r": -1
+        },
+        {
+          "q": 4,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534693104-125",
+      "bodyId": "body-1",
+      "name": "Steppes",
+      "impassable": false,
+      "color": "#22d3ee",
+      "hexes": [
+        {
+          "q": 5,
+          "r": -2
+        },
+        {
+          "q": 4,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534705195-15",
+      "bodyId": "body-1",
+      "name": "Middle East",
+      "impassable": false,
+      "color": "#c084fc",
+      "hexes": [
+        {
+          "q": 3,
+          "r": -1
+        },
+        {
+          "q": 2,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534716630-811",
+      "bodyId": "body-1",
+      "name": "Tibet",
+      "impassable": false,
+      "color": "#4ade80",
+      "hexes": [
+        {
+          "q": 6,
+          "r": -1
+        },
+        {
+          "q": 6,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534882406-814",
+      "bodyId": "body-1",
+      "name": "Austrialia",
+      "impassable": false,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": 2,
+          "r": 4
+        },
+        {
+          "q": 3,
+          "r": 4
+        },
+        {
+          "q": 4,
+          "r": 4
+        },
+        {
+          "q": 3,
+          "r": 5
+        },
+        {
+          "q": 2,
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534933465-363",
+      "bodyId": "body-1",
+      "name": "Indonesia",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": 3,
+          "r": 2
+        },
+        {
+          "q": 4,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796534990989-76",
+      "bodyId": "body-1",
+      "name": "West Africa",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 2
+        },
+        {
+          "q": -1,
+          "r": 2
+        },
+        {
+          "q": -2,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796535022687-333",
+      "bodyId": "body-1",
+      "name": "Mohave Desert",
+      "impassable": true,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": -1,
+          "r": 1
+        },
+        {
+          "q": 0,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796535047501-303",
+      "bodyId": "body-1",
+      "name": "Central Africa",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": -1,
+          "r": 3
+        },
+        {
+          "q": 0,
+          "r": 3
+        },
+        {
+          "q": 0,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796535066668-817",
+      "bodyId": "body-1",
+      "name": "Ivory Coast",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": 1,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796535083261-25",
+      "bodyId": "body-1",
+      "name": "Antartica",
+      "impassable": false,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": -8,
+          "r": 8
+        },
+        {
+          "q": -7,
+          "r": 8
+        },
+        {
+          "q": -6,
+          "r": 8
+        },
+        {
+          "q": -5,
+          "r": 7
+        },
+        {
+          "q": -5,
+          "r": 8
+        },
+        {
+          "q": -4,
+          "r": 8
+        },
+        {
+          "q": -3,
+          "r": 8
+        },
+        {
+          "q": -2,
+          "r": 8
+        },
+        {
+          "q": -1,
+          "r": 8
+        },
+        {
+          "q": 0,
+          "r": 8
+        }
+      ]
+    },
+    {
+      "id": "reg-1796535191006-393",
+      "bodyId": "body-2",
+      "name": "Lunar Surface",
+      "impassable": false,
+      "color": "#6366f1",
+      "hexes": [
+        {
+          "q": 0,
+          "r": -1
+        },
+        {
+          "q": -1,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": 0
+        },
+        {
+          "q": 1,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": 1
+        },
+        {
+          "q": -1,
+          "r": 1
+        }
+      ]
+    }
+  ],
+  "markers": {
+    "metropolises": [
+      {
+        "bodyId": "body-1",
+        "q": 2,
+        "r": -7,
+        "regionId": "reg-1796534123307-599"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -1,
+        "r": -3,
+        "regionId": "reg-1796534200657-821"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 0,
+        "r": -6,
+        "regionId": "reg-1796534168679-395"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -2,
+        "r": 5,
+        "regionId": "reg-1796534500718-818"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -5,
+        "r": 3,
+        "regionId": "reg-1796534321252-476"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 2,
+        "r": -3,
+        "regionId": "reg-1796534393780-981"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 6,
+        "r": -5,
+        "regionId": "reg-1796534552398-619"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 8,
+        "r": -3,
+        "regionId": "reg-1796534605703-466"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 4,
+        "r": 0,
+        "regionId": "reg-1796534677360-736"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 4,
+        "r": 4,
+        "regionId": "reg-1796534882406-814"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -5,
+        "r": -3,
+        "regionId": "reg-1796534267252-93"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 1,
+        "r": 0,
+        "regionId": "reg-1796534442183-968"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 3,
+        "r": -3,
+        "regionId": "reg-1796534422799-825"
+      }
+    ],
+    "starports": [
+      {
+        "bodyId": "body-1",
+        "q": -2,
+        "r": -1,
+        "regionId": "reg-1796534200657-821"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 8,
+        "r": -6,
+        "regionId": "reg-1796534592086-47"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 1,
+        "r": 1,
+        "regionId": "reg-1796535066668-817"
+      },
+      {
+        "bodyId": "body-2",
+        "q": 0,
+        "r": 0,
+        "regionId": "reg-1796535191006-393"
+      }
+    ],
+    "gateways": [
+      {
+        "id": "gw-1796534141644",
+        "from": {
+          "bodyId": "body-1",
+          "q": 2,
+          "r": -8
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": 0,
+          "r": -7
+        }
+      },
+      {
+        "id": "gw-1796534144706",
+        "from": {
+          "bodyId": "body-1",
+          "q": 3,
+          "r": -8
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": 4,
+          "r": -7
+        }
+      },
+      {
+        "id": "gw-1796534846383",
+        "from": {
+          "bodyId": "body-1",
+          "q": 2,
+          "r": 5
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": -1,
+          "r": 8
+        }
+      },
+      {
+        "id": "gw-1796534867311",
+        "from": {
+          "bodyId": "body-1",
+          "q": -7,
+          "r": 6
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": -6,
+          "r": 8
+        }
+      },
+      {
+        "id": "gw-1796534914143",
+        "from": {
+          "bodyId": "body-1",
+          "q": 4,
+          "r": 2
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": 3,
+          "r": 4
+        }
+      },
+      {
+        "id": "gw-1796534919991",
+        "from": {
+          "bodyId": "body-1",
+          "q": 3,
+          "r": 2
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": 6,
+          "r": 0
+        }
+      },
+      {
+        "id": "gw-1796534981955",
+        "from": {
+          "bodyId": "body-1",
+          "q": -2,
+          "r": -2
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": 0,
+          "r": -2
+        }
+      },
+      {
+        "id": "gw-1796534989534",
+        "from": {
+          "bodyId": "body-1",
+          "q": -6,
+          "r": 4
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": -2,
+          "r": 2
+        }
+      },
+      {
+        "id": "gw-1796535183946",
+        "from": {
+          "bodyId": "body-1",
+          "q": -1,
+          "r": -4
+        },
+        "to": {
+          "bodyId": "body-2",
+          "q": 0,
+          "r": -1
+        }
+      },
+      {
+        "id": "gw-1796535189304",
+        "from": {
+          "bodyId": "body-2",
+          "q": 0,
+          "r": 1
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": 8,
+          "r": -2
+        }
+      },
+      {
+        "id": "gw-1796535235210",
+        "from": {
+          "bodyId": "body-2",
+          "q": -1,
+          "r": 0
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": 0,
+          "r": 3
+        }
+      }
+    ],
+    "special": []
+  },
+  "hexPalette": {
+    "planetClear": "#038c05",
+    "planetObstruct": "#104293",
+    "moonClear": "#575757",
+    "moonObstruct": "#334155",
+    "extra1": "#473f38",
+    "extra2": "#f5db32"
+  },
+  "hexColors": {
+    "body-1:-2,-5": "extra1",
+    "body-1:-3,-4": "extra1",
+    "body-1:-3,-3": "extra1",
+    "body-1:7,-2": "extra1",
+    "body-1:6,-2": "extra1",
+    "body-1:6,-3": "extra1",
+    "body-1:-2,1": "extra2",
+    "body-1:-1,1": "extra2",
+    "body-1:0,1": "extra2",
+    "body-1:0,0": "extra2",
+    "body-1:-4,-3": "extra2",
+    "body-1:-4,-4": "extra2",
+    "body-1:7,-3": "extra2",
+    "body-1:8,-4": "extra2",
+    "body-1:2,5": "extra2",
+    "body-1:2,4": "extra2",
+    "body-1:3,4": "extra2",
+    "body-1:-8,8": "extra2",
+    "body-1:-7,8": "extra2",
+    "body-1:-6,8": "extra2",
+    "body-1:-5,7": "extra2",
+    "body-1:-5,8": "extra2",
+    "body-1:-4,8": "extra2",
+    "body-1:-3,8": "extra2",
+    "body-1:-2,8": "extra2",
+    "body-1:-1,8": "extra2",
+    "body-1:0,8": "extra2"
+  }
+}

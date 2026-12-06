@@ -263,6 +263,10 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
     const endpoints = new Set(board.gateways.flat())
     return board.planets.map((planet, index) => {
       const seed = seedOf(board.seed + ':' + planet.id)
+      const primaryRadius = planet.bodies?.[0]?.radius
+        ?? Math.max(...planet.hexes.map(({ q, r }) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))))
+      const orbitalRadius = primaryRadius === 0 ? 10 : primaryRadius
+      const sizeScale = 1 + (orbitalRadius - 5) * .05
       const biomeColors = { Oceanic: 2, Desert: 5, 'Gas Giant + Moons': 3, Ecumenopolis: 6, Jungle: 4,
         'Mushroom Forests and Crystal Moon': 7 }
       const tones = colors[biomeColors[planet.biome] ?? index % colors.length]
@@ -291,6 +295,16 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
       banners.setAttribute('aria-hidden', 'true')
       caption.append(label, control, banners)
       button.append(caption)
+      const description = typeof planet.description === 'string' ? planet.description.trim() : ''
+      const tooltip = description ? document.createElement('span') : null
+      if (tooltip) {
+        tooltip.id = 'planet-tooltip-' + planet.id
+        tooltip.className = 'planet-tooltip'
+        tooltip.setAttribute('role', 'tooltip')
+        tooltip.textContent = description
+        button.setAttribute('aria-describedby', tooltip.id)
+        button.append(tooltip)
+      }
       button.addEventListener('click', () => onPlanet(planet.id))
       const parts = (planet.bodies ?? [{ id: undefined }]).map((body, i) => {
         const colorsForBody = i === 0 ? tones : colors[(index + i * 2) % colors.length]
@@ -304,13 +318,15 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
           }),
         }
       })
-      return { planet, index, seed, tones, parts, button, control, banners }
+      return { planet, index, seed, tones, parts, sizeScale, button, control, banners, tooltip }
     })
   }
 
   function update(next, year, factions) {
     const board = next.board
-    const key = board.seed + ':' + board.planets.map(planet => planet.id + planet.name + planet.hexes.length).join()
+    const key = JSON.stringify([board.seed, board.planets.map(({ id, name, hexes, description, bodies }) => [
+      id, name, hexes.length, description, bodies?.map(body => [body.id, body.radius]),
+    ])])
     if (key !== boardKey || board.planets.some((planet, i) => planet !== worlds[i]?.planet
       && planet.hexes.map(hex => hex.region + (hex.resource ?? '')).join() !== worlds[i]?.layout)) {
       boardKey = key
@@ -406,14 +422,16 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
     const centerX = width * .5
     const centerY = height * .51
     const plane = Math.cos(tilt * Math.PI / 180)
+    const tooltipWidth = Math.min(260, width - 16)
     const limitX = width * (width < 580 ? .387 : .408)
     const limitY = Math.min(height * .46 / Math.cos(27 * Math.PI / 180), limitX) * plane
     const camera = smooth(0, .94, progress)
     const shipColors = new Map(state.seats.map(seat => [seat.id, seat.color]))
+    const standardRadius = clamp(Math.min(width, height * 1.62) * .037, 14, 36)
     const orbits = worlds.map((world, i) => {
       const fraction = mix(.255, 1, i / Math.max(1, worlds.length - 1))
       const angle = phases[i] + (world.seed % 23 - 11) * .007 + (displayedYear - 1) * (.21 / (1 + i * .28))
-      const radius = clamp(Math.min(width, height * 1.62) * (world.planet.hexes.length > 20 ? .037 : .029), 14, 36)
+      const radius = standardRadius * world.sizeScale
       const rx = limitX * fraction
       const ry = limitY * fraction
       const x = centerX + Math.cos(angle) * rx
@@ -472,11 +490,16 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
         for (const ship of ships.filter(ship => ship.position[1] >= 0)) {
           shipGlyph(ctx, x + ship.position[0], y + ship.position[1], ship.size, ship.angle, ship.color)
         }
-        const button = object.world.button
+        const { button, tooltip } = object.world
         button.classList.toggle('label-above', object.world.index === 0 && y < centerY)
         button.style.left = x + 'px'
         button.style.top = y + 'px'
         button.style.setProperty('--diameter', radius * 2 + 'px')
+        if (tooltip) {
+          const tooltipLeft = clamp(x - tooltipWidth / 2, 8, width - tooltipWidth - 8)
+          tooltip.style.width = tooltipWidth + 'px'
+          tooltip.style.left = `calc(50% + ${tooltipLeft - x}px)`
+        }
       }
       ctx.restore()
       cloudBreach(ctx, width, height, progress, target?.world.tones[3] ?? '#90b5d8')

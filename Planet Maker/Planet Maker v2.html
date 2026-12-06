@@ -1733,11 +1733,15 @@
       }
       const impassablePct = totalHexes > 0 ? Math.round((impassableHexes / totalHexes) * 100) : 0;
 
-      // Max Starting Factions rule: 3-4 Metros = 2 max, 5-6 = 3 max, 7+ = 4 max; <3 = 1
-      let maxStartingFactions = 1;
-      if (totalMetros >= 7) maxStartingFactions = 4;
-      else if (totalMetros >= 5) maxStartingFactions = 3;
-      else if (totalMetros >= 3) maxStartingFactions = 2;
+      let maxStartingFactions = Math.min(6, Math.max(1, Math.floor((totalMetros + 1) / 2)));
+      if (totalMetros >= 9) {
+        const excluded = new Set(state.specialMarkers
+          .filter(marker => ['the sovereign spire', 'automated defense hub'].includes(marker.label.trim().toLowerCase()))
+          .map(({ bodyId, q, r }) => state.hexMap.get(hexKey(bodyId, q, r))?.regionId)
+          .filter(Boolean));
+        const startingMetros = [...state.metropolises].filter(key => !excluded.has(state.hexMap.get(key)?.regionId)).length;
+        maxStartingFactions = Math.max(maxStartingFactions, Math.min(6, Math.floor((startingMetros + 1) / 2)));
+      }
 
       return {
         totalMetros,

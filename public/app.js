@@ -608,6 +608,9 @@ function render() {
   worldId = planet.id
   $('perspective').textContent = onSurface ? 'Admiral’s view' : 'Emperor’s view'
   $('view-heading').textContent = onSurface ? planet.name : 'Orbital orrery'
+  const description = onSurface && typeof planet.description === 'string' ? planet.description.trim() : ''
+  $('planet-description').textContent = description
+  $('planet-description').hidden = !description
   $('summary').textContent = onSurface ? date : board.planets.length + (board.planets.length === 1 ? ' planet' : ' planets')
     + ' · ' + board.gateways.length + (board.gateways.length === 1 ? ' gateway pair' : ' gateway pairs') + ' · Seed ' + board.seed
   $('orbital-year').textContent = 'Year ' + String(year).padStart(2, '0')
@@ -686,7 +689,7 @@ function selectedCustomPlanets() {
 function updateSeats() {
   const models = $('mode').value === 'models'
   const seatPicker = $('seats')
-  const limit = models ? Math.min(setup.configured.length, 4) : 4
+  const limit = models ? setup.configured.length : setup.factionNames.length
   const count = Math.min(Number(seatPicker.value), limit)
   for (const option of seatPicker.options) option.disabled = Number(option.value) > limit
   seatPicker.value = count
@@ -703,7 +706,7 @@ function updateSeats() {
   for (let pairs = 2; pairs <= maxPairs; pairs++) gatewayInput.add(new Option(String(pairs), String(pairs)))
   gatewayInput.value = String(previous <= maxPairs ? previous : maxPairs)
   $('players').textContent = models ? setup.configured.slice(0, count).map(seat => seat.player).join(' · ')
-    + (limit < 4 ? ' · ' + limit + ' configured' : '') : 'Runs offline with the built-in captains.'
+    + (limit < setup.factionNames.length ? ' · ' + limit + ' configured' : '') : 'Runs offline with the built-in captains.'
   $('names').replaceChildren(...setup.factionNames.slice(0, count).map((name, index) => {
     const label = node('label', 'Faction ' + (index + 1))
     const input = node('input')
