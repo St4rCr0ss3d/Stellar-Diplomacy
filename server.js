@@ -12,7 +12,6 @@ const { values } = parseArgs({ options: {
   'custom-planet': { type: 'string', multiple: true },
 } })
 const configured = values.config ? await loadPlayers(values.config) : null
-const maxConfiguredFactions = Math.min(configured?.seats.length ?? 0, 4)
 const port = integer(Number(values.port ?? process.env.PORT ?? 3210), 'Port', 0, 65535)
 const campaignDefaults = {
   ...(values.planets === undefined ? {} : { planets: Number(values.planets) }),
@@ -82,9 +81,9 @@ const server = createServer(async (request, response) => {
       const customPlanets = listCustomPlanets()
       const presetMaps = campaignDefaults.customPlanets ?? []
       const customCapacity = presetMaps.length === campaignDefaults.planets
-        ? presetMaps.reduce((sum, id) => sum + (customPlanets.find(planet => planet.id === id)?.maxStartingFactions ?? 4), 0)
-        : 4
-      const count = Math.max(2, Math.min(maxConfiguredFactions || 4, customCapacity))
+        ? presetMaps.reduce((sum, id) => sum + (customPlanets.find(planet => planet.id === id)?.maxStartingFactions ?? 0), 0)
+        : factions.length
+      const count = Math.max(2, Math.min(configured?.seats.length ?? 4, customCapacity))
       const seats = configured?.seats.slice(0, count) ?? createDemo(count).seats
       const preview = publicCampaign(createCampaign(seats, { seed: 'first-frontier', ...campaignDefaults }))
       return json(response, 200, {

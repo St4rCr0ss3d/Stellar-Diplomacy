@@ -1,6 +1,6 @@
 # Aphelion Accord
 
-Planetary Campaign is a Diplomacy-style game. Campaign Setup offers two, three, or four factions. Each faction can use a configured LLM or the built-in scripted captains. Secure the only planet in a one-planet campaign, or two planets in a larger campaign, to win.
+Planetary Campaign is a Diplomacy-style game. Campaign Setup supports two to six factions. Each faction can use a configured LLM or the built-in scripted captains. Secure the only planet in a one-planet campaign, or two planets in a larger campaign, to win.
 
 ## Play in the browser
 
@@ -14,7 +14,7 @@ Open **http://127.0.0.1:3210/**. Choose your faction count, planet count, gatewa
 
 Use the campaign log and timeline to review decisions and their outcomes. Finished, stopped, and failed campaigns save under `replays/planetary/` and appear under **Saved campaigns**.
 
-The orbital orrery follows the year shown in the timeline. Adjust **Orbital tilt** to change the camera angle. Select a planet in the orrery to descend to its tactical map. Select **Solar system** to return to orbit. **Sound** enables the projection-lock cue. On the surface, click a region to inspect it, or tab to the map and use the arrow keys. Region borders show faction control, with gray for unclaimed regions and lime for Defense Droids. Tile colors show terrain. Diagonal hatching marks impassable tiles.
+The orbital orrery follows the year shown in the timeline. Adjust **Orbital tilt** to change the camera angle. Hover over or focus a planet to read its authored description, if present. Select it to descend to its tactical map, where the same description appears beneath its name. Select **Solar system** to return to orbit. **Sound** enables the projection-lock cue. On the surface, click a region to inspect it, or tab to the map and use the arrow keys. Region borders show faction control, with gray for unclaimed regions and lime for Defense Droids. Tile colors show terrain. Diagonal hatching marks impassable tiles.
 
 ## Custom planets
 
@@ -33,9 +33,9 @@ The terminal runner accepts repeatable options such as `--custom-planet arrakis 
 
 ## How the campaign works
 
-At the opening, Emperors issue public decrees and rank the numbered planets. Every faction gets a foothold, then the remaining slots fill by preference rank. Admirals pick available metropolises in rank order with ties broken by the map seed. Each claim starts with one army. Worlds with 3–4 metropolises admit up to two starting factions, 5–6 admit three, and 7 or more admit four.
+At the opening, Emperors issue public decrees and rank the planets. Every faction gets a foothold, then the remaining slots fill by preference rank. Admirals pick available metropolises in rank order with ties broken by the map seed. Each claim starts with one army. Generated worlds with 3–4 metropolises admit up to two starting factions, 5–6 admit three, 7–8 admit four, 9–10 admit five, and 11 or more admit six. A generated single-planet campaign guarantees enough metropolises for its roster. Authored worlds use their exported starting limits and need nine or eleven eligible starting metropolises to allow five or six factions, respectively.
 
-Each year starts with two rounds of public or private imperial deliberation. A faction gets one starship plus one per controlled starport. Several ships can deploy to the same planet, and ships can stay in reserve. Assignments are revealed together. Emperors then privately brief each Admiral with an army or assigned ship on an open planet.
+Each year starts with two rounds of public or private imperial deliberation, or three rounds with five or six factions. A faction gets one starship plus one per controlled starport. Several ships can deploy to the same planet, and ships can stay in reserve. Assignments are revealed together. Emperors then privately brief each Admiral with an army or assigned ship on an open planet.
 
 Each active planet plays four turns, alternating Transit and Settlement. In Transit, each Admiral submits ground orders and orbital missions in one decision. Each assigned ship can add one strength to an army’s attack or defense on its planet, or land at a vacant friendly metropolis or a vacant friendly or neutral starport. A landing competes at strength one with any other landing or army advance into the same region, including attempts by the same faction. Ties bounce and ships stay in orbit. A supported army can win the region. A landed army takes ground orders starting the next turn and has its own supply slot. It expires after the final Settlement, and the ship returns to the fleet subject to the fleet cap. At Settlement, armies claim occupied regions. At the start of each year, after terrain changes, vacant controlled metropolises automatically replenish missing regular armies up to local supply. Factions with a presence can still adjust armies at Settlement.
 
@@ -65,7 +65,7 @@ Campaign Setup opens with **Configured LLMs**, **1 planet**, and **Ganymede** se
 npm.cmd start -- --config agents.cli.json
 ```
 
-Choose **Configured LLMs** in the viewer and select two, three, or four factions. The game uses the first seats in the configured roster. To run the same preset in a terminal:
+Choose **Configured LLMs** in the viewer and select the faction count. The game uses the first seats in the configured roster and supports up to six seats. To run the same preset in a terminal:
 
 ```powershell
 npm.cmd run agents -- --config agents.cli.json --max-years 1

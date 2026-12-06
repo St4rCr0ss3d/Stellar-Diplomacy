@@ -71,6 +71,32 @@ test('seeded planetary maps partition contiguous hexes and connect paired gatewa
   assert.deepEqual(fleet, [])
 })
 
+for (const [count, metros] of [[5, 9], [6, 11]]) {
+  test(`${count} factions can start on one world with three imperial and two local rounds`, async () => {
+    const roster = createSeats(Array.from({ length: count }, (_, index) => `Captain ${index + 1}`))
+    const match = createCampaign(roster, { seed: 'large-roster', planets: 1, maxYears: 1 })
+    const [planet] = match.board.planets
+    assert.equal(planet.surface.filter(at => match.board.regions[at].metro).length, metros)
+    await playCampaign(match, (seat, view) => {
+      if (view.stage === 'decree') assert.equal(view.planets[0].startingSlots, count)
+      if (view.stage === 'imperialConference') assert.equal(view.rounds, 3)
+      if (view.stage === 'conference') assert.equal(view.rounds, 2)
+      return view.stage === 'orders' ? { orders: view.menu.map(({ id }) => hold(id)) } : campaignDemo(seat, view)
+    })
+    assert.equal(match.status, 'finished', match.events.at(-1)?.message)
+    assert.deepEqual(match.events.filter(event => event.type === 'fallback'), [])
+    const claims = match.events.filter(event => event.type === 'openingClaim')
+    assert.equal(new Set(claims.map(event => event.at)).size, count)
+    assert.deepEqual(claims.map(event => event.seat).sort(), roster.map(seat => seat.id))
+    for (const { id } of roster) {
+      const decisions = match.events.filter(event => event.type === 'decision' && event.seat === id)
+      assert.deepEqual(decisions.filter(event => event.stage === 'imperialConference').map(event => event.round), [1, 2, 3])
+      assert.deepEqual(decisions.filter(event => event.stage === 'conference').map(event => [event.turn, event.round]),
+        [[1, 1], [1, 2], [3, 1], [3, 2]])
+    }
+  })
+}
+
 test('gateway settings give planets zero, two, or three endpoints', () => {
   const options = { seed: 'hex-network', planets: 4 }
   const degrees = pairs => {

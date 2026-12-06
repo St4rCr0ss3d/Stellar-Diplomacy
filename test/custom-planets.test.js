@@ -164,6 +164,22 @@ test('custom worlds preserve authored geometry, paired gateways and opening limi
   assert.equal(mixed.gateways.length, 4)
 })
 
+test('authored worlds need nine and eleven starting metropolises for five and six factions', () => {
+  const [data] = loadCustomPlanets(['aquarius'])
+  const extraSites = ['Rocky Shores', 'Mermaid Forest', 'Volcanic Crags', 'Siren Shores'].map(name => {
+    const region = data.source.regions.find(region => region.name === name)
+    return { ...region.hexes[0], bodyId: region.bodyId, regionId: region.id }
+  })
+  data.source.maxStartingFactions = 5
+  assert.throws(() => compileCustomPlanet(data, 'P1'), /starting factions must be an integer from 1 to 4/)
+  data.source.markers.metropolises.push(...extraSites.slice(0, 2))
+  assert.equal(compileCustomPlanet(data, 'P1').planet.maxStartingFactions, 5)
+  data.source.maxStartingFactions = 6
+  assert.throws(() => compileCustomPlanet(data, 'P1'), /starting factions must be an integer from 1 to 5/)
+  data.source.markers.metropolises.push(...extraSites.slice(2))
+  assert.equal(compileCustomPlanet(data, 'P1').planet.maxStartingFactions, 6)
+})
+
 test('Pendulum preserves both authored gates in Equilibrium with standard campaign rules', async () => {
   const match = createCampaign(seats.slice(0, 3), { planets: 2, customPlanets: ['phobos', 'pendulum'], maxYears: 1 })
   const { board } = match
