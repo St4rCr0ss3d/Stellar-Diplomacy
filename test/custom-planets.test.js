@@ -39,6 +39,9 @@ test('Umbria hides enemy ground activity across the planet while resolving blind
       assert.match(view.planet.rules.join(' '), /Permanent Darkness/)
       assert.ok(view.armies.every(unit => unit.owner === seat.id))
       assert.ok(view.ships.filter(ship => ship.owner !== seat.id).every(ship => !Object.hasOwn(ship, 'target')))
+      const { alerts, combatStrength } = view.planetNotebook.intelReport
+      assert.deepEqual(Object.keys(combatStrength), ['ownArmies', 'ownStarships', 'own'])
+      assert.ok(!alerts?.some(alert => alert.includes('combat strength')))
     }
     if (view.stage === 'orders' && seat.id === 'F1') {
       assert.ok(view.menu.every(entry => entry.options.every(option => option.unit !== defender.id)))
@@ -159,6 +162,28 @@ test('custom worlds preserve authored geometry, paired gateways and opening limi
   const mixed = createCampaign(seats, { customPlanets: ['arrakis'], planets: 5, gateways: 2 }).board
   assert.equal(mixed.planets.length, 5)
   assert.equal(mixed.gateways.length, 4)
+})
+
+test('Pendulum preserves both authored gates in Equilibrium with standard campaign rules', async () => {
+  const match = createCampaign(seats.slice(0, 3), { planets: 2, customPlanets: ['phobos', 'pendulum'], maxYears: 1 })
+  const { board } = match
+  const planet = board.planets.find(world => world.name === 'Pendulum')
+  const center = planet.surface.find(at => board.regions[at].name === 'Equilibrium')
+  assert.equal(planet.maxStartingFactions, 3)
+  assert.deepEqual(planet.bodies.map(body => body.name), ['Pendulum', 'Lockstep', 'Gimbal'])
+  assert.equal(planet.effects, undefined)
+  assert.ok(planet.surface.every(at => !board.regions[at].special))
+  const inputs = planet.hexes.filter(hex => hex.resource === 'gateway' && hex.region === center)
+  assert.equal(inputs.length, 2)
+  assert.notEqual(inputs[0].gatewayPair, inputs[1].gatewayPair)
+  const partners = inputs.map(hex => board.gateways[hex.gatewayPair].find(at => at !== center))
+  assert.deepEqual(partners.map(at => board.regions[at].name), ['Tidal Lock A', 'Tidal Lock B'])
+  assert.ok(partners.every(at => board.ground[center].includes(at) && board.ground[at].includes(center)))
+  assert.equal(board.gateways.filter(pair => pair.every(at => board.regions[at].planet === planet.id)).length, 3)
+  await playCampaign(match, campaignDemo)
+  assert.equal(match.status, 'finished', match.events.at(-1)?.message)
+  assert.ok(!match.events.some(event => event.type === 'fallback'))
+  assert.equal(match.events.filter(event => event.type === 'openingClaim' && event.planet === planet.id).length, 3)
 })
 
 test('Arrakis spice persists across years, contributes fleet slots, and is destroyed by Turn 4 sandworms', async () => {
@@ -304,8 +329,8 @@ test('Ganymede opens and floods both tidal basins in the same yearly event', asy
   assert.ok(oceanFords[0].opened.length && oceanFords[0].closed.length)
 })
 
-test('Piety is won by holding the Throne through Settlement and orbit cannot tilt a Throne battle', async () => {
-  const match = createCampaign(seats, { seed: 'throne', customPlanets: ['piety'], maxYears: 1 })
+test('Piety requires four full turns holding the Throne and orbit cannot tilt a Throne battle', async () => {
+  const match = createCampaign(seats, { seed: 'throne', customPlanets: ['piety'], maxYears: 2 })
   const { board } = match
   const piety = board.planets[0]
   const [throne] = sites(board, piety, 'throne')
@@ -314,20 +339,55 @@ test('Piety is won by holding the Throne through Settlement and orbit cannot til
   match.armies = [army('F1-A1', 'F1', from), army('F2-A1', 'F2', rival)]
   await playCampaign(match, (seat, view) => {
     if (view.stage === 'deployment') return { deployments: seat.id === 'F1' ? { [view.ships[0]]: piety.id } : {} }
-    if (view.stage === 'orders') return {
-      orders: view.menu.map(({ id }) => ({
-        id, ...(view.turn === 1 || seat.id === 'F1' ? { action: 'move', to: throne } : { action: 'hold' }),
-      })),
-      missions: view.availableShips?.length ? [{ id: view.availableShips[0], action: 'support', target: 'F1-A1' }] : [],
+    if (view.stage === 'orders') {
+      assert.match(view.planet.rules.join(' '), /four full turns/)
+      if (view.year === 2 && view.turn === 2 && seat.id === 'F1') {
+        assert.deepEqual(view.planet.throneObjective, { region: throne, turnsRequired: 4, holder: 'F1', turnsHeld: 3 })
+      }
+      const enterThrone = view.year === 1 && (view.turn === 1 || (view.turn === 2 && seat.id === 'F1'))
+      return {
+        orders: view.menu.map(({ id }) => ({ id, ...(enterThrone ? { action: 'move', to: throne } : { action: 'hold' }) })),
+        missions: view.availableShips?.length && view.supportable.includes('F1-A1')
+          ? [{ id: view.availableShips[0], action: 'support', target: 'F1-A1' }] : [],
+      }
     }
     return campaignDemo(seat, view)
   })
   assert.equal(match.status, 'finished', match.events.at(-1)?.message)
+  assert.deepEqual(match.events.filter(event => event.type === 'fallback'), [])
   const firstTransit = match.events.find(event => event.type === 'moves')
   assert.equal(firstTransit.outcomes.find(outcome => outcome.unit.id === 'F1-A1').result, 'blocked')
+  const firstClaim = match.events.find(event => event.type === 'settlement')
+  assert.equal(firstClaim.snapshot.owners[throne], 'F1')
+  assert.equal(firstClaim.snapshot.throneHolds[throne].turnsHeld, 0)
+  assert.deepEqual(firstClaim.victories, [])
   const victory = match.events.find(event => event.type === 'settlement' && event.victories.length)
-  assert.equal(victory.turn, 2)
+  assert.deepEqual([victory.year, victory.turn], [2, 2])
   assert.deepEqual(victory.victories, [{ planet: piety.id, winner: 'F1' }])
+  assert.equal(victory.snapshot.throneHolds[throne].turnsHeld, 4)
+})
+
+test('leaving the Throne restarts the hold even if the same faction retains ownership', async () => {
+  const match = createCampaign(seats, { planets: 1, customPlanets: ['piety'], maxYears: 2, diplomacy: false })
+  const [piety] = match.board.planets
+  const [throne] = sites(match.board, piety, 'throne')
+  const [approach] = match.board.ground[throne]
+  match.openingComplete = true
+  match.armies = [army('F1-A1', 'F1', approach)]
+  await playCampaign(match, (seat, view) => {
+    if (view.stage === 'deployment') return { deployments: {} }
+    if (view.stage !== 'orders') return campaignDemo(seat, view)
+    const to = view.year === 1 ? { 1: throne, 3: approach, 4: throne }[view.turn] : undefined
+    return to ? { orders: [{ id: 'F1-A1', action: 'move', to }] } : hold(view)
+  })
+  assert.equal(match.status, 'finished', match.events.at(-1)?.message)
+  assert.deepEqual(match.events.filter(event => event.type === 'fallback'), [])
+  const vacancy = match.events.find(event => event.type === 'moves' && event.year === 1 && event.turn === 3)
+  assert.equal(vacancy.snapshot.owners[throne], 'F1')
+  assert.equal(vacancy.snapshot.throneHolds[throne], undefined)
+  const victory = match.events.find(event => event.type === 'settlement' && event.victories.length)
+  assert.deepEqual([victory.year, victory.turn], [2, 4])
+  assert.deepEqual(match.winners, ['F1'])
 })
 
 test('a three-faction single-planet campaign ends when its sole world is secured', async () => {
@@ -351,13 +411,15 @@ test('a three-faction single-planet campaign ends when its sole world is secured
   match.armies = [army('F1-A1', 'F1', match.board.ground[throne][0])]
   await playCampaign(match, (seat, view) => {
     if (view.stage === 'deployment') return { deployments: {} }
-    if (view.stage === 'orders' && view.turn === 1) return { orders: [{ id: 'F1-A1', action: 'move', to: throne }] }
-    return view.stage === 'orders' ? hold(view) : campaignDemo(seat, view)
+    if (view.stage === 'orders' && view.year === 1 && view.turn === 1) {
+      return { orders: [{ id: 'F1-A1', action: 'move', to: throne }] }
+    }
+    return campaignDemo(seat, view)
   })
   assert.equal(match.status, 'finished', match.events.at(-1)?.message)
   assert.deepEqual(match.won, { [piety.id]: 'F1' })
   assert.deepEqual(match.winners, ['F1'])
-  assert.equal(match.year, 1)
+  assert.equal(match.year, 2)
   assert.equal(match.turn, 2)
   assert.throws(() => createCampaign(threeSeats, { planets: 1, customPlanets: ['phobos'] }), /2 starting slots for 3 factions/)
 })

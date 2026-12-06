@@ -274,8 +274,8 @@ test('combined orders allow ship-only support and reject landings at enemy ports
   await playCampaign(match, (seat, view, error) => {
     if (view.planet) {
       assert.ok(!Object.hasOwn(view, 'solarNotebook'))
-      if (seat.id === 'F1') assert.equal(view.planetNotebook, briefing(view.planet.id))
-      else assert.ok(!view.planetNotebook.includes('Alpha private'))
+      if (seat.id === 'F1') assert.equal(view.planetNotebook.briefing, briefing(view.planet.id))
+      else assert.ok(!view.planetNotebook.briefing.includes('Alpha private'))
       if (seat.id === 'F2') localDates.push([view.year, view.turn, view.stage, view.planet.id])
     }
     if (view.stage === 'deployment') {
@@ -291,9 +291,10 @@ test('combined orders allow ship-only support and reject landings at enemy ports
       if (seat.id === 'F1') {
         briefings.push(view)
         if (view.year === 2) {
-          assert.deepEqual(Object.keys(view.solarNotebook).sort(), [planet.id, other.id].sort())
-          assert.equal(view.solarNotebook[planet.id].notes, report(planet.id))
-          assert.equal(view.solarNotebook[planet.id].year, 1)
+          const { planetReports } = view.solarNotebook
+          assert.deepEqual(Object.keys(planetReports).sort(), [planet.id, other.id].sort())
+          assert.equal(planetReports[planet.id].notes, report(planet.id))
+          assert.equal(planetReports[planet.id].year, 1)
         }
         assert.ok(!JSON.stringify(view).includes('Alpha private briefing'))
         return { planetNotes: Object.fromEntries(view.notePlanets.map(site => [site.id, briefing(site.id)])) }
@@ -345,7 +346,7 @@ test('combined orders allow ship-only support and reject landings at enemy ports
   assert.ok(!match.events.some(event => event.type === 'fallback'))
 })
 
-test('a ship can land, defend on arrival, and provide a temporary army through the year', async () => {
+test('a ship can land and provide a temporary army through the year', async () => {
   const match = createCampaign(seats, { seed: 'orbital-landing', planets: 1, customPlanets: ['ganymede'], maxYears: 2, diplomacy: false })
   const { board } = match
   const [planet] = board.planets
@@ -374,12 +375,11 @@ test('a ship can land, defend on arrival, and provide a temporary army through t
         assert.deepEqual(orders, [hold('F1-A1')])
         assert.ok(view.landingSites.includes(home))
         const land = id => ({ id, action: 'land', target: home })
-        if (!error) return { orders, missions: view.availableShips.map(land) }
-        assert.match(error, /different vacant site listed in landingSites/)
+        if (!error) return { orders, missions: [land('F1-S1'), land('F1-S1')] }
+        assert.match(error, /each listed starship at most once/)
         rejectedDuplicate = true
         return { orders, missions: [land('F1-S1')] }
       }
-      if (seat.id === 'F2' && view.turn === 1) return { orders: [{ id: 'F2-A1', action: 'move', to: home }] }
       if (seat.id === 'F1' && view.turn === 2) return { orders: [hold('F1-A1'), { id: 'F1-A2', action: 'move', to: destination }] }
       if (seat.id === 'F1' && view.turn === 3) assert.deepEqual(view.availableShips, ['F1-S2'])
     }
@@ -398,7 +398,6 @@ test('a ship can land, defend on arrival, and provide a temporary army through t
   assert.ok(!match.events.some(event => event.type === 'fallback'))
   assert.ok(rejectedDuplicate && returnedToFleet)
   const firstMove = match.events.find(event => event.type === 'moves')
-  assert.equal(firstMove.outcomes.find(outcome => outcome.unit.id === 'F2-A1').result, 'blocked')
   const landing = firstMove.snapshot.armies.find(unit => unit.id === 'F1-A2')
   assert.equal(landing.at, home)
   assert.equal(landing.temporary, true)
@@ -412,7 +411,7 @@ test('a ship can land, defend on arrival, and provide a temporary army through t
   assert.deepEqual(expired.snapshot.armies.filter(unit => unit.owner === 'F1').map(unit => unit.id), ['F1-A1', 'F1-A3'])
 })
 
-test('starports let ship-only factions land and competing neutral landings bounce', async () => {
+test('starports let ship-only factions land and competing landings bounce even for friendly ships', async () => {
   const match = createCampaign(seats, { planets: 1, customPlanets: ['ganymede'], maxYears: 2, diplomacy: false })
   const [planet] = match.board.planets
   const [neutral, friendly] = planet.surface.filter(at => match.board.regions[at].starport)
@@ -426,7 +425,7 @@ test('starports let ship-only factions land and competing neutral landings bounc
         if (seat.id === 'F1') assert.equal(view.ships.length, 2)
         return { deployments: {} }
       }
-      return { deployments: { [view.ships[0]]: planet.id } }
+      return { deployments: Object.fromEntries(view.ships.map(id => [id, planet.id])) }
     }
     if (view.stage !== 'orders') return campaignDemo(seat, view)
     const orders = view.menu.map(({ id }) => hold(id))
@@ -435,19 +434,63 @@ test('starports let ship-only factions land and competing neutral landings bounc
     assert.ok(view.landingSites.includes(target))
     assert.ok(!view.landingSites.includes(neutralMetro))
     if (seat.id !== 'F2') assert.ok(!view.landingSites.includes(friendly))
-    const shouldLand = view.turn === 1 || seat.id === 'F1'
-    return { orders, missions: shouldLand ? [{ id: view.availableShips[0], action: 'land', target }] : [] }
+    const landingShips = view.turn === 1 ? view.availableShips
+      : seat.id !== 'F3' ? view.availableShips.slice(0, 1) : []
+    return { orders, missions: landingShips.map(id => ({ id, action: 'land', target })) }
   })
   assert.equal(match.status, 'finished', match.events.at(-1)?.message)
   assert.ok(!match.events.some(event => event.type === 'fallback'))
   const [first, second] = match.events.filter(event => event.type === 'missions' && event.year === 1)
-  assert.deepEqual(first.bouncedLandings, [{ ship: 'F1-S1', at: neutral }, { ship: 'F3-S1', at: neutral }])
-  assert.equal(first.landings[0].unit.at, friendly)
-  assert.ok(!first.snapshot.armies.some(unit => unit.at === neutral))
+  assert.deepEqual(first.bouncedLandings, [
+    { ship: 'F1-S1', at: neutral }, { ship: 'F2-S1', at: friendly }, { ship: 'F2-S2', at: friendly },
+    { ship: 'F3-S1', at: neutral },
+  ])
+  assert.deepEqual(first.landings, [])
   assert.equal(second.landings[0].unit.at, neutral)
+  assert.equal(second.landings[1].unit.at, friendly)
   assert.equal(second.snapshot.owners[neutral], null)
   assert.equal(match.owners[neutral], 'F1')
   assert.deepEqual(match.armies, [])
+})
+
+test('a landing ties an unsupported advance and loses to a supported advance', async () => {
+  const match = createCampaign(seats, { planets: 1, customPlanets: ['ganymede'], maxYears: 1, diplomacy: false })
+  const [planet] = match.board.planets
+  const find = name => planet.surface.find(at => match.board.regions[at].name === name)
+  const target = find('Ice Flats')
+  const attacker = piece('F2-A1', 'F2', find('Icy Cliffs'))
+  match.openingComplete = true
+  match.owners[target] = 'F1'
+  match.owners[find('North Beach')] = 'F2'
+  match.armies = [piece('F1-A1', 'F1', find("Fisherman's Wharf")), attacker]
+
+  await playCampaign(match, (seat, view) => {
+    if (view.stage === 'deployment') {
+      return { deployments: seat.id === 'F3' ? {} : { [view.ships[0]]: planet.id } }
+    }
+    if (view.stage === 'supply') return { build: [], remove: view.removable.slice(0, Math.max(0, -view.budget)) }
+    if (view.stage !== 'orders') return campaignDemo(seat, view)
+    const orders = view.menu.map(({ id }) => hold(id))
+    if (view.season !== 'Transit') return { orders }
+    if (seat.id === 'F1') {
+      assert.ok(view.landingSites.includes(target))
+      return { orders, missions: [{ id: 'F1-S1', action: 'land', target }] }
+    }
+    const missions = view.turn === 3 ? [{ id: 'F2-S1', action: 'support', target: attacker.id }] : []
+    return { orders: [{ id: attacker.id, action: 'move', to: target }], missions }
+  })
+  assert.equal(match.status, 'finished', match.events.at(-1)?.message)
+  assert.ok(!match.events.some(event => event.type === 'fallback'))
+  const [tie, supported] = match.events.filter(event => event.type === 'moves' && event.season === 'Transit')
+  assert.equal(tie.outcomes.find(entry => entry.unit.id === attacker.id).result, 'blocked')
+  assert.ok(!tie.snapshot.armies.some(unit => unit.at === target))
+  assert.equal(supported.outcomes.find(entry => entry.unit.id === attacker.id).result, 'advanced')
+  assert.deepEqual(supported.snapshot.armies.filter(unit => unit.at === target), [{ ...attacker, at: target }])
+  for (const event of match.events.filter(event => event.type === 'missions')) {
+    assert.deepEqual(event.bouncedLandings, [{ ship: 'F1-S1', at: target }])
+    assert.deepEqual(event.landings, [])
+    assert.ok(!event.snapshot.fleet.find(ship => ship.id === 'F1-S1').landed)
+  }
 })
 
 test('gateway moves resolve across planets and securing two planets ends the campaign', async () => {
@@ -502,16 +545,88 @@ test('planetary model prompts separate Admiral orders from Emperor briefings', (
   const view = { stage: 'orders', planet: { name: 'Varda' }, menu: [{ id: 'F1-A1', options: [{ action: 'hold' }] }] }
   const [system, observation] = campaignMessages(view, undefined, true, true)
   assert.match(system.content, /You are the Admiral/)
-  assert.match(system.content, /use the threat to negotiate control/)
+  assert.match(system.content, /private planetNotebook, read intelReport/)
+  assert.doesNotMatch(system.content, /ordinary regions without a metropolis or starport/i)
   const data = JSON.parse(observation.content)
   assert.equal(data.menu[0].options[0].choice, 0)
   assert.match(data.instructions, /choice number/)
   assert.ok(!data.instructions.includes('"notes"'))
   const [strategic, strategy] = campaignMessages({ stage: 'briefings' }, undefined, true, true)
   assert.match(strategic.content, /You are the Emperor/)
+  assert.match(strategic.content, /private solarNotebook, read intelReport/)
   assert.match(strategic.content, /foothold on a world where you own no territory/)
   assert.match(strategic.content, /behaved across the solar system, year-long non-aggression pacts, and responses to requests/)
   assert.match(JSON.parse(strategy.content).instructions, /each ID in notePlanets/)
+})
+
+test('notebook intel tracks live fleet, holdings and combat without retaining old alerts', async () => {
+  const match = createCampaign(seats, { seed: 'notebook-intel', planets: 3, customPlanets: ['ganymede'], gateways: 0,
+    maxYears: 1, diplomacy: false, factionNames: ['Azure League', 'Red Compact', 'Third Chair'] })
+  const { board } = match
+  const front = board.planets.find(planet => planet.customId === 'ganymede')
+  const captured = board.planets.find(planet => planet !== front)
+  const find = name => front.surface.find(at => board.regions[at].name === name)
+  const neutralMetro = find('Icy Cliffs')
+  const lastMetro = find('Basin Highlands')
+  const landingPort = find('Mount Poseiden')
+  const approach = find('East Tidal Basin')
+  const withdrawal = find('West Tidal Basin')
+  const owned = ['Ice Flats', "Fisherman's Wharf", 'North Beach'].map(find)
+  match.openingComplete = true
+  match.regionChanges = { [approach]: { terrain: 'land' }, [withdrawal]: { terrain: 'land' } }
+  match.won[captured.id] = 'F2'
+  for (const at of captured.surface) if (board.regions[at].terrain === 'land') match.owners[at] = 'F2'
+  for (const at of [...owned, landingPort, find('Mount Neptune')]) match.owners[at] = 'F1'
+  match.owners[lastMetro] = 'F2'
+  match.armies = [...owned.map((at, index) => piece(`F1-A${index + 1}`, 'F1', at)), piece('F2-A1', 'F2', lastMetro)]
+
+  const emperor = new Map()
+  const admiral = new Map()
+  await playCampaign(match, (seat, view) => {
+    if (view.stage === 'imperialConference') emperor.set(seat.id, view.solarNotebook.intelReport)
+    if (view.stage === 'deployment') return { deployments: seat.id === 'F1' ? { 'F1-S1': front.id } : {} }
+    if (view.stage === 'supply') return { build: [], remove: view.removable.slice(0, Math.max(0, -view.budget)) }
+    if (view.planet?.id === front.id && ['orders', 'notebook'].includes(view.stage)) {
+      admiral.set(`${seat.id}:${view.stage}:${view.turn}`, view.planetNotebook.intelReport)
+    }
+    if (view.stage !== 'orders') return campaignDemo(seat, view)
+    const moves = seat.id === 'F1' ? {
+      1: { 'F1-A1': neutralMetro }, 3: { 'F1-A2': approach }, 4: { 'F1-A2': lastMetro },
+    } : { 4: { 'F2-A1': withdrawal } }
+    const orders = view.menu.map(({ id }) => {
+      const to = moves[view.turn]?.[id]
+      return to ? { id, action: 'move', to } : hold(id)
+    })
+    const missions = seat.id === 'F1' && view.turn === 1 ? [{ id: 'F1-S1', action: 'land', target: landingPort }] : []
+    return { orders, missions }
+  })
+  assert.equal(match.status, 'finished', match.events.at(-1)?.message)
+  assert.deepEqual(match.events.filter(event => event.type === 'fallback'), [])
+
+  const azure = emperor.get('F1')
+  assert.deepEqual(azure.standings.find(({ id }) => id === 'F1'), {
+    id: 'F1', name: 'Azure League', planetsCaptured: 0, starships: 3, planetsWithInfluence: 1,
+  })
+  assert.equal(azure.alerts.length, 2)
+  assert.ok(azure.alerts.some(alert => alert.includes('Red Compact has captured 1 planet')))
+  assert.ok(azure.alerts.some(alert => alert.includes('reduced to one planet')))
+  assert.deepEqual(emperor.get('F2').alerts, ['Fleet strength advantage. Consider using it as leverage.'])
+
+  const start = admiral.get('F1:orders:1')
+  assert.deepEqual(start.metropolises, { total: 5, owned: 3, neutral: 1 })
+  assert.deepEqual(start.combatStrength, { ownArmies: 3, ownStarships: 1, own: 4, total: 5, percent: 80 })
+  assert.ok(start.alerts.some(alert => alert.startsWith('Metropolis advantage')))
+  assert.ok(start.alerts.some(alert => alert.includes('greater than all other factions combined')))
+  assert.deepEqual(admiral.get('F1:orders:2').combatStrength, { ownArmies: 4, ownStarships: 0, own: 4, total: 5, percent: 80 })
+  assert.ok(admiral.get('F2:orders:1').alerts.some(alert => alert.includes('weak hold')))
+  assert.ok(admiral.get('F2:orders:1').alerts.some(alert => alert.includes('combat strength is low')))
+  const afterClaim = admiral.get('F1:orders:3')
+  assert.deepEqual(afterClaim.metropolises, { total: 5, owned: 4, neutral: 0 })
+  assert.ok(afterClaim.alerts.some(alert => alert.endsWith('Taking it wins this planet!')))
+  const secured = admiral.get('F1:notebook:4')
+  assert.deepEqual(secured.metropolises, { total: 5, owned: 5, neutral: 0 })
+  assert.ok(!Object.hasOwn(secured, 'alerts'))
+  assert.ok(!JSON.stringify(publicCampaign(match)).includes('intelReport'))
 })
 
 test('imperial fallback logs explain invalid replies without recording private text', async () => {
@@ -528,7 +643,7 @@ test('imperial fallback logs explain invalid replies without recording private t
       return { planetNotes: { Ganymede: invalidBriefing } }
     }
     if (seat.id === 'F2' && view.stage === 'orders') {
-      usedStandardBriefing ||= view.planetNotebook.includes('Assigned ships can land at vacant neutral starports')
+      usedStandardBriefing ||= view.planetNotebook.briefing.includes('Assigned ships can land at vacant neutral starports')
     }
     return campaignDemo(seat, view)
   })
@@ -563,6 +678,7 @@ test('a configured small-model adapter can play an entire planetary year using n
     const body = JSON.parse(request.body)
     const view = JSON.parse(body.messages[1].content)
     stages.add(view.stage)
+    assert.ok((view.planet ? view.planetNotebook : view.solarNotebook).intelReport)
     let reply
     if (view.stage === 'orders') {
       const schema = body.response_format.json_schema.schema

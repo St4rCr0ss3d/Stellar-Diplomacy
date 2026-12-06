@@ -84,7 +84,8 @@ test('armies retreating into the same region both disband', () => {
 
 test('Codex and Antigravity adapters pass the same seat prompt through their CLI formats', async () => {
   const expected = JSON.stringify({ to: null })
-  const messages = campaignMessages({ stage: 'conference', seat: { id: 'F1', name: 'Alpha' }, planetNotebook: 'Plans for Alpha.' })
+  const messages = campaignMessages({ stage: 'conference', seat: { id: 'F1', name: 'Alpha' },
+    planetNotebook: { briefing: 'Plans for Alpha.' } })
   const signal = new AbortController().signal
   const codex = await requestCliReply({ provider: 'codex', name: 'Alpha', model: 'codex-fixture' }, messages,
     signal, async (_executable, args, { input }) => {
