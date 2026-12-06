@@ -1,18 +1,27 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
+import { networkInterfaces } from 'node:os'
+import { createHash, randomBytes } from 'node:crypto'
 import { createDemo, loadPlayers } from './lib/players.js'
 import { createCampaign, playCampaign, publicCampaign } from './lib/campaign.js'
 import { listReplays, newReplayId, readReplay, saveReplay } from './lib/replays.js'
 import { factions, integer } from './lib/game.js'
-import { listCustomPlanets } from './lib/custom-planets.js'
+import { listCustomPlanets, preparePlanetImport } from './lib/custom-planets.js'
+import { createLobby } from './lib/human-lobby.js'
 
 const { values } = parseArgs({ options: {
   config: { type: 'string' }, port: { type: 'string' }, planets: { type: 'string' },
+  host: { type: 'string' },
   'custom-planet': { type: 'string', multiple: true },
 } })
 const configured = values.config ? await loadPlayers(values.config) : null
 const port = integer(Number(values.port ?? process.env.PORT ?? 3210), 'Port', 0, 65535)
+const bindAddress = values.host ?? '0.0.0.0'
+const loopback = address => address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1'
+const privateAddress = address => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(address?.replace(/^::ffff:/, ''))
+const lanAddresses = [...new Set(Object.values(networkInterfaces()).flat().filter(({ family, address }) =>
+  family === 'IPv4' && privateAddress(address) && (bindAddress === '0.0.0.0' || bindAddress === address)).map(({ address }) => address))]
 const campaignDefaults = {
   ...(values.planets === undefined ? {} : { planets: Number(values.planets) }),
   ...(values['custom-planet'] ? { customPlanets: values['custom-planet'] } : {}),
@@ -20,6 +29,8 @@ const campaignDefaults = {
 const staticFiles = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
+  ['/human-orders.js', ['human-orders.js', 'text/javascript; charset=utf-8']],
+  ['/order-map.js', ['order-map.js', 'text/javascript; charset=utf-8']],
   ['/orrery.js', ['orrery.js', 'text/javascript; charset=utf-8']],
   ['/terrain.js', ['terrain.js', 'text/javascript; charset=utf-8']],
   ['/surface-markers.js', ['surface-markers.js', 'text/javascript; charset=utf-8']],
@@ -27,6 +38,8 @@ const staticFiles = new Map([
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
 ])
 let active
+const lobbies = new Map()
+const importedPlanets = new Map()
 
 function json(response, status, data) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
@@ -39,7 +52,7 @@ async function readBody(request) {
   let size = 0
   for await (const buffer of request) {
     size += buffer.length
-    if (size > 8192) throw new Error('Request body is too large.')
+    if (size > 131072) throw new Error('Request body is too large.')
     buffers.push(buffer)
   }
   const body = JSON.parse(Buffer.concat(buffers).toString('utf8'))
@@ -48,18 +61,25 @@ async function readBody(request) {
 }
 
 function playersFor(body) {
-  if (body.mode === 'demo') return createDemo(body.seats)
-  if (body.mode !== 'models') throw new Error('Choose scripted players or configured models.')
+  const mode = body.conflict === 'agentic' || body.conflict === 'emperor' ? 'models' : body.mode
+  if (body.conflict === 'human' || mode === 'demo') return createDemo(body.seats)
+  if (mode !== 'models') throw new Error('Choose scripted players or configured models.')
   if (!configured) throw new Error('Start the server with a model config first.')
   const count = integer(body.seats ?? configured.seats.length, 'Configured factions', 2, configured.seats.length)
   return { seats: configured.seats.slice(0, count), decide: configured.decide }
 }
 
+function storeReplay(id, match, onError = error => console.error(error.message)) {
+  return saveReplay(id, match).catch(onError)
+}
+
 const server = createServer(async (request, response) => {
   const host = request.headers.host
-  const trusted = [`127.0.0.1:${server.address().port}`, `localhost:${server.address().port}`]
-  if (!trusted.includes(host) || (request.headers.origin && request.headers.origin !== `http://${host}`)) {
-    return json(response, 403, { error: 'Open the game at its local address.' })
+  const trusted = ['127.0.0.1', 'localhost', ...lanAddresses].map(address => `${address}:${server.address().port}`)
+  const local = loopback(request.socket.remoteAddress)
+  if ((!local && !privateAddress(request.socket.remoteAddress)) || !trusted.includes(host)
+    || (request.headers.origin && request.headers.origin !== `http://${host}`)) {
+    return json(response, 403, { error: 'Open the game at the host’s local or LAN address.' })
   }
   response.setHeader('X-Content-Type-Options', 'nosniff')
   response.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'")
@@ -70,6 +90,12 @@ const server = createServer(async (request, response) => {
     if (method === 'GET' && (route === '/planetary' || route === '/planetary/')) {
       response.writeHead(302, { Location: '/' + url.search })
       return response.end()
+    }
+    if (method === 'GET' && route === '/planet-maker') {
+      const content = await readFile(new URL('./Planet%20Maker/Planet%20Maker%20v2.html', import.meta.url))
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy':
+        "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'" })
+      return response.end(content)
     }
     if (method === 'GET' && staticFiles.has(route)) {
       const [file, type] = staticFiles.get(route)
@@ -89,39 +115,91 @@ const server = createServer(async (request, response) => {
       return json(response, 200, {
         configured: configured?.seats ?? null, factionNames: factions.map(faction => faction.name),
         replays: await listReplays(), customPlanets, campaignDefaults, preview,
+        lanAddresses: lanAddresses.map(address => `http://${address}:${server.address().port}/`),
       })
+    }
+    if (method === 'POST' && route === '/api/custom-planets/import') {
+      if (!local) return json(response, 403, { error: 'Import maps on the machine running Stellar Diplomacy.' })
+      const body = await readBody(request)
+      const id = 'import-' + createHash('sha256').update(JSON.stringify(body)).digest('hex')
+      const { source, entry } = preparePlanetImport(body, id)
+      importedPlanets.set(id, source)
+      return json(response, 201, entry)
     }
     if (method === 'POST' && route === '/api/preview') {
       const body = await readBody(request)
       const { seats } = playersFor(body)
-      return json(response, 200, publicCampaign(createCampaign(seats, { ...campaignDefaults, ...body })))
+      return json(response, 200, publicCampaign(createCampaign(seats, { ...campaignDefaults, ...body }, importedPlanets)))
     }
     if (method === 'GET' && route.startsWith('/api/replays/')) {
       const replay = await readReplay(route.slice('/api/replays/'.length))
       return replay ? json(response, 200, replay) : json(response, 404, { error: 'Replay not found.' })
+    }
+    if (method === 'POST' && route === '/api/lobbies') {
+      if (!local) return json(response, 403, { error: 'Create the lobby on the machine running Stellar Diplomacy.' })
+      const body = await readBody(request)
+      if (!['human', 'emperor'].includes(body.conflict)) throw new Error('Choose a human lobby mode.')
+      const { seats, decide } = playersFor(body)
+      const localSeats = integer(body.localSeats, 'Pass & play seats', 1, seats.length)
+      const seconds = integer(body.countdown, 'Order countdown in seconds', 0, 3600)
+      const match = createCampaign(seats, { ...campaignDefaults, ...body }, importedPlanets)
+      if (lobbies.size >= 32) {
+        for (const [code, lobby] of lobbies) if (!['running', 'waiting'].includes(lobby.status)) lobbies.delete(code)
+        if (lobbies.size >= 32) throw new Error('Close an existing lobby before creating another.')
+      }
+      let code
+      do { code = randomBytes(3).toString('hex').toUpperCase() } while (lobbies.has(code))
+      const id = newReplayId()
+      const lobby = createLobby(code, match, { localSeats, seconds }, decide, completed => storeReplay(id, {
+        ...completed, events: completed.events.filter(event => event.type !== 'message' || event.to === 'all'),
+      }))
+      lobbies.set(code, lobby)
+      return json(response, 201, { code, token: lobby.hostToken })
+    }
+    const lobbyRoute = /^\/api\/lobbies\/([a-f\d]{6})(?:\/(join|leave|start|orders|message|stop))?$/.exec(route.toLowerCase())
+    if (lobbyRoute) {
+      const [, code, action] = lobbyRoute
+      const lobby = lobbies.get(code.toUpperCase())
+      if (!lobby) return json(response, 404, { error: 'Lobby code not found.' })
+      const key = request.headers.authorization?.match(/^Bearer ([\w-]+)$/)?.[1]
+      if (method === 'GET' && !action) {
+        return json(response, 200, lobby.state(key, url.searchParams.get('seat'), Math.max(0, Number(url.searchParams.get('after')) || 0)))
+      }
+      if (method === 'POST' && action) {
+        const body = await readBody(request)
+        if (action === 'join') return json(response, 200, lobby.join())
+        if (action === 'leave') lobby.leave(key)
+        if (action === 'start') lobby.start(key)
+        if (action === 'stop') lobby.stop(key)
+        if (action === 'orders') lobby.submit(key, body.seat, body.answers)
+        if (action === 'message') lobby.message(key, body.seat, body.task, body.to, body.message)
+        return json(response, 200, { ok: true })
+      }
     }
     if (method === 'GET' && route === '/api/match') {
       const after = url.searchParams.get('id') === active?.id ? Math.max(0, Number(url.searchParams.get('after')) || 0) : 0
       return json(response, 200, active ? { id: active.id, ...publicCampaign(active.match, after), saveError: active.saveError } : null)
     }
     if (method === 'POST' && route === '/api/match') {
+      if (!local) return json(response, 403, { error: 'Launch agentic matches on the host machine.' })
       const body = await readBody(request)
+      if (body.conflict && body.conflict !== 'agentic') throw new Error('Create a lobby for human play.')
       if (active?.match.status === 'running') {
         return json(response, 409, { error: 'A match is already running.' })
       }
       const { seats, decide } = playersFor(body)
-      const match = createCampaign(seats, { ...campaignDefaults, ...body })
+      const match = createCampaign(seats, { ...campaignDefaults, ...body }, importedPlanets)
       const run = { id: newReplayId(), match, controller: new AbortController() }
       active = run
       void playCampaign(match, decide, { signal: run.controller.signal })
-        .then(() => saveReplay(run.id, match))
-        .catch(error => {
+        .then(() => storeReplay(run.id, match, error => {
           run.saveError = 'The replay could not be saved to disk.'
           console.error(error.message)
-        })
+        }))
       return json(response, 201, { id: run.id, ...publicCampaign(match) })
     }
     if (method === 'POST' && route === '/api/stop') {
+      if (!local) return json(response, 403, { error: 'Stop agentic matches on the host machine.' })
       const { id } = await readBody(request)
       if (active?.id !== id || active?.match.status !== 'running') {
         return json(response, 409, { error: 'This match is no longer running.' })
@@ -135,6 +213,7 @@ const server = createServer(async (request, response) => {
   }
 })
 
-server.listen(port, '127.0.0.1', () => {
-  console.log(`Aphelion Accord · http://127.0.0.1:${server.address().port}`)
+server.listen(port, bindAddress, () => {
+  const addresses = [...(bindAddress === '0.0.0.0' || bindAddress === '127.0.0.1' ? ['127.0.0.1'] : []), ...lanAddresses]
+  console.log(`Stellar Diplomacy · ${addresses.map(address => `http://${address}:${server.address().port}`).join(' · ')}`)
 })

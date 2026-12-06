@@ -35,7 +35,7 @@ async function main() {
   }
   const controller = new AbortController()
   process.once('SIGINT', () => controller.abort())
-  console.log('Aphelion Accord · Planetary Campaign · ' + match.board.seed)
+  console.log('Stellar Diplomacy · Planetary Campaign · ' + match.board.seed)
   await playCampaign(match, decide, {
     signal: controller.signal,
     onEvent(event) {

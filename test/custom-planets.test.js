@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createCampaign, playCampaign } from '../lib/campaign.js'
 import { campaignDemo } from '../lib/campaign-players.js'
-import { compileCustomPlanet, loadCustomPlanets } from '../lib/custom-planets.js'
+import { compileCustomPlanet, loadCustomPlanets, preparePlanetImport } from '../lib/custom-planets.js'
 import { createSeats } from '../lib/players.js'
 import { terrainColors } from '../public/terrain.js'
 
@@ -11,6 +11,35 @@ const customPlanets = ['aquarius', 'arrakis', 'phobos', 'piety']
 const hold = view => ({ orders: view.menu.map(({ id }) => ({ id, action: 'hold' })) })
 const army = (id, owner, at) => ({ id, owner, at, type: 'army' })
 const sites = (board, planet, type) => planet.surface.filter(at => board.regions[at].special?.type === type)
+
+test('a standard Planet Maker import can be played beside a catalog map', async () => {
+  const [{ source }] = loadCustomPlanets(['pendulum'])
+  const id = 'import-' + 'a'.repeat(64)
+  const { source: imported, entry } = preparePlanetImport({ ...source, name: 'Trial World' }, id)
+  assert.deepEqual(entry, { id, name: 'Trial World', biome: source.biome, maxStartingFactions: 3, imported: true })
+  const imports = new Map([[id, imported]])
+  const options = { gameType: 'solar', planets: 2, customPlanets: ['phobos', id], maxYears: 1, diplomacy: false }
+  const match = createCampaign(seats.slice(0, 3), options, imports)
+  const [, planet] = match.board.planets
+  assert.equal(planet.name, 'Trial World')
+  assert.equal(planet.description, source.description)
+  assert.deepEqual(planet.hexPalette, source.hexPalette)
+  assert.equal(match.board.gateways.length, 4)
+  assert.ok(planet.hexes.filter(hex => hex.resource === 'gateway').every(hex => hex.gatewayPair > 0))
+  imports.clear()
+  assert.throws(() => createCampaign(seats.slice(0, 3), options, imports), /Import its JSON again/)
+  await playCampaign(match, (seat, view) => view.stage === 'orders' ? hold(view) : campaignDemo(seat, view))
+  assert.equal(match.status, 'finished', match.events.at(-1)?.message)
+  assert.equal(match.events.filter(event => event.type === 'openingClaim' && event.planet === planet.id).length, 3)
+})
+
+test('skirmish uploads explain unsupported special rules and invalid map geometry', () => {
+  const [standard, special] = loadCustomPlanets(['pendulum', 'piety'])
+  assert.throws(() => preparePlanetImport(special.source, 'import-test'), /Remove the special markers/)
+  const broken = structuredClone(standard.source)
+  broken.regions.pop()
+  assert.throws(() => preparePlanetImport(broken, 'import-test'), /Assign every playable hex/)
+})
 
 test('Umbria hides enemy ground activity across the planet while resolving blind orders', async () => {
   const match = createCampaign(seats.slice(0, 2), { planets: 1, customPlanets: ['umbria'], maxYears: 1, diplomacy: false })

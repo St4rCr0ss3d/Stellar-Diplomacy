@@ -731,7 +731,7 @@ test('a configured small-model adapter can play an entire planetary year using n
     }
     return Response.json({ choices: [{ message: { content: JSON.stringify(reply) } }] })
   })
-  const folder = await mkdtemp(join(tmpdir(), 'aphelion-campaign-test-'))
+  const folder = await mkdtemp(join(tmpdir(), 'stellar-diplomacy-test-'))
   const file = join(folder, 'players.json')
   try {
     await writeFile(file, JSON.stringify({

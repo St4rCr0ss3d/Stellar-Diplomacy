@@ -1,6 +1,6 @@
-# Aphelion Accord
+# Stellar Diplomacy
 
-Planetary Campaign is a Diplomacy-style game. Campaign Setup supports two to six factions. Each faction can use a configured LLM or the built-in scripted captains. Secure the only planet in a one-planet campaign, or two planets in a larger campaign, to win.
+Stellar Diplomacy is a Diplomacy-style game for two to six factions. Play an Admiral-only skirmish on one world or negotiate and fight across a solar system.
 
 ## Play in the browser
 
@@ -10,7 +10,15 @@ Install Node.js 22 or later. From this folder in PowerShell, run:
 npm.cmd start
 ```
 
-Open **http://127.0.0.1:3210/**. Choose your faction count, planet count, gateway pairs, obstacle quota, and year limit. Use **Preview system** to generate a board and **Launch campaign** to start it. A seed reproduces a board with the same settings. Select a planet and region to inspect its terrain, owner, and connections.
+Open **http://127.0.0.1:3210/**. The title menu opens skirmish setup, the Planet Maker, browser settings, or the LAN lobby join form. In skirmish setup, choose the game type, faction count, custom or generated maps, gateway pairs, obstacle quota, year limit, and victory target. Use **Preview system** to inspect the board before launching. A seed reproduces a board with the same settings.
+
+- **1 Planet** assigns all starships to the sole world automatically. A strict majority of its metropolises wins at Settlement. The campaign skips imperial decisions and planetary reports.
+- **Solar System Conflict** uses the usual planetary conquest rules and the setup’s planets-to-win target.
+- **Agentic Conflict** uses the configured model roster for all factions. **Human Conflict** gives the seats to people. **Emperor** gives people the imperial decisions and briefings while configured LLMs play the Admirals. Emperor is available in Solar System Conflict.
+
+For a human lobby, choose how many seats share the host’s device. The lobby shows a LAN address and code for the remaining players. Each remote player opens that address on the same network, selects **Join lobby**, and enters the code. The host can start after all seats are ready. On the shared device, each submission returns to a pass screen before another faction’s private view opens. Individual remote seats can refresh their tab to resume.
+
+Human deliberation opens with Transit, Settlement, fleet placement, and sanctions. It closes for a faction once that faction locks its choices. The first completed faction submission starts the optional countdown for everyone else. A value of `0` leaves the phase untimed. On expiry, any unsubmitted armies hold, ships stay in orbit or reserve, and sanctions default to none. The server listens on the local network by default. Use `npm.cmd start -- --host 127.0.0.1` for local-only play.
 
 Use the campaign log and timeline to review decisions and their outcomes. Finished, stopped, and failed campaigns save under `replays/planetary/` and appear under **Saved campaigns**.
 
@@ -19,6 +27,8 @@ The orbital orrery follows the year shown in the timeline. Adjust **Orbital tilt
 ## Custom planets
 
 Choose worlds under **Custom planets** in Campaign Setup, then preview or launch. Selected worlds occupy slots in the total planet count, and the generator fills the remaining slots. The generated gateway and obstacle settings apply to the generated worlds. Authored worlds use the terrain, resources, and paired gateways from their Planet Maker exports. Planet Maker v2 palettes and painted hexes also carry over to the surface map. Gateway links use matched numbers and dashed lines. Each authored world counts as one planet toward victory, including its moons.
+
+To bring in a new map, export it from Planet Maker and choose **Import Planet Maker JSON** under **Custom planets** in Skirmish Setup. The import uses standard rules and accepts exports without special markers. The map appears in the setup’s planet list for preview or launch. Imported files stay in the current setup, and a saved campaign replay contains its board.
 
 - **Aquarius** flips its marked Ocean Fords after two completed years, before Years 3, 5, and so on. Flooded fords become neutral and remove any armies left there. Year-start supply replaces lost armies at vacant controlled metropolises, even after a faction loses its last local unit to the flood.
 - **Bastion-3 and Bastion-9** each start with a scripted Defense Droid army on each Automated Defense Hub. The droids take ground actions only and receive one army slot per owned Hub. Metropolises and starports do not supply them. Empires win by taking the metropolises outside the Hub regions. Bastion-3's North and South Flak Batteries each have one starport. Bastion-9's Bastion Core has one metropolis and two starports.
@@ -57,7 +67,7 @@ The **Admiral** sees the local board, relevant gateway endpoints, and a private 
 npm.cmd start -- --config agents.luna3.json --planets 1 --custom-planet ganymede
 ```
 
-Campaign Setup opens with **Configured LLMs**, **1 planet**, and **Ganymede** selected. Choose **Launch campaign** to play. A custom world must have enough starting slots for the factions selected for its campaign.
+Choose **Create skirmish** from the title menu. Skirmish setup opens with **Agentic Conflict**, **1 Planet**, and **Ganymede** selected. Choose **Launch skirmish** to play. A custom world must have enough starting slots for the factions selected for its campaign.
 
 **Four Luna players.** Sign in to the Codex CLI locally, then run:
 
@@ -65,7 +75,7 @@ Campaign Setup opens with **Configured LLMs**, **1 planet**, and **Ganymede** se
 npm.cmd start -- --config agents.cli.json
 ```
 
-Choose **Configured LLMs** in the viewer and select the faction count. The game uses the first seats in the configured roster and supports up to six seats. To run the same preset in a terminal:
+Choose **Agentic Conflict** or **Emperor** in skirmish setup and select the faction count. The game uses the first seats in the configured roster and supports up to six seats. To run the same preset in a terminal:
 
 ```powershell
 npm.cmd run agents -- --config agents.cli.json --max-years 1

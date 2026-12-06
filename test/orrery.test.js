@@ -1,0 +1,33 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createOrrery } from '../public/orrery.js'
+
+test('resetting to orbit cancels an in-progress descent and releases its caller', async () => {
+  let drawFrame
+  let locks = 0
+  globalThis.matchMedia = () => ({ matches: false })
+  globalThis.ResizeObserver = class { observe() {} }
+  globalThis.devicePixelRatio = 1
+  globalThis.requestAnimationFrame = draw => {
+    drawFrame = draw
+    return 1
+  }
+  const canvas = { getContext: () => ({}), getBoundingClientRect: () => ({ width: 0, height: 0 }) }
+  const targets = { style: {} }
+  const surface = { style: { setProperty() {} } }
+  const orrery = createOrrery({ canvas, targets, surface, onLock: () => locks++ })
+
+  let settled = false
+  void orrery.flightTo('P1', true).then(() => { settled = true })
+  await orrery.flightTo('P1', false, { instant: true })
+  drawFrame(performance.now() + 2000)
+  assert.equal(settled, true)
+  assert.equal(locks, 0)
+  assert.equal(targets.inert, false)
+
+  const next = orrery.flightTo('P2', true)
+  drawFrame(performance.now() + 2000)
+  await next
+  assert.equal(locks, 1)
+  assert.equal(targets.inert, true)
+})
