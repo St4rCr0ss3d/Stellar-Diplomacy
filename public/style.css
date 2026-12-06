@@ -136,17 +136,24 @@ dialog li + li { margin-top: 8px; }
 }
 #planet-targets[inert] .planet-target { pointer-events: none; }
 .planet-target:hover, .planet-target:focus-visible { border-color: #ffc68dbb; box-shadow: 0 0 14px #ffc68d44; z-index: 2; }
-.planet-target .planet-name, .planet-target small {
+.planet-caption {
   position: absolute;
+  top: calc(100% + 2px);
   left: 50%;
   transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
   white-space: nowrap;
   text-shadow: 0 1px 3px #000, 0 0 8px #000, 0 0 12px #000;
 }
-.planet-target .planet-name { top: calc(100% + 2px); font-size: 13px; font-weight: 650; }
-.planet-target small { top: calc(100% + 20px); font: 10px var(--mono); color: #c0cad6; }
-.planet-target.label-above .planet-name { top: auto; bottom: calc(100% + 16px); }
-.planet-target.label-above small { top: auto; bottom: calc(100% + 3px); }
+.planet-target.label-above .planet-caption { top: auto; bottom: calc(100% + 3px); }
+.planet-name { font-size: 13px; font-weight: 650; }
+.planet-control { font: 10px var(--mono); color: #d5ddea; }
+.planet-banners { display: flex; justify-content: center; gap: 3px; filter: drop-shadow(0 1px 2px #000); }
+.planet-faction-banner { display: grid; place-items: center; padding: 0 6px 0 3px; min-width: 20px; height: 12px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 50%, 100% 100%, 0 100%);
+  background: var(--faction-color, #a7b5c4); color: #111927; font: 800 8px var(--mono); text-shadow: none; }
 .planet-target:hover .planet-name { color: #ffd2a8; }
 #surface-scene {
   overflow: hidden;
@@ -251,11 +258,10 @@ dialog li + li { margin-top: 8px; }
 .form-actions { display: flex; flex-wrap: wrap; gap: 7px; padding-top: 3px; }
 .form-actions > button { flex: 1 0 auto; }
 #scores { display: grid; gap: 7px; }
-.campaign-score { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 8px; padding: 9px 10px;
+.campaign-score { display: grid; gap: 5px; padding: 9px 10px;
   border: 1px solid #2a3848; border-radius: 8px; background: #101925; }
 .campaign-score strong { display: flex; align-items: center; gap: 7px; font-size: 13px; overflow-wrap: anywhere; }
-.campaign-score small { grid-column: 1 / -1; color: var(--muted); margin-left: 15px; }
-.campaign-score .planet-count { color: var(--accent); white-space: nowrap; font: 600 11px var(--mono); }
+.campaign-score small { color: var(--muted); margin-left: 15px; }
 #region-facts { display: grid; gap: 9px; color: #bbc9db; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .region-rule { padding: 9px 10px; border-inline-start: 2px solid #a892c8; border-radius: 0 7px 7px 0; background: #211e34; }
 .region-rule strong { display: block; color: #e5d7f7; }
@@ -275,8 +281,9 @@ dialog li + li { margin-top: 8px; }
   .masthead { align-items: start; flex-wrap: wrap; }
   .status { max-width: 100%; }
   .camera-viewport { height: clamp(310px, 52vh, 470px); }
-  .planet-target .planet-name { font-size: 11px; }
-  .planet-target small { font-size: 9px; top: calc(100% + 17px); }
+  .planet-caption { gap: 2px; }
+  .planet-name { font-size: 11px; }
+  .planet-control { font-size: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sidebar > .orbit-only, .sidebar > .surface-only { transition: none; }

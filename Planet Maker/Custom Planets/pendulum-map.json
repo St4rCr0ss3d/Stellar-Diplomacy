@@ -1,0 +1,558 @@
+{
+  "name": "Pendulum",
+  "biome": "Shattered",
+  "description": "Three planetoids caught in a delicate gravitational dance.",
+  "maxStartingFactions": 3,
+  "stats": {
+    "totalMetropolises": 6,
+    "totalStarports": 2,
+    "totalGatewayPairs": 3,
+    "totalSpecialMarkers": 0,
+    "totalRegions": 18,
+    "totalHexes": 57,
+    "impassablePercent": 5
+  },
+  "bodies": [
+    {
+      "id": "body-1",
+      "name": "Pendulum",
+      "radius": 2
+    },
+    {
+      "id": "body-2",
+      "name": "Lockstep",
+      "radius": 2
+    },
+    {
+      "id": "body-3",
+      "name": "Gimbal",
+      "radius": 2
+    }
+  ],
+  "regions": [
+    {
+      "id": "reg-1796493601824-953",
+      "bodyId": "body-1",
+      "name": "Equilibrium",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 0
+        },
+        {
+          "q": 1,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493605199-112",
+      "bodyId": "body-2",
+      "name": "Tidal Lock A",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": 1,
+          "r": -1
+        },
+        {
+          "q": 2,
+          "r": -2
+        },
+        {
+          "q": 2,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493608094-833",
+      "bodyId": "body-2",
+      "name": "Jump Point A",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 0
+        },
+        {
+          "q": 1,
+          "r": 0
+        },
+        {
+          "q": 2,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493611571-0",
+      "bodyId": "body-3",
+      "name": "Tidal Lock B",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": 1,
+          "r": 0
+        },
+        {
+          "q": 2,
+          "r": 0
+        },
+        {
+          "q": 1,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493616626-535",
+      "bodyId": "body-3",
+      "name": "Jump Point B",
+      "impassable": false,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": 1,
+          "r": -1
+        },
+        {
+          "q": 2,
+          "r": -2
+        },
+        {
+          "q": 2,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493641431-513",
+      "bodyId": "body-2",
+      "name": "Safe Haven",
+      "impassable": false,
+      "color": "#6366f1",
+      "hexes": [
+        {
+          "q": 1,
+          "r": 1
+        },
+        {
+          "q": 0,
+          "r": 2
+        },
+        {
+          "q": -1,
+          "r": 2
+        },
+        {
+          "q": -2,
+          "r": 2
+        },
+        {
+          "q": -2,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493654106-443",
+      "bodyId": "body-2",
+      "name": "Ruined City",
+      "impassable": true,
+      "color": "#84cc16",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 1
+        },
+        {
+          "q": -1,
+          "r": 1
+        },
+        {
+          "q": -1,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493657487-982",
+      "bodyId": "body-2",
+      "name": "Slingshot",
+      "impassable": false,
+      "color": "#fb923c",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 0
+        },
+        {
+          "q": -1,
+          "r": -1
+        },
+        {
+          "q": 0,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": -2
+        },
+        {
+          "q": 0,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493696038-325",
+      "bodyId": "body-3",
+      "name": "North Ridge",
+      "impassable": false,
+      "color": "#c084fc",
+      "hexes": [
+        {
+          "q": 0,
+          "r": -1
+        },
+        {
+          "q": 0,
+          "r": -2
+        },
+        {
+          "q": 1,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493706947-567",
+      "bodyId": "body-3",
+      "name": "Counterbalance I",
+      "impassable": false,
+      "color": "#4ade80",
+      "hexes": [
+        {
+          "q": -1,
+          "r": -1
+        },
+        {
+          "q": -1,
+          "r": 0
+        },
+        {
+          "q": -2,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493709497-906",
+      "bodyId": "body-3",
+      "name": "Counterbalance II",
+      "impassable": false,
+      "color": "#f87171",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 1
+        },
+        {
+          "q": -1,
+          "r": 1
+        },
+        {
+          "q": -2,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493712295-404",
+      "bodyId": "body-3",
+      "name": "South Ridge",
+      "impassable": false,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": -1,
+          "r": 2
+        },
+        {
+          "q": 0,
+          "r": 1
+        },
+        {
+          "q": 0,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493737613-362",
+      "bodyId": "body-3",
+      "name": "Inflection",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493802145-141",
+      "bodyId": "body-1",
+      "name": "N Control Point",
+      "impassable": false,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -1
+        },
+        {
+          "q": 2,
+          "r": -2
+        },
+        {
+          "q": 1,
+          "r": -2
+        },
+        {
+          "q": 0,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493808142-940",
+      "bodyId": "body-1",
+      "name": "S Control Point",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": -1,
+          "r": 0
+        },
+        {
+          "q": -1,
+          "r": 1
+        },
+        {
+          "q": 0,
+          "r": 1
+        },
+        {
+          "q": 1,
+          "r": 1
+        },
+        {
+          "q": 2,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493812116-480",
+      "bodyId": "body-1",
+      "name": "Solar Farms",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 2
+        },
+        {
+          "q": -1,
+          "r": 2
+        },
+        {
+          "q": -2,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493814475-505",
+      "bodyId": "body-1",
+      "name": "Undeveloped",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 1
+        },
+        {
+          "q": -2,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796493818282-7",
+      "bodyId": "body-1",
+      "name": "Gravity Labs",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": -1,
+          "r": -1
+        },
+        {
+          "q": 0,
+          "r": -2
+        }
+      ]
+    }
+  ],
+  "markers": {
+    "metropolises": [
+      {
+        "bodyId": "body-1",
+        "q": 0,
+        "r": 0,
+        "regionId": "reg-1796493601824-953"
+      },
+      {
+        "bodyId": "body-2",
+        "q": -2,
+        "r": 2,
+        "regionId": "reg-1796493641431-513"
+      },
+      {
+        "bodyId": "body-3",
+        "q": 0,
+        "r": -1,
+        "regionId": "reg-1796493696038-325"
+      },
+      {
+        "bodyId": "body-3",
+        "q": 0,
+        "r": 1,
+        "regionId": "reg-1796493712295-404"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -1,
+        "r": -1,
+        "regionId": "reg-1796493818282-7"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -1,
+        "r": 2,
+        "regionId": "reg-1796493812116-480"
+      }
+    ],
+    "starports": [
+      {
+        "bodyId": "body-3",
+        "q": 0,
+        "r": 0,
+        "regionId": "reg-1796493737613-362"
+      },
+      {
+        "bodyId": "body-2",
+        "q": -1,
+        "r": -1,
+        "regionId": "reg-1796493657487-982"
+      }
+    ],
+    "gateways": [
+      {
+        "id": "gw-1796493387767",
+        "from": {
+          "bodyId": "body-1",
+          "q": 1,
+          "r": -1
+        },
+        "to": {
+          "bodyId": "body-2",
+          "q": 1,
+          "r": -1
+        }
+      },
+      {
+        "id": "gw-1796493394187",
+        "from": {
+          "bodyId": "body-2",
+          "q": 0,
+          "r": 0
+        },
+        "to": {
+          "bodyId": "body-3",
+          "q": 1,
+          "r": -1
+        }
+      },
+      {
+        "id": "gw-1796493398420",
+        "from": {
+          "bodyId": "body-3",
+          "q": 1,
+          "r": 0
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": 1,
+          "r": 0
+        }
+      }
+    ],
+    "special": []
+  },
+  "hexPalette": {
+    "planetClear": "#392f2d",
+    "planetObstruct": "#000000",
+    "moonClear": "#4d390f",
+    "moonObstruct": "#3d0000",
+    "extra1": "#c24400",
+    "extra2": "#005c40"
+  },
+  "hexColors": {
+    "body-1:0,-1": "extra1",
+    "body-1:1,-2": "extra1",
+    "body-1:2,-2": "extra1",
+    "body-1:2,-1": "extra1",
+    "body-1:2,0": "extra1",
+    "body-1:1,1": "extra1",
+    "body-1:0,1": "extra1",
+    "body-1:-1,1": "extra1",
+    "body-1:-1,0": "extra1",
+    "body-3:0,0": "extra1",
+    "body-3:1,-1": "extra2",
+    "body-3:2,-2": "extra2",
+    "body-3:2,-1": "extra2",
+    "body-3:1,0": "extra2",
+    "body-3:1,1": "extra2",
+    "body-3:2,0": "extra2",
+    "body-3:-1,1": "extra2",
+    "body-3:-1,0": "extra2",
+    "body-3:-2,0": "extra2",
+    "body-3:-2,1": "extra2",
+    "body-3:-2,2": "extra2",
+    "body-3:-1,-1": "extra2",
+    "body-2:-2,0": "extra2",
+    "body-2:2,0": "extra2",
+    "body-2:2,-2": "extra2",
+    "body-2:0,-2": "extra2",
+    "body-2:-2,2": "extra2",
+    "body-2:0,2": "extra2"
+  }
+}

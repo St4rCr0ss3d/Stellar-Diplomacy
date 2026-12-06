@@ -279,10 +279,18 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
       button.type = 'button'
       button.className = 'planet-target'
       button.dataset.planet = planet.id
+      const caption = document.createElement('span')
+      caption.className = 'planet-caption'
       const label = document.createElement('span')
       label.className = 'planet-name'
-      const telemetry = document.createElement('small')
-      button.append(label, telemetry)
+      label.textContent = planet.name
+      const control = document.createElement('span')
+      control.className = 'planet-control'
+      const banners = document.createElement('span')
+      banners.className = 'planet-banners'
+      banners.setAttribute('aria-hidden', 'true')
+      caption.append(label, control, banners)
+      button.append(caption)
       button.addEventListener('click', () => onPlanet(planet.id))
       const parts = (planet.bodies ?? [{ id: undefined }]).map((body, i) => {
         const colorsForBody = i === 0 ? tones : colors[(index + i * 2) % colors.length]
@@ -296,11 +304,11 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
           }),
         }
       })
-      return { planet, index, seed, tones, parts, metros: markers.filter(mark => mark.type === 'metro').length, button, label, telemetry }
+      return { planet, index, seed, tones, parts, button, control, banners }
     })
   }
 
-  function update(next, year) {
+  function update(next, year, factions) {
     const board = next.board
     const key = board.seed + ':' + board.planets.map(planet => planet.id + planet.name + planet.hexes.length).join()
     if (key !== boardKey || board.planets.some((planet, i) => planet !== worlds[i]?.planet
@@ -315,13 +323,27 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
     state = next
     if (reduced.matches) displayedYear = year
     else if ((yearTween?.to ?? displayedYear) !== year) yearTween = { from: displayedYear, to: year, start: performance.now() }
-    const names = new Map(state.seats.map(seat => [seat.id, seat.name]))
+    const names = new Map(factions.map(({ id, name }) => [id, name]))
+    const presence = new Map(board.planets.map(({ id }) => [id, new Set()]))
+    for (const army of state.armies) presence.get(board.regions[army.at]?.planet)?.add(army.owner)
+    for (const ship of state.fleet) if (!ship.landed) presence.get(ship.planet)?.add(ship.owner)
     for (const world of worlds) {
       const id = world.planet.id
-      const ships = state.fleet.filter(ship => ship.planet === id && !ship.landed).length
       const winner = names.get(state.won[id])
-      world.label.textContent = (world.index + 1) + '. ' + world.planet.name
-      world.telemetry.textContent = winner ? winner + ' control' : ships ? ships + (ships === 1 ? ' ship' : ' ships') : world.metros + ' metros'
+      const present = factions.filter(faction => presence.get(id).has(faction.id))
+      world.control.textContent = winner ? winner + ' control' : ''
+      world.control.hidden = !winner
+      world.banners.hidden = !present.length
+      world.banners.replaceChildren(...present.map(({ name, color }) => {
+        const banner = document.createElement('span')
+        banner.className = 'planet-faction-banner'
+        banner.title = name
+        banner.textContent = name.trim().split(/\s+/).slice(0, 3).map(word => Array.from(word)[0]).join('').toUpperCase()
+        banner.style.setProperty('--faction-color', color)
+        return banner
+      }))
+      const presenceLabel = present.length ? present.map(({ name }) => name).join(', ') + ' present' : ''
+      world.button.setAttribute('aria-label', [world.planet.name, world.control.textContent, presenceLabel].filter(Boolean).join('. '))
     }
     schedule()
   }

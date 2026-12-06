@@ -342,8 +342,8 @@ function renderMap(state, planet, outcomes = []) {
     const hexes = hexesByRegion.get(id)
     const unit = units.get(id)
     const anchor = { ...place.anchor, bodyId: place.bodyId }
-    const pair = endpoints.get(id)
-    const features = ['metro', 'starport', 'gateway'].filter(type => type === 'gateway' ? pair : place[type])
+    const pairs = endpoints.get(id) ?? []
+    const features = ['metro', 'starport', 'gateway'].filter(type => type === 'gateway' ? pairs.length : place[type])
     const occupied = new Set()
     for (const type of features) {
       const placed = hexes.filter(hex => hex.resource === type)
@@ -351,9 +351,10 @@ function renderMap(state, planet, outcomes = []) {
         const key = siteKey(site)
         const shared = occupied.has(key)
         const [x, y] = center(site)
+        const endpoint = type === 'gateway' ? pairs.find(pair => pair.index === site.gatewayPair) ?? pairs[0] : undefined
         markers.append(surfaceIcon(svg, type, shared ? [x - size * .45, y - size * .34] : [x, y],
-          shared ? iconScale * .64 : iconScale, type === 'gateway' ? pair : undefined))
-        if (type === 'gateway') gatewaySites.set(id, site)
+          shared ? iconScale * .64 : iconScale, endpoint))
+        if (endpoint) gatewaySites.set(endpoint, site)
         occupied.add(key)
       }
     }
@@ -404,7 +405,7 @@ function renderMap(state, planet, outcomes = []) {
 
   const winner = names.get(won[planet.id])
   const metros = planet.surface.filter(id => board.regions[id].metro).length
-  const gateways = planet.surface.filter(id => endpoints.has(id)).length
+  const gateways = planet.surface.reduce((sum, id) => sum + (endpoints.get(id)?.length ?? 0), 0)
   $('world-info').textContent = winner ? 'Secured by ' + winner.name
     : biome + ' · ' + planet.surface.filter(id => terrainAt(id) === 'land').length + ' regions · ' + metros + ' metropolises · ' + gateways + ' gateways · '
       + Math.round(100 * blocked / planet.hexes.length) + '% blocked'
@@ -446,6 +447,8 @@ function renderMap(state, planet, outcomes = []) {
     const rule = node('div', undefined, 'region-rule')
     rule.append(node('strong', place.special.label))
     if (place.special.note) rule.append(node('p', place.special.note))
+    const hold = state.throneHolds?.[regionId]
+    if (hold) rule.append(node('p', `${names.get(hold.owner)?.name} · ${hold.turnsHeld}/${hold.turnsRequired} turns held`))
     facts.push(rule)
   }
   if (place.special?.type === 'nativeHub') {
@@ -454,12 +457,11 @@ function renderMap(state, planet, outcomes = []) {
   }
   if (unit) facts.push(node('p', unit.id + ' · ' + names.get(unit.owner).name + (unit.temporary ? ' · temporary army' : '')))
   if (unit?.originalOwner) facts.push(node('p', 'Spore-affected army · Original faction ' + names.get(unit.originalOwner).name))
-  const pair = endpoints.get(regionId)
+  const pairs = endpoints.get(regionId) ?? []
   const neighbors = terrain === 'land' ? (board.ground[regionId] ?? []).filter(at =>
-    at !== pair?.other && board.regions[at].planet === planet.id && terrainAt(at) === 'land') : []
+    !pairs.some(pair => pair.other === at) && board.regions[at].planet === planet.id && terrainAt(at) === 'land') : []
   if (neighbors.length) facts.push(node('p', 'Adjacent · ' + neighbors.map(at => board.regions[at].name).join(', ')))
-  if (pair) {
-    const { other, label } = pair
+  for (const { other, label } of pairs) {
     const destination = board.regions[other].planet
     const gateway = node('button', (won[planet.id] || won[destination] ? 'Closed gateway ' : 'Gateway ') + label + ' → ' + regionName(board, other), 'quiet gateway-action')
     gateway.type = 'button'
@@ -594,8 +596,7 @@ function render() {
   const frames = source.events.filter(event => event.snapshot)
   const frame = position === null ? null : frames[Math.min(position, frames.length - 1)]
   const state = frame ? { ...source, ...frame.snapshot } : source
-  const { board, seats, won, owners, fleet } = state
-  const planetsToWin = source.planetsToWin ?? Math.min(2, board.planets.length)
+  const { board, seats, owners } = state
   const onSurface = view === 'surface'
   const year = frame?.year ?? source.year
   const turn = frame?.turn ?? source.turn
@@ -610,7 +611,7 @@ function render() {
   $('summary').textContent = onSurface ? date : board.planets.length + (board.planets.length === 1 ? ' planet' : ' planets')
     + ' · ' + board.gateways.length + (board.gateways.length === 1 ? ' gateway pair' : ' gateway pairs') + ' · Seed ' + board.seed
   $('orbital-year').textContent = 'Year ' + String(year).padStart(2, '0')
-  orrery.update(state, year)
+  orrery.update(state, year, factionsOnBoard(board, seats))
   const live = !!match && match.status === 'running'
   const beforeLaunch = source === preview
   const last = source.events.at(-1)
@@ -628,14 +629,17 @@ function render() {
     const dot = node('i', undefined, 'dot')
     dot.style.setProperty('--dot', seat.color)
     title.append(dot, document.createTextNode(seat.name))
-    const planets = Object.values(won).filter(id => id === seat.id).length
-    const ports = Object.keys(owners).reduce((sum, at) => sum + (owners[at] !== seat.id ? 0
-      : (board.regions[at].starportCount ?? Number(!!board.regions[at].starport)) + (state.regionChanges?.[at]?.spiceStarports ?? 0)), 0)
-    score.append(title, node('b', planets + ' / ' + planetsToWin + (planetsToWin === 1 ? ' planet' : ' planets'), 'planet-count'),
-      node('small', ports + ' starports · ' + fleet.filter(ship => ship.owner === seat.id).length + ' starships'))
+    let metros = 0
+    let ports = 0
+    for (const [at, owner] of Object.entries(owners)) {
+      if (owner !== seat.id) continue
+      const region = board.regions[at]
+      if (region.metro) metros++
+      ports += (region.starportCount ?? Number(!!region.starport)) + (state.regionChanges?.[at]?.spiceStarports ?? 0)
+    }
+    score.append(title, node('small', `${metros} ${metros === 1 ? 'metropolis' : 'metropolises'} | ${ports} ${ports === 1 ? 'starport' : 'starports'}`))
     return score
   }))
-  $('victory-target').textContent = planetsToWin === 1 ? 'Secure this planet to win' : 'First to secure two planets wins'
   if (onSurface || flying) renderMap(state, planet, orders)
   renderSanctions(state, source.events, year, frame?.seq ?? Infinity)
   const dispatches = visibleEvents.filter(event => event.type === 'message' && event.planet === worldId).slice(-8).reverse()

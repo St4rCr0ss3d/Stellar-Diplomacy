@@ -19,11 +19,11 @@ export function regionCenter(centers, radius) {
 }
 
 export function gatewayPairs(pairs) {
-  return new Map(pairs.flatMap(([from, to], index) => {
+  return Map.groupBy(pairs.flatMap(([from, to], index) => {
     const label = 'G' + (index + 1)
     const color = gatewayColors[index % gatewayColors.length]
-    return [[from, { other: to, label, color }], [to, { other: from, label, color }]]
-  }))
+    return [{ region: from, other: to, index, label, color }, { region: to, other: from, index, label, color }]
+  }), endpoint => endpoint.region)
 }
 
 export function surfaceIcon(svg, type, [x, y], scale, { color = symbolColors[type], label = '', count = 0 } = {}) {
@@ -53,13 +53,13 @@ export function surfaceIcon(svg, type, [x, y], scale, { color = symbolColors[typ
 
 export function gatewayConnections(svg, board, planet, endpoints, sites, point, won) {
   const layer = svg('g', { class: 'gateway-links', 'aria-hidden': 'true' })
-  for (const [id, site] of sites) {
-    const { other, label, color } = endpoints.get(id)
+  for (const [endpoint, site] of sites) {
+    const { region: id, other, index, label, color } = endpoint
     const partner = board.regions[other]
     const local = partner.planet === planet.id
     if (local && id > other) continue
     const [x1, y1] = point(site.q, site.r, site.bodyId)
-    const target = sites.get(other)
+    const target = local ? sites.get(endpoints.get(other).find(candidate => candidate.index === index)) : undefined
     const closed = won[planet.id] || won[partner.planet]
     const [x2, y2] = local ? point(target.q, target.r, target.bodyId) : [x1 < 350 ? 61 : 639, y1]
     const bend = Math.min(87, 15 + Math.hypot(x2 - x1, y2 - y1) * .22)
