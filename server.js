@@ -92,8 +92,8 @@ const server = createServer(async (request, response) => {
       return response.end()
     }
     if (method === 'GET' && route === '/planet-maker') {
-      const content = await readFile(new URL('./Planet%20Maker/Planet%20Maker%20v2.html', import.meta.url))
-      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy':
+      const content = await readFile(new URL('./Planet%20Maker/Planet%20Maker%20v3.html', import.meta.url))
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy':
         "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'" })
       return response.end(content)
     }

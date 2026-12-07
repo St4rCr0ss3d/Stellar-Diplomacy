@@ -82,6 +82,55 @@ test('armies retreating into the same region both disband', () => {
   assert.ok(retreat.outcomes.every(outcome => outcome.result === 'retreat collision'))
 })
 
+test('elite strength breaks ordinary ties and stronghold bonuses require a hold order', () => {
+  const board = { ground: { A: ['B'], B: ['A', 'C'], C: ['B'] }, regions: { B: { stronghold: true } } }
+  const elite = { ...piece('elite', 'F1', 'A'), elite: true }
+  const regular = piece('regular', 'F2', 'C')
+  const defender = piece('defender', 'F2', 'B')
+  const contest = resolveMoves(board, [elite, regular], { elite: move('B'), regular: move('B') })
+  assert.equal(contest.outcomes[0].result, 'advanced')
+  assert.equal(contest.outcomes[1].result, 'blocked')
+
+  const siege = resolveMoves(board, [elite, defender], { elite: move('B'), defender: hold })
+  assert.deepEqual(siege.retreats, [])
+  const cut = resolveMoves(board, [elite, defender, regular], { elite: move('B'), defender: support('regular', 'C'), regular: hold })
+  assert.deepEqual(cut.retreats.map(({ unit }) => unit.id), ['defender'])
+  const defense = resolveMoves(board, [elite, defender], { elite: hold, defender: move('A') })
+  assert.equal(defense.outcomes[1].result, 'blocked')
+})
+
+test('a flagship landing beats regular strength, ties an elite and loses to a supported advance', () => {
+  const board = { ground: { A: ['B'], B: ['A', 'C'], C: ['B'] } }
+  const army = piece('attacker', 'F1', 'A')
+  const orders = { attacker: move('B') }
+  const landings = new Map([['flagship', { to: 'B', flagship: true }], ['ordinary', { to: 'B' }]])
+  assert.deepEqual([...resolveMoves(board, [army], orders, undefined, landings).landed], [['flagship', 'B']])
+  const tie = resolveMoves(board, [{ ...army, elite: true }], orders, undefined, landings)
+  assert.equal(tie.landed.size, 0)
+  assert.equal(tie.outcomes[0].result, 'blocked')
+  const supported = resolveMoves(board, [army, { ...piece('supporter', 'F1', 'C'), elite: true }],
+    { ...orders, supporter: support(army.id, 'B') }, undefined, landings)
+  assert.equal(supported.landed.size, 0)
+  assert.equal(supported.outcomes[0].result, 'advanced')
+})
+
+test('elite ground support adds 1.5 to an advance or defense', () => {
+  const board = { ground: { A: ['B'], B: ['A', 'C', 'D'], C: ['B'], D: ['B'] } }
+  const units = [
+    piece('attacker', 'F1', 'A'), piece('defender', 'F2', 'B'),
+    { ...piece('wing', 'F1', 'C'), elite: true }, piece('guard', 'F2', 'D'),
+  ]
+  const orders = { attacker: move('B'), defender: hold, wing: support('attacker', 'B'), guard: support('defender', 'B') }
+  const attack = resolveMoves(board, units, orders)
+  assert.equal(attack.outcomes[0].result, 'advanced')
+  assert.deepEqual(attack.retreats.map(({ unit }) => unit.id), ['defender'])
+
+  const eliteGuard = units.map(unit => unit.id === 'guard' ? { ...unit, elite: true } : unit)
+  const defense = resolveMoves(board, eliteGuard, orders)
+  assert.equal(defense.outcomes[0].result, 'blocked')
+  assert.deepEqual(defense.retreats, [])
+})
+
 test('Codex and Antigravity adapters pass the same seat prompt through their CLI formats', async () => {
   const expected = JSON.stringify({ to: null })
   const messages = campaignMessages({ stage: 'conference', seat: { id: 'F1', name: 'Alpha' },

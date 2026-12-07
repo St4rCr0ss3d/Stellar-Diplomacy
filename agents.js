@@ -64,10 +64,13 @@ async function main() {
         console.log('  Flooded fords · ' + event.closed.map(place).join(', ') + ' · ' + event.lost.length + ' armies lost')
       }
       if (event.type === 'deployments') {
-        for (const { id, owner, planet } of event.ships) console.log('  ' + name(owner) + ' assigned ' + id + ' · ' + (world(planet) ?? 'Reserve'))
+        for (const { id, owner, planet, flagship } of event.ships) console.log('  ' + name(owner) + ' assigned ' + (flagship ? 'flagship ' : '') + id + ' · ' + (world(planet) ?? 'Reserve'))
+      }
+      if (event.type === 'eliteTraining') {
+        for (const unit of event.units) console.log('  ' + name(unit.owner) + ' trained ' + unit.id + ' as an elite at ' + place(unit.at))
       }
       if (event.type === 'missions') {
-        for (const { ship, unit } of event.landings ?? []) console.log('  ' + ship + ' landed at ' + place(unit.at) + ' as ' + unit.id)
+        for (const { ship, unit } of event.landings ?? []) console.log('  ' + ship + ' landed at ' + place(unit.at) + ' as ' + (unit.elite ? 'elite ' : '') + unit.id)
         for (const { ship, at } of event.bouncedLandings ?? []) console.log('  ' + ship + ' bounced on landing at ' + place(at))
       }
       if (event.type === 'landingsExpired') {
@@ -77,6 +80,9 @@ async function main() {
         for (const { from, target, planet } of event.sanctions) {
           console.log('  ' + name(from) + ' barred ' + name(target) + ' from ' + world(planet) + ' in Year ' + event.forYear)
         }
+      }
+      if (event.type === 'flagshipOrders') {
+        for (const faction of event.factions) console.log('  ' + name(faction) + ' commissioned a flagship for Year ' + event.forYear)
       }
       if (event.type === 'moves') {
         for (const { unit, order, result, dislodged } of event.outcomes) {

@@ -35,10 +35,32 @@ test('a standard Planet Maker import can be played beside a catalog map', async 
 
 test('skirmish uploads explain unsupported special rules and invalid map geometry', () => {
   const [standard, special] = loadCustomPlanets(['pendulum', 'piety'])
-  assert.throws(() => preparePlanetImport(special.source, 'import-test'), /Remove the special markers/)
+  assert.throws(() => preparePlanetImport(special.source, 'import-test'), /Remove other special markers/)
   const broken = structuredClone(standard.source)
   broken.regions.pop()
   assert.throws(() => preparePlanetImport(broken, 'import-test'), /Assign every playable hex/)
+})
+
+test('Planet Maker imports recognize weapons depots and strongholds as standard structures', () => {
+  const [{ source }] = loadCustomPlanets(['pendulum'])
+  const { planet } = compileCustomPlanet({ id: 'pendulum', source }, 'P1')
+  const [depot, stronghold] = [...new Map(planet.hexes.filter(hex => !hex.resource && planet.surface.includes(hex.region))
+    .map(hex => [hex.region, hex])).values()]
+  const markers = [depot, stronghold].map(({ bodyId, q, r }, i) => ({ bodyId, q, r, label: i ? 'Stronghold' : 'Weapons Depot' }))
+  const id = 'import-structures'
+  const imported = preparePlanetImport({ ...source, markers: { ...source.markers, special: markers } }, id)
+  const { regions, planet: world } = compileCustomPlanet({ id, source: imported.source }, 'P1')
+  assert.equal(regions[depot.region].weaponDepot, true)
+  assert.equal(regions[stronghold.region].stronghold, true)
+  assert.ok(world.hexes.some(hex => hex.region === depot.region && hex.resource === 'weaponDepot'))
+  assert.ok(world.hexes.some(hex => hex.region === stronghold.region && hex.resource === 'stronghold'))
+
+  const [weaponsDepot, fort] = markers.map(({ bodyId, q, r }) => ({ bodyId, q, r }))
+  const v3 = { ...source, markers: { ...source.markers, weaponsDepots: [weaponsDepot], strongholds: [fort] } }
+  const v3Import = preparePlanetImport(v3, id)
+  assert.deepEqual(compileCustomPlanet({ id, source: v3Import.source }, 'P1'), compileCustomPlanet({ id, source: imported.source }, 'P1'))
+  assert.throws(() => preparePlanetImport({ ...v3, markers: { ...v3.markers, strongholds: [weaponsDepot] } }, id),
+    /Stronghold needs its own playable hex/)
 })
 
 test('Umbria hides enemy ground activity across the planet while resolving blind orders', async () => {

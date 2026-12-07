@@ -4,7 +4,7 @@ import { mkdtemp, rmdir, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createCampaign, playCampaign, publicCampaign } from '../lib/campaign.js'
-import { campaignDemo, campaignMessages } from '../lib/campaign-players.js'
+import { campaignDemo, campaignMessages, campaignSchema } from '../lib/campaign-players.js'
 import { createSeats, loadPlayers } from '../lib/players.js'
 import { resolveMoves } from '../lib/rules.js'
 
@@ -751,4 +751,156 @@ test('a configured small-model adapter can play an entire planetary year using n
     await unlink(file)
     await rmdir(folder)
   }
+})
+
+test('depot training stays local and an imperial exchange produces one year of flagship landings', async () => {
+  const match = createCampaign(seats, { seed: 'flagship-trial', gameType: 'solar', planets: 2, gateways: 0,
+    obstaclePercent: 0, maxYears: 3, diplomacy: false })
+  const [front, home] = match.board.planets
+  const regions = match.board.regions
+  const cities = front.surface.filter(at => regions[at].metro)
+  const [first, second, guardedPort] = cities
+  const [ownPort, secondPort, enemyPort, depot, secondDepot] = front.surface.filter(at => !regions[at].metro)
+  const rear = home.surface.find(at => regions[at].metro)
+  for (const region of Object.values(regions)) {
+    delete region.weaponDepot
+    delete region.starport
+  }
+  for (const at of [ownPort, secondPort, enemyPort, guardedPort]) regions[at].starport = true
+  for (const at of [depot, secondDepot]) regions[at].weaponDepot = true
+  Object.assign(match.owners, {
+    [first]: 'F1', [second]: 'F1', [rear]: 'F1', [ownPort]: 'F1', [secondPort]: 'F1',
+    [depot]: 'F1', [secondDepot]: 'F1', [guardedPort]: 'F2', [enemyPort]: 'F2',
+  })
+  match.openingComplete = true
+  let conflictRejected = false
+  let budgetRejected = false
+  let regularRejected = false
+  await playCampaign(match, (seat, view, error) => {
+    if (view.stage === 'sanction' && view.year === 1 && seat.id === 'F1') {
+      assert.equal(view.nextFleetSlots, 3)
+      if (!error) return { sanction: { target: 'F2', planet: front.id }, flagship: true }
+      assert.match(error, /either a sanction or a flagship/)
+      conflictRejected = true
+      return { sanction: null, flagship: true }
+    }
+    if (view.stage === 'sanction' && view.year === 1 && seat.id === 'F3') {
+      assert.equal(view.nextFleetSlots, 1)
+      if (!error) return { flagship: true }
+      assert.match(error, /requires two starships/)
+      budgetRejected = true
+    }
+    if (view.stage === 'deployment') {
+      if (view.year === 2 && seat.id === 'F1') {
+        assert.equal(view.ships.length, 2)
+        assert.equal(view.flagships.length, 1)
+        assert.ok(view.planets[0].flagshipPorts.some(({ id, owner }) => id === enemyPort && owner === 'F2'))
+        return { deployments: Object.fromEntries(view.ships.map(id => [id, front.id])) }
+      }
+      if (view.year === 3 && seat.id === 'F1') {
+        assert.equal(view.flagships, undefined)
+        assert.equal(view.ships.length, 4)
+      }
+      return { deployments: {} }
+    }
+    if (view.stage === 'orders') {
+      const orders = view.menu.map(({ id }) => hold(id))
+      if (view.year !== 2 || view.turn !== 1 || view.planet.id !== front.id || seat.id !== 'F1') return { orders }
+      const [flagship] = view.flagships
+      const regular = view.availableShips.find(id => id !== flagship)
+      assert.ok(!view.landingSites.includes(enemyPort))
+      assert.ok(view.flagshipLandingSites.includes(enemyPort))
+      assert.ok(!view.flagshipLandingSites.includes(guardedPort))
+      assert.equal(view.armies.filter(unit => unit.owner === 'F1' && unit.elite).length, 2)
+      const options = campaignSchema(view).properties.missions.items.anyOf
+      assert.ok(options.some(option => option.properties.id.enum.includes(flagship) && option.properties.target.enum.includes(enemyPort)))
+      assert.ok(!options.some(option => option.properties.id.enum.includes(regular) && option.properties.target.enum.includes(enemyPort)))
+      if (!error) return { orders, missions: [{ id: regular, action: 'land', target: enemyPort }] }
+      assert.match(error, /vacant site/)
+      regularRejected = true
+      return { orders, missions: [{ id: flagship, action: 'land', target: enemyPort }] }
+    }
+    return campaignDemo(seat, view)
+  })
+  assert.equal(match.status, 'finished', match.events.at(-1)?.message)
+  assert.ok(conflictRejected && budgetRejected && regularRejected)
+  const commission = match.events.find(event => event.type === 'flagshipOrders')
+  assert.deepEqual(commission.factions, ['F1'])
+  assert.equal(commission.forYear, 2)
+  const training = match.events.filter(event => event.type === 'eliteTraining')
+  assert.equal(training.length, 3)
+  assert.ok(training.every(event =>
+    event.units.length === 2 && event.units.every(unit => regions[unit.at].planet === front.id)))
+  const { unit } = match.events.find(event => event.type === 'missions' && event.year === 2 && event.turn === 1).landings[0]
+  assert.equal(unit.at, enemyPort)
+  assert.ok(unit.elite && unit.temporary)
+  assert.equal(match.owners[enemyPort], 'F1')
+  assert.ok(match.events.find(event => event.type === 'landingsExpired' && event.year === 2).units.some(army => army.id === unit.id))
+  assert.ok(match.armies.every(army => !army.elite && !army.temporary))
+})
+
+test('a flagship ignores sanctions and supports a regular army at 1.5 strength', async () => {
+  const match = createCampaign(seats, { seed: 'fleet-support-strength', gameType: 'solar', planets: 2, gateways: 0,
+    obstaclePercent: 0, maxYears: 2, diplomacy: false })
+  const [front, rear] = match.board.planets
+  const [from, target, backup] = front.surface
+  const { regions, ground } = match.board
+  for (const at of [from, target, backup]) {
+    regions[at].metro = true
+    delete regions[at].stronghold
+  }
+  regions[from].starport = true
+  const rearPort = rear.surface.find(at => regions[at].starport && !regions[at].metro)
+  assert.ok(rearPort)
+  match.owners[rearPort] = 'F1'
+  Object.assign(ground, { [from]: [target], [target]: [from, backup], [backup]: [target] })
+  Object.assign(match.owners, { [from]: 'F1', [target]: 'F2', [backup]: 'F2' })
+  match.openingComplete = true
+
+  let rejectedRegularShip = false
+  await playCampaign(match, (seat, view, error) => {
+    if (view.stage === 'sanction' && seat.id === 'F1') return { sanction: null, flagship: true }
+    if (view.stage === 'sanction') return { sanction: { target: 'F1', planet: seat.id === 'F2' ? front.id : rear.id } }
+    if (view.stage === 'deployment') {
+      if (view.year === 2 && seat.id === 'F1') {
+        const [flagship] = view.flagships
+        const regular = view.ships.find(id => id !== flagship)
+        assert.deepEqual(view.eligiblePlanets, [])
+        assert.deepEqual(view.flagshipPlanets, [front.id, rear.id])
+        const options = campaignSchema(view).properties.deployments.properties
+        assert.deepEqual(options[regular].enum, [null])
+        assert.deepEqual(options[flagship].enum, [null, front.id, rear.id])
+        assert.equal(campaignDemo(seat, view).deployments[regular], null)
+        assert.equal(campaignDemo(seat, view).deployments[flagship], front.id)
+        if (!error) return { deployments: { [flagship]: front.id, [regular]: front.id } }
+        assert.match(error, /eligible for that ship/)
+        rejectedRegularShip = true
+        return { deployments: { [flagship]: front.id } }
+      }
+      return { deployments: {} }
+    }
+    if (view.stage !== 'orders') return campaignDemo(seat, view)
+    const orders = view.menu.map(({ id }) => hold(id))
+    if (view.year !== 2 || view.turn !== 1 || view.planet.id !== front.id) return { orders }
+    if (seat.id === 'F1') {
+      const [{ id }] = view.menu
+      assert.equal(view.planetNotebook.intelReport.combatStrength.own, 2.5)
+      return { orders: [{ id, action: 'move', to: target }],
+        missions: [{ id: view.flagships[0], action: 'support', target: id }] }
+    }
+    if (seat.id === 'F2') {
+      const defender = view.menu.find(unit => unit.at === target)
+      const supporter = view.menu.find(unit => unit.at === backup)
+      return { orders: [hold(defender.id), { id: supporter.id, action: 'support', unit: defender.id, to: target }] }
+    }
+    return { orders }
+  })
+  assert.equal(match.status, 'finished', match.events.at(-1)?.message)
+  assert.ok(rejectedRegularShip)
+  const { ships } = match.events.find(event => event.type === 'deployments' && event.year === 2)
+  assert.ok(ships.some(ship => ship.owner === 'F1' && ship.flagship && ship.planet === front.id))
+  assert.ok(ships.some(ship => ship.owner === 'F1' && !ship.flagship && ship.planet === null))
+  const turn = match.events.find(event => event.type === 'moves' && event.year === 2 && event.turn === 1)
+  assert.equal(turn.outcomes.find(({ unit }) => unit.at === from).result, 'advanced')
+  assert.equal(turn.outcomes.find(({ unit }) => unit.at === target).dislodged, true)
 })

@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "provider": "codex",
+    "timeoutMs": 180000
+  },
+  "seats": [
+    { "name": "Terra 1", "model": "gpt-6.1-terra" },
+    { "name": "Luna 1", "model": "gpt-6-luna" },
+    { "name": "Terra 2", "model": "gpt-6.1-terra" },
+    { "name": "Luna 2", "model": "gpt-6-luna" }
+  ]
+}
