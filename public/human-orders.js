@@ -1,11 +1,11 @@
 const headings = {
   decree: 'Opening decree', preferences: 'Rank your starting planets', claim: 'Choose a starting metropolis',
-  deployment: 'Place your fleet', orders: 'Military orders', sanction: 'Choose a sanction', briefings: 'Brief your admirals',
+  deployment: 'Place your fleet', orders: 'Military orders', sanction: 'Year-end imperial order', briefings: 'Brief your admirals',
   supply: 'Army supply', retreats: 'Retreat orders',
 }
 
-function shipLabel(id) {
-  return 'Starship ' + id.split('-S').at(-1)
+function shipLabel(id, flagship) {
+  return (flagship ? 'Flagship ' : 'Starship ') + id.split('-S').at(-1)
 }
 
 function element(tag, text) {
@@ -42,6 +42,7 @@ export function showDecision(task, sendMessage) {
   const planets = new Map((view.planets ?? []).map(planet => [planet.id, planet.name]))
   const regions = new Map((view.regions ?? []).map(region => [region.id, region.name]))
   const armies = new Map((view.armies ?? []).map(unit => [unit.id, unit]))
+  const flagships = new Set(view.flagships)
   const faction = id => view.seats.find(seat => seat.id === id)?.name ?? id
   const place = id => regions.get(id) ?? id
   const army = id => {
@@ -54,7 +55,8 @@ export function showDecision(task, sendMessage) {
     const input = select(parent, label, choices.map(({ label }, index) => [index, label]))
     input.dataset.orderInput = id
     if (kind === 'ship') input.title = id
-    const unit = { id, kind, label: kind === 'ship' ? shipLabel(id) : label, at, choices,
+    const army = armies.get(id)
+    const unit = { id, kind, label, at, choices, flagship: flagships.has(id), elite: !!army?.elite, temporary: !!army?.temporary,
       owner: view.seat.id, color: view.seat.color, planet: view.planet?.id, armies,
       read: () => choices[input.selectedIndex],
       choose(choice, aim) {
@@ -67,7 +69,7 @@ export function showDecision(task, sendMessage) {
     return unit
   }
   if (view.stage === 'orders') {
-    const orders = view.menu.map(({ id, at, options }) => addUnit(id, 'army', `${id} · ${place(at)}`, options.map(order => ({
+    const orders = view.menu.map(({ id, at, options }) => addUnit(id, 'army', `${id} · ${place(at)}${armies.get(id)?.elite ? ' · Elite' : ''}`, options.map(order => ({
       order, targets: [order.to ?? at],
       label: order.action === 'hold' ? 'Hold position' : order.action === 'move' ? `Advance to ${place(order.to)}`
         : armies.get(order.unit)?.at === order.to ? `Support ${army(order.unit)} holding`
@@ -78,28 +80,47 @@ export function showDecision(task, sendMessage) {
       const support = view.supportable.map(target => {
         const at = armies.get(target)?.at
         const advances = (localRegions.get(at)?.links ?? []).filter(to => localRegions.has(to))
-        return { label: `Support ${army(target)}`, order: { id, action: 'support', target }, targets: [at, ...advances] }
+        return { label: `Support ${army(target)}${flagships.has(id) ? ' (+1.5)' : ''}`, order: { id, action: 'support', target }, targets: [at, ...advances] }
       })
-      const landings = view.landingSites.map(target => ({ label: `Land at ${place(target)}`,
+      const sites = flagships.has(id) ? view.flagshipLandingSites : view.landingSites
+      const landings = sites.map(target => ({ label: `Land at ${place(target)}${flagships.has(id) ? ' as an elite' : ''}`,
         order: { id, action: 'land', target }, targets: [target] }))
-      return addUnit(id, 'ship', shipLabel(id), [{ label: 'Stay in orbit', targets: ['reserve'] }, ...support, ...landings])
+      return addUnit(id, 'ship', shipLabel(id, flagships.has(id)), [{ label: 'Stay in orbit', targets: ['reserve'] }, ...support, ...landings])
     })
     read = () => ({ orders: orders.map(unit => ({ id: unit.id, ...unit.read().order })),
       missions: missions.map(unit => unit.read().order).filter(Boolean) })
   } else if (view.stage === 'deployment') {
-    const destinations = [{ label: 'Reserve', targets: ['reserve'], planet: null },
-      ...view.eligiblePlanets.map(planet => ({ label: planets.get(planet), targets: [planet], planet }))]
+    const destinations = ids => [{ label: 'Reserve', targets: ['reserve'], planet: null },
+      ...ids.map(planet => ({ label: planets.get(planet), targets: [planet], planet }))]
+    const regular = destinations(view.eligiblePlanets)
+    const flagship = destinations(view.flagshipPlanets ?? [])
     const list = element('details')
     list.className = 'fleet-order-list'
     const fields = element('div')
     list.append(element('summary', 'Fleet order list'), fields)
     box.append(list)
-    const fleet = view.ships.map(id => addUnit(id, 'ship', shipLabel(id), destinations, { parent: fields }))
+    const fleet = view.ships.map(id => addUnit(id, 'ship', shipLabel(id, flagships.has(id)),
+      flagships.has(id) ? flagship : regular, { parent: fields }))
     read = () => ({ deployments: Object.fromEntries(fleet.map(unit => [unit.id, unit.read().planet])) })
   } else if (view.stage === 'sanction') {
-    const target = select(box, 'Faction', [['', 'No sanction'], ...view.targets.map(id => [id, faction(id)])])
-    const planet = select(box, 'Planet', view.eligiblePlanets.map(id => [id, planets.get(id)]))
-    read = () => ({ sanction: target.value ? { target: target.value, planet: planet.value } : null })
+    const options = [['pass', 'Pass'], ['sanction', 'Sanction a faction']]
+    if (view.nextFleetSlots >= 2) options.push(['flagship', 'Trade two starships for a flagship'])
+    const choice = select(box, 'Imperial order', options)
+    const fields = element('div')
+    fields.className = 'imperial-order-fields'
+    fields.hidden = true
+    box.append(fields)
+    const target = select(fields, 'Faction', view.targets.map(id => [id, faction(id)]))
+    const planet = select(fields, 'Planet', view.eligiblePlanets.map(id => [id, planets.get(id)]))
+    const detail = element('p', `The flagship replaces two starships for Year ${view.nextYear}. It ignores sanctions and can land an elite at any vacant starport.`)
+    detail.hidden = true
+    box.append(detail)
+    choice.addEventListener('change', () => {
+      fields.hidden = choice.value !== 'sanction'
+      detail.hidden = choice.value !== 'flagship'
+    })
+    read = () => choice.value === 'flagship' ? { sanction: null, flagship: true }
+      : { sanction: choice.value === 'sanction' ? { target: target.value, planet: planet.value } : null }
   } else if (view.stage === 'briefings') {
     const fields = view.notePlanets.map(({ id, name }) => [id, textArea(box, name, 2400)])
     read = () => ({ planetNotes: Object.fromEntries(fields.map(([id, input]) => [id, input.value])) })

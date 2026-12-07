@@ -1,3 +1,5 @@
+import { structureIcons } from './surface-markers.js'
+
 const TAU = Math.PI * 2
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value))
 const mix = (from, to, t) => from + (to - from) * t
@@ -17,6 +19,7 @@ const colors = [
   [[65, 38, 60], [166, 104, 125], [226, 180, 189], '#ffadcc'],
 ]
 const resourceColors = { metro: '#ffd899', starport: '#a6e0ff', gateway: '#eeb1ff' }
+const structurePaths = new Map()
 const seedOf = text => Array.from(text).reduce((hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619), 2166136261) >>> 0
 
 const hexPosition = (q, r) => [Math.sqrt(3) * (q + r / 2), 1.5 * r]
@@ -125,18 +128,47 @@ function star(ctx, x, y, radius, detail) {
   ctx.stroke()
 }
 
-function shipGlyph(ctx, x, y, size, angle, color) {
+function shipGlyph(ctx, x, y, size, angle, color, flagship = false) {
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(angle)
   ctx.beginPath()
   ctx.moveTo(size, 0)
-  ctx.lineTo(-size * .65, -size * .57)
-  ctx.lineTo(-size * .37, 0)
-  ctx.lineTo(-size * .65, size * .57)
+  if (flagship) {
+    ctx.lineTo(size * .08, -size * .44)
+    ctx.lineTo(size * .48, -size * .85)
+    ctx.lineTo(-size * .8, -size * .94)
+    ctx.lineTo(-size * .45, 0)
+    ctx.lineTo(-size * .8, size * .94)
+    ctx.lineTo(size * .48, size * .85)
+    ctx.lineTo(size * .08, size * .44)
+  } else {
+    ctx.lineTo(-size * .65, -size * .57)
+    ctx.lineTo(-size * .37, 0)
+    ctx.lineTo(-size * .65, size * .57)
+  }
   ctx.closePath()
   ctx.fillStyle = color
   ctx.fill()
+  ctx.restore()
+}
+
+function drawStructure(ctx, type, x, y, size) {
+  const icon = structureIcons[type]
+  if (!structurePaths.has(type)) structurePaths.set(type, [new Path2D(icon.outline), new Path2D(icon.detail)])
+  const [outline, detail] = structurePaths.get(type)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(size / 7, size / 7)
+  ctx.fillStyle = icon.fill
+  ctx.fill(outline)
+  ctx.strokeStyle = icon.stroke
+  ctx.lineWidth = 2.2
+  ctx.stroke(outline)
+  ctx.strokeStyle = icon.detailColor
+  ctx.lineWidth = icon.detailWidth
+  ctx.lineJoin = ctx.lineCap = 'round'
+  ctx.stroke(detail)
   ctx.restore()
 }
 
@@ -175,6 +207,8 @@ function globe(ctx, object, x, y, starX, starY, progress, zoom) {
         circle(ctx, mx + ox * size, my + oy * size, (ox ? .25 : .49) * size)
         ctx.fill()
       }
+    } else if (structureIcons[mark.type]) {
+      drawStructure(ctx, mark.type, mx, my, size)
     } else {
       ctx.strokeStyle = resourceColors[mark.type]
       ctx.lineWidth = .68
@@ -197,7 +231,7 @@ function globe(ctx, object, x, y, starX, starY, progress, zoom) {
   if (progress > .1 && progress < .8) {
     for (const ship of object.ships) {
       const [sx, sy] = ship.position
-      shipGlyph(ctx, x + sx * .69 - dx * r * .28, y + sy * .69 - dy * r * .28, ship.size * 1.5, ship.angle, '#070a1280')
+      shipGlyph(ctx, x + sx * .69 - dx * r * .28, y + sy * .69 - dy * r * .28, ship.size * 1.5, ship.angle, '#070a1280', ship.flagship)
     }
   }
   ctx.restore()
@@ -259,6 +293,8 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
     if (!frame) frame = requestAnimationFrame(draw)
   }
 
+  const initials = name => name.trim().split(/\s+/).slice(0, 3).map(word => Array.from(word)[0]).join('').toUpperCase()
+
   function createWorlds(board) {
     const endpoints = new Set(board.gateways.flat())
     return board.planets.map((planet, index) => {
@@ -274,7 +310,7 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
       if (!markers.length) {
         for (const id of planet.surface) {
           const region = board.regions[id]
-          for (const type of ['metro', 'starport', 'gateway']) {
+          for (const type of [...Object.keys(resourceColors), ...Object.keys(structureIcons)]) {
             if (region[type] || (type === 'gateway' && endpoints.has(id))) markers.push({ type, bodyId: region.bodyId, ...region.anchor })
           }
         }
@@ -293,18 +329,16 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
       const banners = document.createElement('span')
       banners.className = 'planet-banners'
       banners.setAttribute('aria-hidden', 'true')
-      caption.append(label, control, banners)
-      button.append(caption)
+      const sanctions = document.createElement('span')
+      sanctions.className = 'planet-sanctions'
+      sanctions.setAttribute('aria-hidden', 'true')
+      caption.append(label, control, banners, sanctions)
       const description = typeof planet.description === 'string' ? planet.description.trim() : ''
-      const tooltip = description ? document.createElement('span') : null
-      if (tooltip) {
-        tooltip.id = 'planet-tooltip-' + planet.id
-        tooltip.className = 'planet-tooltip'
-        tooltip.setAttribute('role', 'tooltip')
-        tooltip.textContent = description
-        button.setAttribute('aria-describedby', tooltip.id)
-        button.append(tooltip)
-      }
+      const tooltip = document.createElement('span')
+      tooltip.id = 'planet-tooltip-' + planet.id
+      tooltip.className = 'planet-tooltip'
+      tooltip.setAttribute('role', 'tooltip')
+      button.append(caption, tooltip)
       button.addEventListener('click', () => onPlanet(planet.id))
       const fleetSlot = document.createElement('span')
       fleetSlot.className = 'planet-fleet-slot'
@@ -321,11 +355,11 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
           }),
         }
       })
-      return { planet, index, seed, tones, parts, sizeScale, button, control, banners, tooltip, fleetSlot }
+      return { planet, index, seed, tones, parts, sizeScale, button, caption, control, banners, sanctions, description, tooltip, fleetSlot }
     })
   }
 
-  function update(next, year, factions) {
+  function update(next, year, factions, sanctions = []) {
     const board = next.board
     const key = JSON.stringify([board.seed, board.planets.map(({ id, name, hexes, description, bodies }) => [
       id, name, hexes.length, description, bodies?.map(body => [body.id, body.radius]),
@@ -343,6 +377,8 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
     if (reduced.matches) displayedYear = year
     else if ((yearTween?.to ?? displayedYear) !== year) yearTween = { from: displayedYear, to: year, start: performance.now() }
     const names = new Map(factions.map(({ id, name }) => [id, name]))
+    const factionName = id => names.get(id) ?? id
+    const sanctionsByPlanet = Map.groupBy(sanctions, order => order.planet)
     const presence = new Map(board.planets.map(({ id }) => [id, new Set()]))
     for (const army of state.armies) presence.get(board.regions[army.at]?.planet)?.add(army.owner)
     for (const ship of state.fleet) if (!ship.landed) presence.get(ship.planet)?.add(ship.owner)
@@ -357,12 +393,30 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
         const banner = document.createElement('span')
         banner.className = 'planet-faction-banner'
         banner.title = name
-        banner.textContent = name.trim().split(/\s+/).slice(0, 3).map(word => Array.from(word)[0]).join('').toUpperCase()
+        banner.textContent = initials(name)
         banner.style.setProperty('--faction-color', color)
         return banner
       }))
+      const orders = sanctionsByPlanet.get(id) ?? []
+      const sanctionsByYear = Map.groupBy(orders, order => order.forYear)
+      world.sanctions.hidden = !orders.length
+      world.sanctions.replaceChildren(...[...sanctionsByYear].map(([forYear, entries]) => {
+        const targets = [...new Set(entries.map(({ target }) => factionName(target)))]
+        const badge = document.createElement('span')
+        badge.className = 'planet-sanction'
+        badge.classList.toggle('pending', forYear > year)
+        badge.textContent = '⊘ ' + (forYear > year ? `Y${forYear} · ` : '') + targets.map(initials).join(' · ')
+        return badge
+      }))
+      const details = orders.map(({ forYear, from, target }) =>
+        `Year ${forYear} · ${factionName(target)} sanctioned by ${factionName(from)}`)
+      world.tooltip.textContent = [world.description, details.join('\n')].filter(Boolean).join('\n\n')
+      world.tooltip.hidden = !world.tooltip.textContent
+      if (world.tooltip.hidden) world.button.removeAttribute('aria-describedby')
+      else world.button.setAttribute('aria-describedby', world.tooltip.id)
       const presenceLabel = present.length ? present.map(({ name }) => name).join(', ') + ' present' : ''
-      world.button.setAttribute('aria-label', [world.planet.name, world.control.textContent, presenceLabel].filter(Boolean).join('. '))
+      world.button.setAttribute('aria-label', [world.planet.name, world.control.textContent, presenceLabel,
+        orders.length ? 'Fleet sanctions' : ''].filter(Boolean).join('. '))
     }
     schedule()
   }
@@ -371,10 +425,14 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
     for (const { planet, fleetSlot } of worlds) {
       const marker = markers?.get(planet.id)
       if (!marker && fleetSlot.hidden) continue
-      const focused = fleetSlot.contains(document.activeElement)
+      const focused = fleetSlot.contains(document.activeElement) ? document.activeElement.dataset.orderUnit : undefined
       fleetSlot.replaceChildren(...(marker ? [marker] : []))
       fleetSlot.hidden = !marker
-      if (focused) marker?.focus({ preventScroll: true })
+      if (focused && marker) {
+        const buttons = [...marker.querySelectorAll('button')]
+        const replacement = buttons.find(button => button.dataset.orderUnit === focused) ?? buttons[0]
+        replacement?.focus({ preventScroll: true })
+      }
     }
   }
 
@@ -459,7 +517,8 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
         const a = j * TAU / fleet.length - 1.21 + angle * .4
         return {
           position: [Math.cos(a) * radius * 1.48, Math.sin(a) * radius * .85],
-          angle: a + Math.PI / 2, size: clamp(radius * .155, 3, 5.8), color: shipColors.get(ship.owner) ?? '#dbe7f0',
+          angle: a + Math.PI / 2, size: clamp(radius * .155, 3, 5.8) * (ship.flagship ? 1.28 : 1),
+          color: shipColors.get(ship.owner) ?? '#dbe7f0', flagship: ship.flagship,
         }
       })
       return { world, x, y, rx, ry, radius, ships }
@@ -494,7 +553,7 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
           ctx.stroke()
         }
         for (const ship of ships.filter(ship => ship.position[1] < 0)) {
-          shipGlyph(ctx, x + ship.position[0], y + ship.position[1], ship.size, ship.angle, ship.color)
+          shipGlyph(ctx, x + ship.position[0], y + ship.position[1], ship.size, ship.angle, ship.color, ship.flagship)
         }
         globe(ctx, { ...object, world: object.world.parts[0] }, x, y, centerX, centerY, object === target ? progress : 0, zoom)
         for (const [i, part] of object.world.parts.slice(1).entries()) {
@@ -507,18 +566,20 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
             mx, my, centerX, centerY, 0, zoom)
         }
         for (const ship of ships.filter(ship => ship.position[1] >= 0)) {
-          shipGlyph(ctx, x + ship.position[0], y + ship.position[1], ship.size, ship.angle, ship.color)
+          shipGlyph(ctx, x + ship.position[0], y + ship.position[1], ship.size, ship.angle, ship.color, ship.flagship)
         }
-        const { button, tooltip, fleetSlot } = object.world
-        button.classList.toggle('label-above', object.world.index === 0 && y < centerY)
+        const { button, caption, sanctions, tooltip, fleetSlot } = object.world
+        const needsRoom = !sanctions.hidden && y + radius + 10 + caption.offsetHeight > height
+        button.classList.toggle('label-above', needsRoom || (object.world.index === 0 && y < centerY))
         button.style.left = x + 'px'
         button.style.top = y + 'px'
         button.style.setProperty('--diameter', radius * 2 + 'px')
-        const markerOnLeft = x + radius + 58 > width
+        const markerWidth = fleetSlot.firstElementChild?.children.length > 1 ? 100 : 58
+        const markerOnLeft = x + radius + markerWidth > width
         fleetSlot.classList.toggle('fleet-slot-left', markerOnLeft)
         fleetSlot.style.left = x + (markerOnLeft ? -1 : 1) * (radius + 6) + 'px'
         fleetSlot.style.top = Math.max(21, y - radius * .55) + 'px'
-        if (tooltip) {
+        if (!tooltip.hidden) {
           const tooltipLeft = clamp(x - tooltipWidth / 2, 8, width - tooltipWidth - 8)
           tooltip.style.width = tooltipWidth + 'px'
           tooltip.style.left = `calc(50% + ${tooltipLeft - x}px)`

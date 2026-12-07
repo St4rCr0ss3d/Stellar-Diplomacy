@@ -1,6 +1,18 @@
 const gatewayColors = ['#34d399', '#38bdf8', '#f472b6', '#fbbf24', '#a78bfa', '#fb7185', '#2dd4bf']
 const symbolColors = { metro: '#f7bb58', starport: '#7ddfff', gateway: '#c4a7ff', special: '#d9a3fa' }
 
+// Planet Maker v3 draws these same silhouettes on its canvas.
+export const structureIcons = {
+  weaponDepot: {
+    outline: 'M0-10L10 0 0 10-10 0Z', detail: 'M-4.5-4.5L4.5 4.5M4.5-4.5L-4.5 4.5',
+    fill: '#0b0f19eb', stroke: '#fb923c', detailColor: '#ffedd5', detailWidth: 2,
+  },
+  stronghold: {
+    outline: 'M0-10L8.5-6V1.5Q8.5 7.5 0 10.5Q-8.5 7.5-8.5 1.5V-6Z', detail: 'M-3.5 1L0-3 3.5 1M0-3V5',
+    fill: '#1e1b4beb', stroke: '#818cf8', detailColor: '#e0e7ff', detailWidth: 1.8,
+  },
+}
+
 export function regionCenter(centers, radius) {
   const x = centers.reduce((sum, [cx]) => sum + cx, 0) / centers.length
   const y = centers.reduce((sum, [, cy]) => sum + cy, 0) / centers.length
@@ -29,6 +41,15 @@ export function gatewayPairs(pairs) {
 export function surfaceIcon(svg, type, [x, y], scale, { color = symbolColors[type], label = '', count = 0 } = {}) {
   const mark = svg('g', { class: 'surface-icon', 'aria-hidden': 'true',
     transform: 'translate(' + x + ' ' + y + ') scale(' + scale + ')' })
+  const structure = structureIcons[type]
+  if (structure) {
+    mark.append(
+      svg('path', { d: structure.outline, fill: structure.fill, stroke: structure.stroke, 'stroke-width': 2.2 }),
+      svg('path', { d: structure.detail, fill: 'none', stroke: structure.detailColor, 'stroke-width': structure.detailWidth,
+        'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+    )
+    return mark
+  }
   mark.append(svg('circle', { r: 12, fill: '#0d1520', stroke: color,
     'stroke-opacity': type === 'gateway' ? 1 : .78, 'stroke-width': type === 'gateway' ? 1.8 : 1.1 }))
 

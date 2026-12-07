@@ -78,6 +78,9 @@
               <span><span id="legend-metro" aria-hidden="true"></span> Metropolis</span>
               <span><span id="legend-starport" aria-hidden="true"></span> Starport</span>
               <span><span id="legend-gateway" aria-hidden="true"></span> Gateway pair</span>
+              <span class="orbit-only" id="sanction-key" hidden><span class="planet-sanction" aria-hidden="true">⊘</span> Fleet sanction</span>
+              <span class="surface-only"><span id="legend-weaponDepot" aria-hidden="true"></span> Weapons depot</span>
+              <span class="surface-only"><span id="legend-stronghold" aria-hidden="true"></span> Stronghold</span>
               <span class="surface-only" id="blocked-terrain" hidden><span id="blocked-colors" aria-hidden="true"></span> Blocked terrain</span>
             </div>
             <div class="order-key surface-only" aria-label="Order arrows" hidden>
@@ -97,7 +100,7 @@
           <form id="orders-form"><div id="order-tasks"></div><button id="lock-orders" class="primary" type="submit" hidden>Lock orders</button></form>
         </section>
         <section class="panel fleet-sanctions" id="sanctions-panel" aria-labelledby="sanctions-title" hidden>
-          <div class="section-head"><h2 id="sanctions-title">Fleet sanctions</h2></div>
+          <div class="section-head"><h2 id="sanctions-title">Imperial orders</h2></div>
           <div id="sanctions"></div>
         </section>
         <section class="panel setup orbit-only" id="setup-panel" aria-labelledby="setup-title">
@@ -183,12 +186,13 @@
       <li>At campaign start, Emperors issue public decrees and rank the planets. Admirals with a higher preference pick a starting metropolis first. Generated planets admit up to two starting factions with 3–4 metropolises, three with 5–6, four with 7–8, five with 9–10, and six with 11 or more. Authored worlds can set their own starting limits.</li>
       <li>Each year starts with two rounds of imperial deliberation, or three in a five- or six-faction campaign. Each faction gets one starship plus one per controlled starport. Several ships can deploy to the same planet. Assignments are revealed together, then Emperors brief their Admirals.</li>
       <li>Each year has four turns, alternating Transit and Settlement. At each Transit, planetside deliberations have zero rounds with up to two factions, one with three, and at most two with four to six. Ship-only factions skip round one when there are two rounds.</li>
-      <li>On each Transit, Admirals submit ground and orbital orders together. A ship can support an army or land at a vacant friendly metropolis or at a vacant neutral or friendly starport. A landing competes at strength one against other landings and army advances into the same region, including friendly units. Ties bounce and ships stay in orbit. A supported army can win the region. A landed army takes orders on the next turn, serves through the final Settlement, and has its own supply slot. The ship returns to the fleet at year end, subject to the fleet cap.</li>
+      <li>On each Transit, a regular starship can support at strength 1 or land a walker at a vacant friendly metropolis or a vacant neutral or friendly starport. A flagship supports or lands at strength 1.5 and can use a vacant starport of any owner or a vacant friendly metropolis. A flagship lands a starred elite walker. Walkers take orders next turn and have their own supply slots until they expire at year end. Landings compete at full strength against other landings and advances. Ties bounce.</li>
+      <li>Regular armies have strength 1. Elite armies have a star and strength 1.5. Ground support adds the supporting army’s full strength. Each weapons depot trains a randomly chosen local army as an elite for the year. Strongholds add +0.5 defense to a hold order in their region.</li>
       <li>Each outlined region is one space and holds at most one army. Armies move, support, and retreat between neighboring regions or across a gateway pair. A planet generates with zero, two, or three gateways in separate, non-touching regions. Mountains and oceans are impassable. Orders resolve simultaneously across planets.</li>
       <li>After each Settlement, armies claim occupied regions and each metropolis supplies one local army. At the start of the year, vacant controlled metropolises automatically replenish missing armies up to the local supply limit. Factions need an army or a ship to take local decisions.</li>
-      <li>Admirals report privately to the Emperor at year end. Each Emperor may sanction one rival, barring its starships from one planet for the following year.</li>
+      <li>Admirals report privately to the Emperor at year end. Each Emperor may sanction one rival on one planet or exchange two regular starships for one flagship. Either order lasts through the following year. Sanctions block regular starship deployments. Flagships can deploy to sanctioned worlds.</li>
       <li>In 1 Planet skirmishes, capture a strict majority of the eligible metropolises at Settlement to win. Starships are assigned automatically each year. In Solar System Conflict, secure the required number of planets. A world normally falls when one faction owns all its metropolises, with exceptions for authored objectives.</li>
-      <li>Human Transit, Settlement, fleet placement, and sanctions combine planning and diplomacy. The first locked submission starts the optional countdown. Unsubmitted armies hold, ships take no mission or stay in reserve, and sanctions default to none.</li>
+      <li>Human Transit, Settlement, fleet placement, and year-end imperial orders combine planning and diplomacy. The first locked submission starts the optional countdown. Unsubmitted armies hold, ships take no mission or stay in reserve, and imperial orders default to a pass.</li>
     </ol>
   </dialog>
 </body>

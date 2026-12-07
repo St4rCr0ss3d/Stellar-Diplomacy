@@ -11,7 +11,12 @@ const siteKey = ({ bodyId, q, r }) => cellKey(bodyId, q, r)
 const directions = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]]
 const unitPaths = {
   army: 'M -9 0 L -7 -3 H -4 V -6 H 3 V -4 H 10 V -2 H 4 V 0 H 8 L 9 4 L 6 6 H -7 L -9 4 Z',
+  walker: 'M -7 -4.7 Q -7.8 -8 -3.8 -8 L 2.3 -7.4 Q 4 -7.2 5.2 -5.9 L 7.4 -3.5 L 6.6 -2 H 10.3 V -.3 H 5.2 L 4.3 .5'
+    + ' L 6.1 2.3 Q 7 3.3 6 4.3 L 4.9 5.3 L 7.1 7.4 H 8.7 L 10.2 8.4 V 9 H 5.7 L 2.4 6 Q 1.6 5.2 2.4 4.2 L 3.5 2.8 L .3 1.6'
+    + ' L -1.6 4.8 Q -2 5.6 -3.1 5.6 L -5.8 5.4 L -7.3 7.5 L -5.5 8.4 V 9 H -8.9 L -10.3 8 L -8.2 4.4 Q -7.7 3.5 -6.8 3.5'
+    + ' L -4.2 3.3 L -2.9 .7 L -5.7 -.2 L -7.5 .2 L -8.7 -.8 L -8.3 -2.3 L -6.6 -3.1 Z',
   ship: 'M 0 -10 L 3 -4 L 9 6 L 4 5 L 2 8 L 0 5 L -2 8 L -4 5 L -9 6 L -3 -4 Z',
+  flagship: 'M0-11L4-4L8-7L11 7L6 5L4 9L0 6L-4 9L-6 5L-11 7L-8-7L-4-4ZM0-5L-2 1L0 3L2 1Z',
 }
 const corners = directions.map((_, index) => {
   const angle = (index * 60 - 30) * Math.PI / 180
@@ -65,12 +70,22 @@ function svg(tag, attributes, text) {
 }
 
 function unitPath(kind, color) {
-  return svg('path', { d: unitPaths[kind], fill: color, stroke: '#07111b', 'stroke-width': 1.3, 'stroke-linejoin': 'round' })
+  return svg('path', { d: unitPaths[kind], fill: color, 'fill-rule': 'evenodd', stroke: '#07111b', 'stroke-width': 1.3, 'stroke-linejoin': 'round' })
 }
 
-function unitGlyph({ kind, color }) {
-  const icon = svg('svg', { class: 'unit-glyph', viewBox: '-12 -12 24 24', 'aria-hidden': 'true' })
-  icon.append(unitPath(kind, color))
+function unitArt({ kind, color, elite, flagship, temporary }) {
+  const body = unitPath(flagship ? 'flagship' : temporary ? 'walker' : kind, color)
+  if (!elite) return [body]
+  const star = svg('path', { class: 'elite-star', d: 'M0-17L1.4-14 4.8-13.6 2.3-11.3 2.9-8 0-9.7-2.9-8-2.3-11.3-4.8-13.6-1.4-14Z',
+    fill: '#ffdc83', stroke: '#07111b', 'stroke-width': 1.15, 'stroke-linejoin': 'round' })
+  if (temporary) star.setAttribute('transform', 'translate(0 -1.5)')
+  return [body, star]
+}
+
+function unitGlyph(unit) {
+  const top = unit.elite ? (unit.temporary ? -20 : -19) : -12
+  const icon = svg('svg', { class: 'unit-glyph', viewBox: `-12 ${top} 24 ${12 - top}`, 'aria-hidden': 'true' })
+  icon.append(...unitArt(unit))
   return icon
 }
 
@@ -85,7 +100,7 @@ function activeMapUnits() {
     : task.stage === 'deployment')?.units ?? new Map()
 }
 
-for (const type of ['metro', 'starport', 'gateway']) {
+for (const type of ['metro', 'starport', 'gateway', 'weaponDepot', 'stronghold']) {
   const icon = svg('svg', { class: 'legend-icon', viewBox: '-14 -14 28 28' })
   icon.append(surfaceIcon(svg, type, [0, 0], 1))
   $('legend-' + type).append(icon)
@@ -434,7 +449,7 @@ function orderArrows(outcomes, board, planet, seats, centers, draft = false) {
     }))
     if (shipIndex >= 0) {
       const origin = svg('g', { transform: `translate(${x0} ${y0}) scale(.85)` })
-      origin.append(unitPath('ship', color))
+      origin.append(unitPath(unit.flagship ? 'flagship' : 'ship', color))
       arrow.append(origin)
     }
     arrows.push(arrow)
@@ -581,7 +596,7 @@ function renderMap(state, planet, revealed, drafts, orderUnits) {
     const unit = units.get(id)
     const anchor = { ...place.anchor, bodyId: place.bodyId }
     const pairs = endpoints.get(id) ?? []
-    const features = ['metro', 'starport', 'gateway'].filter(type => type === 'gateway' ? pairs.length : place[type])
+    const features = ['metro', 'starport', 'gateway', 'weaponDepot', 'stronghold'].filter(type => type === 'gateway' ? pairs.length : place[type])
     const occupied = new Set()
     for (const type of features) {
       const placed = hexes.filter(hex => hex.resource === type)
@@ -609,12 +624,15 @@ function renderMap(state, planet, revealed, drafts, orderUnits) {
     const [cx, cy] = centers.get(id)
     if (unit) {
       const canOrder = orderUnits.has(unit.id)
+      const kind = unit.temporary ? 'walker' : 'army'
+      const label = unit.elite ? 'Elite ' + kind : unit.temporary ? 'Walker' : 'Army'
       const marker = svg('g', { transform: `translate(${cx} ${cy}) scale(${iconScale * 1.15})`,
+        'data-army-type': unit.elite ? 'elite' : 'regular', 'data-unit-icon': kind,
         ...(canOrder ? { 'data-order-unit': unit.id, 'data-region': id, role: 'button', tabindex: 0,
-          'aria-label': `Army at ${place.name}` } : { 'aria-hidden': 'true' }),
+          'aria-label': `${label} at ${place.name}` } : { 'aria-hidden': 'true' }),
       })
       if (canOrder) marker.append(svg('circle', { r: 13, fill: 'transparent', class: 'army-order-hitbox' }))
-      marker.append(unitPath('army', names.get(unit.owner)?.color ?? '#e3eaf1'))
+      marker.append(...unitArt({ ...unit, kind: 'army', color: names.get(unit.owner)?.color ?? '#e3eaf1' }))
       armyMarkers.append(marker)
     }
     const distance = hex => {
@@ -682,6 +700,8 @@ function renderMap(state, planet, revealed, drafts, orderUnits) {
     const ports = place.starportCount ?? 1
     facts.push(node('p', ports === 1 ? 'Starport · one fleet slot' : ports + ' starports · ' + ports + ' fleet slots'))
   }
+  if (place.weaponDepot) facts.push(node('p', 'Weapons depot · trains one random local army as an elite at year start.'))
+  if (place.stronghold) facts.push(node('p', 'Stronghold · +0.5 defense for an army ordered to hold here.'))
   const spice = state.regionChanges?.[regionId]?.spiceStarports
   if (spice) facts.push(node('p', spice + ' spice starports · ' + spice + ' fleet slots'))
   if (place.special) {
@@ -699,7 +719,8 @@ function renderMap(state, planet, revealed, drafts, orderUnits) {
     const supply = planet.natives.hubs.filter(at => owners[at] === planet.natives.id).length
     facts.push(node('p', 'Native army supply · ' + supply + ' from controlled Hubs. This region is optional for planetary victory.'))
   }
-  if (unit) facts.push(node('p', unit.id + ' · ' + names.get(unit.owner).name + (unit.temporary ? ' · temporary army' : '')))
+  if (unit) facts.push(node('p', [unit.id, names.get(unit.owner).name, unit.elite ? 'Elite · 1.5 strength' : '',
+    unit.temporary ? 'Walker · expires at year end' : ''].filter(Boolean).join(' · ')))
   if (unit?.originalOwner) facts.push(node('p', 'Spore-affected army · Original faction ' + names.get(unit.originalOwner).name))
   const pairs = endpoints.get(regionId) ?? []
   const neighbors = terrain === 'land' ? (board.ground[regionId] ?? []).filter(at =>
@@ -758,7 +779,10 @@ function logText(state, event, world) {
   if (event.type === 'decree') return [name(event.from) + ' · ' + event.message]
   if (event.type === 'openingClaim') return [name(event.seat) + ' started at ' + place(event.at) + ' · Preference ' + event.preference]
   if (event.type === 'sanctions') return event.sanctions.map(({ from, target, planet }) =>
-    name(from) + ' barred ' + name(target) + ' from deploying starships to ' + planetName(planet))
+    name(from) + ' barred ' + name(target) + ' from deploying regular starships to ' + planetName(planet))
+  if (event.type === 'flagshipOrders') return event.factions.map(id => name(id) + ' commissioned a flagship for Year ' + event.forYear)
+  if (event.type === 'eliteTraining') return event.units.filter(unit => !world || atWorld(unit.at))
+    .map(unit => name(unit.owner) + ' trained ' + unit.id + ' as an elite at ' + place(unit.at))
   if (event.type === 'message') return [name(event.from) + ' → ' + (event.to === 'all' ? 'Everyone' : name(event.to)) + ' · ' + event.message]
   if (event.type === 'moves') return [
     ...event.outcomes.filter(({ unit, order }) => atWorld(unit.at) || atWorld(order.to))
@@ -776,22 +800,23 @@ function logText(state, event, world) {
   ]
   if (event.type === 'deployments') {
     if (world) return event.ships.filter(ship => ship.planet === world)
-      .map(ship => name(ship.owner) + ' assigned ' + ship.id + ' to ' + planetName(world))
+      .map(ship => name(ship.owner) + ' assigned ' + (ship.flagship ? 'flagship ' : '') + ship.id + ' to ' + planetName(world))
     const groups = new Map()
-    for (const { owner, planet } of event.ships) {
+    for (const { owner, planet, flagship } of event.ships) {
       const key = owner + '.' + planet
-      const group = groups.get(key) ?? { owner, planet, count: 0 }
+      const group = groups.get(key) ?? { owner, planet, count: 0, flagships: 0 }
       group.count++
+      if (flagship) group.flagships++
       groups.set(key, group)
     }
-    return [...groups.values()].map(({ owner, planet, count }) =>
-      name(owner) + ' · ' + count + (count === 1 ? ' ship' : ' ships') + ' · ' + (planetName(planet) ?? 'Reserve'))
+    return [...groups.values()].map(({ owner, planet, count, flagships }) =>
+      name(owner) + ' · ' + count + (count === 1 ? ' ship' : ' ships') + (flagships ? ' including a flagship' : '') + ' · ' + (planetName(planet) ?? 'Reserve'))
   }
   if (event.type === 'missions') return [
     ...event.ships.filter(ship => ship.planet === world && ship.mission !== 'land')
       .map(ship => ship.id + ' · ' + ship.mission + ' · ' + (ship.mission === 'support' ? ship.target : place(ship.target))),
     ...(event.landings ?? []).filter(({ unit }) => atWorld(unit.at))
-      .map(({ ship, unit }) => ship + ' landed at ' + place(unit.at) + ' as temporary army ' + unit.id),
+      .map(({ ship, unit }) => ship + ' landed at ' + place(unit.at) + ' as temporary ' + (unit.elite ? 'elite ' : 'army ') + unit.id),
     ...(event.bouncedLandings ?? []).filter(({ at }) => atWorld(at))
       .map(({ ship, at }) => ship + ' bounced on landing at ' + place(at) + ' and stayed in orbit'),
   ]
@@ -799,7 +824,7 @@ function logText(state, event, world) {
     .map(unit => unit.id + ' ended its landing deployment at ' + place(unit.at))
   if (event.type === 'fleet') return [
     ...event.added.map(ship => name(ship.owner) + ' gained ' + ship.id),
-    ...event.removed.map(ship => name(ship.owner) + ' lost ' + ship.id + ' from its fleet cap'),
+    ...event.removed.map(ship => ship.flagship ? name(ship.owner) + ' retired flagship ' + ship.id : name(ship.owner) + ' lost ' + ship.id + ' from its fleet cap'),
   ]
   if (event.type === 'supply') {
     const natives = board.planets.find(planet => planet.id === world)?.natives
@@ -821,9 +846,8 @@ function logText(state, event, world) {
   return []
 }
 
-function renderSanctions(state, events, year, through) {
-  const rows = events.filter(event => event.type === 'sanctions' && event.seq <= through
-    && (event.forYear === year || event.forYear === year + 1)).flatMap(event => {
+function renderImperialOrders(state, events, year) {
+  const rows = events.flatMap(event => {
     const period = 'Year ' + event.forYear + (event.forYear === year ? ' · Active' : ' · Next year')
     return logText(state, event).map(text => {
       const row = node('article', undefined, 'dispatch')
@@ -842,18 +866,23 @@ function renderFleetTray(state, planet, onSurface, orderUnits) {
   const markers = new Map()
   for (const [world, units] of assignments) {
     if (!world) continue
-    const [unit] = units
-    const marker = node('button', undefined, 'fleet-tag planet-fleet-marker')
-    marker.type = 'button'
-    marker.dataset.orderUnit = unit.id
-    marker.dataset.orderTarget = world
-    const count = units.length
-    const description = `${unit.read().label} · ${count} assigned ${count === 1 ? 'starship' : 'starships'}`
-    marker.setAttribute('aria-label', description)
-    marker.title = `${description} · Drag to move one`
-    marker.append(unitGlyph(unit))
-    if (count > 1) marker.append(node('span', '×' + count, 'fleet-count'))
-    markers.set(world, marker)
+    const group = node('span', undefined, 'planet-fleet-group')
+    for (const [flagship, ships] of Map.groupBy(units, unit => unit.flagship)) {
+      const [unit] = ships
+      const marker = node('button', undefined, 'fleet-tag planet-fleet-marker')
+      marker.type = 'button'
+      marker.dataset.orderUnit = unit.id
+      marker.dataset.orderTarget = world
+      const count = ships.length
+      const kind = flagship ? 'flagship' : 'starship'
+      const description = `${unit.read().label} · ${count} assigned ${kind}${count === 1 ? '' : 's'}`
+      marker.setAttribute('aria-label', description)
+      marker.title = `${description} · Drag to move one`
+      marker.append(unitGlyph(unit))
+      if (count > 1) marker.append(node('span', '×' + count, 'fleet-count'))
+      group.append(marker)
+    }
+    markers.set(world, group)
   }
   orrery.setFleetMarkers(markers)
   const ships = onSurface ? state.fleet.filter(ship => ship.planet === planet.id && !ship.landed)
@@ -880,11 +909,11 @@ function renderFleetTray(state, planet, onSurface, orderUnits) {
     const order = orderUnits.get(ship.id)
     const faction = state.seats.find(seat => seat.id === ship.owner)
     const original = state.seats.find(seat => seat.id === ship.originalOwner)
-    const label = order?.label ?? `${faction?.name ?? 'Unknown faction'} starship`
+    const label = order?.label ?? `${faction?.name ?? 'Unknown faction'} ${ship.flagship ? 'flagship' : 'starship'}`
     const tooltip = [label, ship.id, ship.mission, original && `Original faction · ${original.name}`].filter(Boolean).join(' · ')
     const tag = node(order ? 'button' : 'span', undefined, 'fleet-tag')
     tag.title = tooltip
-    tag.append(unitGlyph({ kind: 'ship', color: faction?.color ?? '#bed1e3' }))
+    tag.append(unitGlyph({ kind: 'ship', flagship: ship.flagship, color: faction?.color ?? '#bed1e3' }))
     if (order) {
       tag.type = 'button'
       tag.dataset.orderUnit = ship.id
@@ -923,6 +952,10 @@ function render() {
   const turn = frame?.turn ?? source.turn
   const date = 'Year ' + year + (turn ? ' · Turn ' + turn + ' of 4' : '')
   const visibleEvents = source.events.filter(event => event.year === year && (!frame || event.seq <= frame.seq))
+  const imperialOrders = source.events.filter(event => ['sanctions', 'flagshipOrders'].includes(event.type)
+    && (!frame || event.seq <= frame.seq) && (event.forYear === year || event.forYear === year + 1))
+  const planetSanctions = imperialOrders.filter(event => event.type === 'sanctions').flatMap(({ forYear, sanctions }) =>
+    sanctions.map(order => ({ ...order, forYear })))
   const orders = revealedOrders(visibleEvents, turn, source.conflict === 'human' || source.conflict === 'emperor')
   const drafts = lobbySession && !replay && !frame ? draftOrders([...taskForms.values()]) : []
   const name = id => seats.find(seat => seat.id === id)?.name ?? id
@@ -939,7 +972,8 @@ function render() {
     + ' · ' + board.gateways.length + (board.gateways.length === 1 ? ' gateway pair' : ' gateway pairs') + ' · Seed ' + board.seed
     + (source !== preview && source.planetsToWin ? ` · Victory at ${source.planetsToWin} ${source.planetsToWin === 1 ? 'planet' : 'planets'}` : '')
   $('orbital-year').textContent = 'Year ' + String(year).padStart(2, '0')
-  orrery.update(state, year, factionsOnBoard(board, seats))
+  $('sanction-key').hidden = planetSanctions.length === 0
+  orrery.update(state, year, factionsOnBoard(board, seats), planetSanctions)
   const live = !!match && match.status === 'running'
   const beforeLaunch = source === preview
   const last = source.events.at(-1)
@@ -978,7 +1012,7 @@ function render() {
   $('map-order-hint').textContent = onSurface ? 'Drag a unit to its destination, or select the unit and destination.'
     : 'Drag starships between planets and the reserve. A fleet icon moves one ship at a time.'
   mapOrders.refresh()
-  renderSanctions(state, source.events, year, frame?.seq ?? Infinity)
+  renderImperialOrders(state, imperialOrders, year)
   const dispatches = visibleEvents.filter(event => event.type === 'message' && event.planet === worldId).slice(-8).reverse()
   $('diplomacy-world').textContent = planet.name + ' · Year ' + year
   $('dispatches').replaceChildren(...(dispatches.length ? dispatches.map(event => {
@@ -996,7 +1030,7 @@ function render() {
   $('log-title').textContent = onSurface ? 'Tactical timeline' : 'Campaign log'
   $('log-year').textContent = beforeLaunch ? 'Awaiting launch' : date + (replay ? ' · Replay' : '')
   const labels = { decree: 'Public decree', openingClaim: 'Starting claim',
-    deployments: 'Fleet assignments', spiceBlow: 'Spice blow', sandworms: 'Turn 4 · Sandworms', tide: 'Tide change',
+    deployments: 'Fleet assignments', eliteTraining: 'Weapons depot', spiceBlow: 'Spice blow', sandworms: 'Turn 4 · Sandworms', tide: 'Tide change',
     spores: 'Turn 2 · Hallucinogenic spores', sporesCleared: 'Turn 4 · Spores wear off' }
   const lines = visibleEvents
     .flatMap(event => {
@@ -1004,8 +1038,9 @@ function render() {
         : event.season && event.turn ? 'Turn ' + event.turn + ' · ' + event.season : 'Strategy'
       const fallbackPhase = event.type === 'fallback' ? event.phase
         ?? ({ imperialConference: 'Imperial deliberations', briefings: 'Admiral briefings' }[event.stage]) : undefined
-      const sanctionLabel = event.type === 'sanctions' ? 'Sanctions · Year ' + event.forYear : undefined
-      const label = fallbackPhase ?? sanctionLabel ?? labels[event.type] ?? (event.round
+      const imperialLabel = event.type === 'sanctions' ? 'Sanctions · Year ' + event.forYear
+        : event.type === 'flagshipOrders' ? 'Flagships · Year ' + event.forYear : undefined
+      const label = fallbackPhase ?? imperialLabel ?? labels[event.type] ?? (event.round
         ? (event.planet ? period : 'Imperial deliberations') + ' · Round ' + event.round : period)
       return logText(state, event, onSurface ? worldId : undefined).map(text => ({ text, label }))
     })

@@ -1,0 +1,2581 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stellar Diplomacy — Planet Maker v3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0b0f19',
+            panel: '#111827',
+            surface: '#1e293b',
+            accent: '#38bdf8',
+            amberAccent: '#f59e0b',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: #0b0f19;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow: hidden;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0f19; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .tool-btn.active {
+      background-color: rgba(56, 189, 248, 0.18);
+      border-color: #38bdf8;
+      color: #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+    .tool-btn.active-amber {
+      background-color: rgba(245, 158, 11, 0.18);
+      border-color: #f59e0b;
+      color: #f59e0b;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+    }
+    .tool-btn.active-orange {
+      background-color: rgba(249, 115, 22, 0.18);
+      border-color: #fb923c;
+      color: #fb923c;
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.25);
+    }
+    .tool-btn.active-indigo {
+      background-color: rgba(129, 140, 248, 0.18);
+      border-color: #818cf8;
+      color: #818cf8;
+      box-shadow: 0 0 12px rgba(129, 140, 248, 0.25);
+    }
+    .tool-btn.active-purple {
+      background-color: rgba(192, 132, 252, 0.18);
+      border-color: #c084fc;
+      color: #c084fc;
+      box-shadow: 0 0 12px rgba(192, 132, 252, 0.25);
+    }
+    .tool-btn.active-rose {
+      background-color: rgba(251, 113, 133, 0.18);
+      border-color: #fb7185;
+      color: #fb7185;
+      box-shadow: 0 0 12px rgba(251, 113, 133, 0.25);
+    }
+    .tool-btn.active-emerald {
+      background-color: rgba(16, 185, 129, 0.18);
+      border-color: #10b981;
+      color: #34d399;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.25);
+    }
+    .paint-slot-btn.active-slot {
+      background-color: rgba(16, 185, 129, 0.2);
+      border-color: #10b981;
+      color: #6ee7b7;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.25);
+    }
+    input[type="color"].swatch-picker {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      border-radius: 5px;
+      background: transparent;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    input[type="color"].swatch-picker::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"].swatch-picker::-webkit-color-swatch {
+      border: none;
+      border-radius: 4px;
+    }
+    .faction-check { color: #a7b5c4; }
+    .faction-check[data-ready="true"] { color: #86efac; }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen bg-[#0b0f19] text-slate-200 select-none">
+
+  <!-- TOP HEADER & TOOLBAR -->
+  <header class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#111827] border-b border-slate-800 z-20 shrink-0">
+    <!-- Brand -->
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500/20 to-indigo-500/20 border border-sky-400/40 flex items-center justify-center shadow-inner">
+        <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <polygon points="12 2 20.66 7 20.66 17 12 22 3.34 17 3.34 7 12 2" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      </div>
+      <div class="leading-tight">
+        <h1 class="text-sm font-bold tracking-wider uppercase text-slate-100">Stellar Diplomacy</h1>
+        <p class="text-[10px] font-mono uppercase tracking-widest text-sky-400/80">Hex Map & Planet Editor</p>
+      </div>
+    </div>
+
+    <!-- Map Tools -->
+    <div class="flex flex-wrap items-center gap-1.5" id="toolbar">
+      <button data-tool="select" title="Select / Inspect (V)" class="tool-btn active flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium transition">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+        <span class="hidden sm:inline">Select</span>
+      </button>
+
+      <div class="flex items-center gap-1 bg-slate-900/80 p-0.5 rounded-lg border border-slate-800">
+        <button data-tool="brush" title="Region Brush — Paint hexes into active region (B). Right-click to remove." class="tool-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-transparent hover:bg-slate-800 text-xs font-medium transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.37 2.63L14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/></svg>
+          <span class="hidden sm:inline">Region Brush</span>
+        </button>
+        <button id="btn-new-region" title="Create a new region and activate brush" class="flex items-center gap-1 px-2 py-1 rounded-md bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 text-xs font-semibold transition">
+          <span>+ New Region</span>
+        </button>
+      </div>
+
+      <button data-tool="color" title="Color Hex — Paint Extra 1 / Extra 2 terrain colors (C). Right-click to reset hex." class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium transition">
+        <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        <span class="hidden sm:inline">Color Hex</span>
+      </button>
+
+      <button data-tool="metro" title="Metropolis Tool — Toggle Metropolis marker (M)" class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium transition">
+        <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M5 20h14M6 20v-6a6 6 0 0 1 12 0v6"/><path d="M9 20v-4h6v4"/></svg>
+        <span class="hidden md:inline">Metropolis</span>
+      </button>
+
+      <button data-tool="port" title="Starport Tool — Toggle Starport marker (S)" class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium transition">
+        <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M3 12h3m12 0h3M12 3v3m0 12v3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg>
+        <span class="hidden md:inline">Starport</span>
+      </button>
+
+      <button type="button" data-tool="depot" title="Weapons Depot Tool — Toggle Weapons Depot marker (W)" class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium transition">
+        <svg class="w-3.5 h-3.5 text-orange-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 12 12 22 2 12 12 2"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>
+        <span class="hidden md:inline">Weapons Depot</span>
+      </button>
+
+      <button type="button" data-tool="stronghold" title="Stronghold Tool — Toggle Stronghold marker (F)" class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium transition">
+        <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l3-3 3 3M12 9v6"/></svg>
+        <span class="hidden md:inline">Stronghold</span>
+      </button>
+
+      <button data-tool="gateway" title="Gateway Tool — Click 2 hexes to link a Gateway pair (G)" class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium transition">
+        <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="12" r="4"/><circle cx="17" cy="12" r="4"/><path d="M11 12h2"/></svg>
+        <span class="hidden md:inline">Gateway</span>
+      </button>
+
+      <button data-tool="special" title="Special Marker Tool — Place or edit an LLM special marker (X)" class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium transition">
+        <svg class="w-3.5 h-3.5 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span class="hidden md:inline">Special</span>
+      </button>
+
+      <button data-tool="eraser" title="Eraser Tool — Clear markers, color override & region assignment (E)" class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium transition">
+        <svg class="w-3.5 h-3.5 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L13 20"/></svg>
+        <span class="hidden lg:inline">Eraser</span>
+      </button>
+    </div>
+
+    <!-- JSON Actions -->
+    <div class="flex items-center gap-1.5">
+      <input type="file" id="json-import-input" accept=".json,application/json" class="hidden" />
+      <button id="btn-import-json" class="px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition">
+        Import JSON
+      </button>
+      <button id="btn-view-json" class="px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-medium text-sky-300 transition">
+        View JSON
+      </button>
+      <button id="btn-export-json" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold shadow-lg shadow-sky-500/20 transition">
+        Export JSON
+      </button>
+    </div>
+  </header>
+
+  <!-- COMPACT TERRAIN COLORS & OVERLAY BAR -->
+  <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#0f172a] border-b border-slate-800 text-[11px] z-10 shrink-0">
+    <!-- Left: 4 Default Terrain Pickers + 2 Extra Paint Brushes -->
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Automatic Defaults -->
+      <div class="flex flex-wrap items-center gap-2 pr-2 border-r border-slate-800">
+        <span class="font-mono uppercase tracking-wider text-[10px] text-slate-500 font-semibold">Defaults:</span>
+
+        <label class="flex items-center gap-1.5 cursor-pointer text-slate-300 hover:text-white" title="Default color for non-impassable hexes on Primary Planet">
+          <input id="pal-planetClear" type="color" value="#111827" class="swatch-picker" />
+          <span>Planet Clear</span>
+        </label>
+
+        <label class="flex items-center gap-1.5 cursor-pointer text-slate-300 hover:text-white" title="Default color for impassable hexes on Primary Planet">
+          <input id="pal-planetObstruct" type="color" value="#1e293b" class="swatch-picker" />
+          <span>Planet Obstruct</span>
+        </label>
+
+        <label class="flex items-center gap-1.5 cursor-pointer text-slate-300 hover:text-white" title="Default color for non-impassable hexes on Moons">
+          <input id="pal-moonClear" type="color" value="#172554" class="swatch-picker" />
+          <span>Moon Clear</span>
+        </label>
+
+        <label class="flex items-center gap-1.5 cursor-pointer text-slate-300 hover:text-white" title="Default color for impassable hexes on Moons">
+          <input id="pal-moonObstruct" type="color" value="#334155" class="swatch-picker" />
+          <span>Moon Obstruct</span>
+        </label>
+      </div>
+
+      <!-- Paintable Overlays -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="font-mono uppercase tracking-wider text-[10px] text-emerald-400/80 font-semibold">Paint:</span>
+
+        <div class="flex items-center gap-1 bg-slate-900/80 pl-1 pr-1.5 py-0.5 rounded-md border border-slate-700/80">
+          <input id="pal-extra1" type="color" value="#b45309" class="swatch-picker" title="Customize Extra 1 Color" />
+          <button id="btn-slot-extra1" data-slot="extra1" class="paint-slot-btn active-slot px-1.5 py-0.5 rounded border border-transparent text-[11px] font-medium transition">
+            Extra 1
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1 bg-slate-900/80 pl-1 pr-1.5 py-0.5 rounded-md border border-slate-700/80">
+          <input id="pal-extra2" type="color" value="#047857" class="swatch-picker" title="Customize Extra 2 Color" />
+          <button id="btn-slot-extra2" data-slot="extra2" class="paint-slot-btn px-1.5 py-0.5 rounded border border-transparent text-[11px] font-medium text-slate-300 hover:text-white transition">
+            Extra 2
+          </button>
+        </div>
+
+        <button id="btn-slot-reset" data-slot="reset" title="Reset painted hexes back to default terrain color (or right-click in Color Hex mode)" class="paint-slot-btn px-2 py-1 rounded-md border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-[11px] font-medium text-slate-300 transition">
+          Reset Hex
+        </button>
+
+        <button id="btn-clear-overrides" title="Clear all Extra 1 / Extra 2 painted overrides" class="px-2 py-1 rounded-md border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-[11px] font-medium text-rose-300 transition">
+          Clear Overrides
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: Hide / Show Region Overlays Toggle -->
+    <button id="btn-toggle-overlays" title="Toggle Region Overlays (H)" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 transition">
+      <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      <span id="toggle-overlays-label">Hide Region Overlays</span>
+    </button>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex flex-1 min-h-0 overflow-hidden relative">
+
+    <!-- LEFT SIDEBAR: PLANET METADATA & BODIES -->
+    <aside class="w-72 xl:w-80 bg-[#111827] border-r border-slate-800 flex flex-col shrink-0 overflow-y-auto z-10">
+      <div class="p-3.5 space-y-4">
+        <!-- Planet Metadata -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[11px] font-mono font-semibold uppercase tracking-widest text-sky-400">Planet / System Metadata</h2>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">Planet / System Name</label>
+            <input id="meta-name" type="text" value="Aethelgard Prime" placeholder="e.g., Aethelgard Prime"
+              class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-slate-700 focus:border-sky-400 focus:outline-none text-sm text-slate-100" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">Biome</label>
+            <select id="meta-biome" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-slate-700 focus:border-sky-400 focus:outline-none text-sm text-slate-100">
+              <option value="Desert">Desert</option>
+              <option value="Oceanic">Oceanic</option>
+              <option value="Glacial">Glacial</option>
+              <option value="Volcanic">Volcanic</option>
+              <option value="Ecumenopolis" selected>Ecumenopolis</option>
+              <option value="Jungle">Jungle</option>
+              <option value="Shattered">Shattered</option>
+              <option value="Gas Giant + Moons">Gas Giant + Moons</option>
+              <option value="Custom">Custom</option>
+            </select>
+            <input id="meta-biome-custom" type="text" placeholder="Enter custom biome..."
+              class="hidden mt-1.5 w-full px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-slate-700 focus:border-sky-400 focus:outline-none text-xs text-slate-100" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">Description & LLM Special Rules</label>
+            <textarea id="meta-desc" rows="4" placeholder="Lore, planetary hazards, or special LLM-adjudicated rules..."
+              class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-slate-700 focus:border-sky-400 focus:outline-none text-xs text-slate-200 leading-relaxed resize-y">An ancient spire-world ringed by two orbital moons. Dust storms periodically disrupt orbital drops unless a Starport is secured.</textarea>
+          </div>
+        </section>
+
+        <hr class="border-slate-800" />
+
+        <!-- Bodies Configuration -->
+        <section class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[11px] font-mono font-semibold uppercase tracking-widest text-amber-400">Bodies (Planets & Moons)</h2>
+            <div class="flex items-center gap-1 bg-[#0b0f19] p-0.5 rounded-lg border border-slate-800" id="body-count-selector">
+              <button data-count="1" class="body-count-btn px-2 py-0.5 rounded text-xs font-mono font-semibold transition">1</button>
+              <button data-count="2" class="body-count-btn px-2 py-0.5 rounded text-xs font-mono font-semibold transition">2</button>
+              <button data-count="3" class="body-count-btn px-2 py-0.5 rounded text-xs font-mono font-semibold transition">3</button>
+            </div>
+          </div>
+
+          <div id="bodies-config-list" class="space-y-2.5">
+            <!-- Dynamically populated -->
+          </div>
+
+          <button id="btn-generate-hexes"
+            class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-sky-500/20 to-indigo-500/20 hover:from-sky-500/30 hover:to-indigo-500/30 border border-sky-400/50 text-sky-300 text-xs font-semibold tracking-wide uppercase transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 20.66 7 20.66 17 12 22 3.34 17 3.34 7 12 2"/></svg>
+            Generate Blank Hexes
+          </button>
+        </section>
+
+        <hr class="border-slate-800" />
+
+        <!-- Quick Controls Legend -->
+        <section class="text-[11px] text-slate-400 space-y-1.5 bg-[#0b0f19]/70 p-2.5 rounded-lg border border-slate-800/80">
+          <div class="font-mono uppercase tracking-wider text-slate-300 font-semibold text-[10px] mb-1">Navigation & Shortcuts</div>
+          <div class="flex justify-between"><span>Pan Canvas</span><span class="font-mono text-slate-300">Middle-Drag / Space+Drag</span></div>
+          <div class="flex justify-between"><span>Zoom</span><span class="font-mono text-slate-300">Scroll Wheel</span></div>
+          <div class="flex justify-between"><span>Right-Click (Brush/Color)</span><span class="font-mono text-slate-300">Unassign / Reset Hex</span></div>
+          <div class="flex justify-between"><span>Tools</span><span class="font-mono text-slate-300">V · B · C · M · S · W · F · G · X · E</span></div>
+          <div class="flex justify-between"><span>Toggle Region Overlays</span><span class="font-mono text-slate-300">H</span></div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- CENTER: INTERACTIVE HEX CANVAS -->
+    <main class="flex-1 relative bg-[#0b0f19] overflow-hidden" id="canvas-container">
+      <canvas id="hex-canvas"></canvas>
+
+      <!-- Floating Top-Left Status Pill -->
+      <div class="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
+        <div id="tool-status-pill" class="px-3 py-1.5 rounded-full bg-[#111827]/90 border border-slate-700/80 backdrop-blur text-xs font-medium text-slate-200 shadow-lg flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+          <span id="tool-status-text">Select / Inspect Mode</span>
+        </div>
+        <div id="hover-coord-pill" class="hidden px-2.5 py-1.5 rounded-full bg-[#111827]/90 border border-slate-700/80 backdrop-blur text-[11px] font-mono text-sky-300 shadow-lg">
+          Body 1 · (0, 0)
+        </div>
+      </div>
+
+      <!-- Floating Bottom-Right Zoom Controls -->
+      <div class="absolute bottom-3 right-3 flex items-center gap-1 bg-[#111827]/90 border border-slate-700/80 backdrop-blur p-1 rounded-xl shadow-lg">
+        <button id="btn-zoom-out" title="Zoom Out" class="w-8 h-8 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 font-bold transition">−</button>
+        <span id="zoom-level-label" class="px-2 text-xs font-mono text-slate-300 min-w-[48px] text-center">100%</span>
+        <button id="btn-zoom-in" title="Zoom In" class="w-8 h-8 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-300 font-bold transition">+</button>
+        <div class="w-px h-5 bg-slate-700 mx-0.5"></div>
+        <button id="btn-reset-view" title="Reset View" class="px-2.5 h-8 rounded-lg hover:bg-slate-800 text-xs font-medium text-sky-400 transition">Reset View</button>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast-container" class="absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none z-30 flex flex-col gap-2 items-center"></div>
+    </main>
+
+    <!-- RIGHT SIDEBAR: REGION MANAGER & SPECIAL MARKERS -->
+    <aside class="w-72 xl:w-80 bg-[#111827] border-l border-slate-800 flex flex-col shrink-0 overflow-hidden z-10">
+      <!-- Regions Section -->
+      <div class="flex flex-col flex-1 min-h-0">
+        <div class="px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between shrink-0">
+          <h2 class="text-[11px] font-mono font-semibold uppercase tracking-widest text-sky-400">Region Manager</h2>
+          <button id="btn-sidebar-new-region" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 transition">
+            + New
+          </button>
+        </div>
+        <div id="region-list" class="flex-1 overflow-y-auto p-2.5 space-y-2">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- Special Markers Section -->
+      <div class="border-t border-slate-800 flex flex-col max-h-[38%] shrink-0">
+        <div class="px-3.5 py-2 border-b border-slate-800/80 flex items-center justify-between bg-[#0f172a]/60">
+          <h2 class="text-[11px] font-mono font-semibold uppercase tracking-widest text-purple-400">Special Markers</h2>
+          <span id="special-count-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">0</span>
+        </div>
+        <div id="special-list" class="overflow-y-auto p-2.5 space-y-2">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- BOTTOM LIVE STATS & RULES BAR -->
+  <footer class="bg-[#111827] border-t border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0 z-20">
+    <div class="flex flex-wrap items-center gap-4">
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span class="text-slate-400">Metropolises:</span>
+        <span id="stat-metros" class="font-mono font-bold text-slate-100">0</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+        <span class="text-slate-400">Starports:</span>
+        <span id="stat-ports" class="font-mono font-bold text-slate-100">0</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+        <span class="text-slate-400">Weapons Depots:</span>
+        <span id="stat-depots" class="font-mono font-bold text-slate-100">0</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+        <span class="text-slate-400">Strongholds:</span>
+        <span id="stat-strongholds" class="font-mono font-bold text-slate-100">0</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span class="text-slate-400">Gateways:</span>
+        <span id="stat-gateways" class="font-mono font-bold text-slate-100">0</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+        <span class="text-slate-400">Special:</span>
+        <span id="stat-special" class="font-mono font-bold text-slate-100">0</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="text-slate-400">Regions:</span>
+        <span id="stat-regions" class="font-mono font-bold text-slate-100">0</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="text-slate-400">Impassable:</span>
+        <span id="stat-impassable" class="font-mono font-bold text-slate-100">0%</span>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30" aria-live="polite">
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] uppercase tracking-wider font-semibold text-amber-300">Max Starting Factions</span>
+        <span id="stat-factions" class="font-mono font-bold text-sm text-amber-400">0</span>
+      </div>
+      <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px]" title="Starting metropolises must be in distinct passable regions outside the Throne and Defense Hubs.">
+        <span id="stat-5-factions" class="faction-check">5 factions · 0/9 eligible</span>
+        <span id="stat-6-factions" class="faction-check">6 factions · 0/11 eligible</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL: SPECIAL MARKER EDITOR -->
+  <div id="modal-special" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-[#111827] border border-purple-500/40 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-purple-950/20">
+        <h3 class="text-sm font-bold text-purple-300 uppercase tracking-wider flex items-center gap-2">
+          <span>★</span> Special Marker Rule
+        </h3>
+        <button id="modal-special-close" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="text-xs font-mono text-slate-400" id="modal-special-loc">Body 1 · Hex (0, 0)</div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Marker Name / Label</label>
+          <input id="special-input-label" type="text" placeholder="e.g., The Sovereign Spire"
+            class="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-slate-700 focus:border-purple-400 focus:outline-none text-sm text-slate-100" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">LLM Rule Note</label>
+          <textarea id="special-input-note" rows="3" placeholder="e.g., Holding at Settlement captures the planet."
+            class="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-slate-700 focus:border-purple-400 focus:outline-none text-sm text-slate-100 resize-y"></textarea>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-800 flex items-center justify-between bg-[#0f172a]/50">
+        <button id="modal-special-delete" class="hidden px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-semibold transition">
+          Delete Marker
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button id="modal-special-cancel" class="px-3 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-xs font-medium text-slate-300 transition">Cancel</button>
+          <button id="modal-special-save" class="px-4 py-1.5 rounded-lg bg-purple-500 hover:bg-purple-400 text-slate-950 text-xs font-bold transition">Save Marker</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VIEW JSON -->
+  <div id="modal-json" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-[#111827] border border-sky-500/40 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-sky-300 uppercase tracking-wider font-mono">Planet Export JSON</h3>
+        <button id="modal-json-close" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <div class="p-4 flex-1 overflow-hidden flex flex-col">
+        <textarea id="json-preview-area" readonly class="w-full flex-1 min-h-[360px] p-3 rounded-xl bg-[#0b0f19] border border-slate-800 font-mono text-xs text-sky-200 focus:outline-none resize-none"></textarea>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-800 flex items-center justify-end gap-2 bg-[#0f172a]/50">
+        <button id="btn-copy-json" class="px-4 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition">Copy to Clipboard</button>
+        <button id="modal-json-done" class="px-3 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-xs font-medium text-slate-300 transition">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM REGENERATE -->
+  <div id="modal-confirm" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-[#111827] border border-amber-500/40 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-800 bg-amber-950/20">
+        <h3 class="text-sm font-bold text-amber-300 uppercase tracking-wider">Regenerate Blank Hexes?</h3>
+      </div>
+      <div class="p-5 text-xs text-slate-300 leading-relaxed">
+        Generating new blank hexes will clear all current regions, painted colors, and markers. Continue?
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-800 flex items-center justify-end gap-2 bg-[#0f172a]/50">
+        <button id="modal-confirm-cancel" class="px-3 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-xs font-medium text-slate-300 transition">Cancel</button>
+        <button id="modal-confirm-ok" class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">Regenerate</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * STELLAR DIPLOMACY — HEX MAP & PLANET EDITOR
+     * Self-contained interactive axial hex grid editor for up to 3 planetary bodies.
+     * ============================================================================
+     */
+
+    // --- CONSTANTS & PALETTES ---
+    const HEX_SIZE = 32; // Base pixel radius of a pointy-top hex
+    const SQRT3 = Math.sqrt(3);
+
+    // Default 6-color terrain palette
+    const DEFAULT_HEX_PALETTE = {
+      planetClear: '#111827',
+      planetObstruct: '#1e293b',
+      moonClear: '#172554',
+      moonObstruct: '#334155',
+      extra1: '#b45309',
+      extra2: '#047857'
+    };
+
+    // Distinct, sci-fi friendly region colors
+    const REGION_COLORS = [
+      '#38bdf8', '#f59e0b', '#10b981', '#a855f7', '#f43f5e',
+      '#eab308', '#14b8a6', '#ec4899', '#6366f1', '#84cc16',
+      '#fb923c', '#22d3ee', '#c084fc', '#4ade80', '#f87171'
+    ];
+
+    // Distinct gateway pair colors
+    const GATEWAY_COLORS = [
+      '#34d399', '#38bdf8', '#f472b6', '#fbbf24', '#a78bfa', '#fb7185', '#2dd4bf'
+    ];
+
+    // --- APPLICATION STATE ---
+    const state = {
+      meta: {
+        name: 'Aethelgard Prime',
+        biome: 'Ecumenopolis',
+        customBiome: '',
+        description: 'An ancient spire-world ringed by two orbital moons. Dust storms periodically disrupt orbital drops unless a Starport is secured.'
+      },
+      bodyCount: 2,
+      bodiesConfig: [
+        { id: 'body-1', name: 'Aethelgard Prime', radius: 4 },
+        { id: 'body-2', name: 'Vespera Moon', radius: 2 },
+        { id: 'body-3', name: 'Cinder Moon', radius: 2 }
+      ],
+      // Active generated bodies on canvas (with layout center offsets)
+      bodies: [],
+      // Map of `${bodyId}:${q},${r}` -> { bodyId, q, r, regionId: null }
+      hexMap: new Map(),
+      // Regions: [{ id, bodyId: null | string, name, impassable, color, hexes: Set("q,r") }]
+      regions: [],
+      activeRegionId: null,
+      nextRegionNum: 1,
+      nextColorIdx: 0,
+      // 6-Color Hex Terrain System
+      hexPalette: { ...DEFAULT_HEX_PALETTE },
+      hexColors: {},           // { "body-1:0,0": "extra1" | "extra2" | "#rrggbb" }
+      activePaintSlot: 'extra1', // 'extra1' | 'extra2' | 'reset'
+      hideRegionOverlays: false,
+      // Markers
+      metropolises: new Set(), // keys: `${bodyId}:${q},${r}`
+      starports: new Set(),    // keys: `${bodyId}:${q},${r}`
+      weaponsDepots: new Set(),
+      strongholds: new Set(),
+      gateways: [],            // [{ id, color, from: {bodyId, q, r}, to: {bodyId, q, r} }]
+      pendingGateway: null,    // { bodyId, q, r } | null
+      specialMarkers: [],      // [{ id, bodyId, q, r, label, note }]
+      // UI / Tool State
+      tool: 'select',
+      hoveredHexKey: null,
+      isPainting: false,
+      paintMode: 'add',        // 'add' | 'remove' | 'erase' | 'color-paint' | 'color-reset'
+      isPanning: false,
+      spacePressed: false,
+      lastMouse: { x: 0, y: 0 },
+      // Camera
+      camera: { x: 0, y: 0, zoom: 1 }
+    };
+
+    // --- DOM REFERENCES ---
+    const canvas = document.getElementById('hex-canvas');
+    const ctx = canvas.getContext('2d');
+
+    // --- UTILITY HELPERS ---
+    function hexKey(bodyId, q, r) {
+      return `${bodyId}:${q},${r}`;
+    }
+
+    function parseHexKey(key) {
+      const [bodyId, coords] = key.split(':');
+      const [q, r] = coords.split(',').map(Number);
+      return { bodyId, q, r };
+    }
+
+    function axialToPixel(q, r, size = HEX_SIZE) {
+      const x = size * (SQRT3 * q + (SQRT3 / 2) * r);
+      const y = size * ((3 / 2) * r);
+      return { x, y };
+    }
+
+    function pixelToAxial(x, y, size = HEX_SIZE) {
+      const q = ((SQRT3 / 3) * x - (1 / 3) * y) / size;
+      const r = ((2 / 3) * y) / size;
+      return axialRound(q, r);
+    }
+
+    function axialRound(q, r) {
+      let s = -q - r;
+      let rq = Math.round(q);
+      let rr = Math.round(r);
+      let rs = Math.round(s);
+      const qDiff = Math.abs(rq - q);
+      const rDiff = Math.abs(rr - r);
+      const sDiff = Math.abs(rs - s);
+      if (qDiff > rDiff && qDiff > sDiff) {
+        rq = -rr - rs;
+      } else if (rDiff > sDiff) {
+        rr = -rq - rs;
+      }
+      return { q: rq, r: rr };
+    }
+
+    function screenToWorld(sx, sy) {
+      const rect = canvas.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      return {
+        x: (sx - cx - state.camera.x) / state.camera.zoom,
+        y: (sy - cy - state.camera.y) / state.camera.zoom
+      };
+    }
+
+    function hexCorners(cx, cy, size = HEX_SIZE) {
+      const pts = [];
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 180) * (60 * i - 30);
+        pts.push({
+          x: cx + size * Math.cos(angle),
+          y: cy + size * Math.sin(angle)
+        });
+      }
+      return pts;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900/95 border-sky-500/50 text-sky-200',
+        warn: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+      };
+      el.className = `px-3.5 py-2 rounded-xl border text-xs font-medium shadow-xl backdrop-blur transition-opacity duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    // --- BODY & HEX GENERATION ---
+    function layoutBodies(bodyDefs) {
+      const spacing = 110;
+      const widths = bodyDefs.map(b => {
+        if (b.radius === 0) return 190; // Gas giant anchor diameter
+        return (2 * b.radius + 1) * SQRT3 * HEX_SIZE;
+      });
+      const totalWidth = widths.reduce((a, b) => a + b, 0) + spacing * (bodyDefs.length - 1);
+      let cursorX = -totalWidth / 2;
+
+      return bodyDefs.map((b, i) => {
+        const w = widths[i];
+        const cx = cursorX + w / 2;
+        cursorX += w + spacing;
+        return {
+          id: b.id,
+          name: b.name,
+          radius: b.radius,
+          cx,
+          cy: 0
+        };
+      });
+    }
+
+    function generateBlankHexes(resetCamera = true) {
+      const activeDefs = state.bodiesConfig.slice(0, state.bodyCount).map(b => ({ ...b }));
+      state.bodies = layoutBodies(activeDefs);
+      state.hexMap.clear();
+      state.regions = [];
+      state.activeRegionId = null;
+      state.nextRegionNum = 1;
+      state.nextColorIdx = 0;
+      state.hexColors = {};
+      state.metropolises.clear();
+      state.starports.clear();
+      state.weaponsDepots.clear();
+      state.strongholds.clear();
+      state.gateways = [];
+      state.pendingGateway = null;
+      state.specialMarkers = [];
+
+      for (const body of state.bodies) {
+        if (body.radius > 0) {
+          const R = body.radius;
+          for (let q = -R; q <= R; q++) {
+            const r1 = Math.max(-R, -q - R);
+            const r2 = Math.min(R, -q + R);
+            for (let r = r1; r <= r2; r++) {
+              state.hexMap.set(hexKey(body.id, q, r), {
+                bodyId: body.id,
+                q,
+                r,
+                regionId: null
+              });
+            }
+          }
+        }
+      }
+
+      if (resetCamera) fitCameraToBodies();
+      renderSidebarRegions();
+      renderSidebarSpecials();
+      updateStats();
+      draw();
+    }
+
+    function hasEdits() {
+      return (
+        state.regions.length > 0 ||
+        Object.keys(state.hexColors).length > 0 ||
+        state.metropolises.size > 0 ||
+        state.starports.size > 0 ||
+        state.weaponsDepots.size > 0 ||
+        state.strongholds.size > 0 ||
+        state.gateways.length > 0 ||
+        state.specialMarkers.length > 0
+      );
+    }
+
+    function fitCameraToBodies() {
+      if (!state.bodies.length) return;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const b of state.bodies) {
+        const halfW = b.radius === 0 ? 105 : (b.radius + 0.8) * SQRT3 * HEX_SIZE;
+        const halfH = b.radius === 0 ? 105 : (b.radius + 1.0) * 1.5 * HEX_SIZE + 35;
+        minX = Math.min(minX, b.cx - halfW);
+        maxX = Math.max(maxX, b.cx + halfW);
+        minY = Math.min(minY, b.cy - halfH);
+        maxY = Math.max(maxY, b.cy + halfH);
+      }
+
+      const contentW = maxX - minX;
+      const contentH = maxY - minY;
+      const pad = 60;
+      const zoomX = (rect.width - pad) / contentW;
+      const zoomY = (rect.height - pad) / contentH;
+      state.camera.zoom = Math.max(0.3, Math.min(1.35, Math.min(zoomX, zoomY)));
+      state.camera.x = -((minX + maxX) / 2) * state.camera.zoom;
+      state.camera.y = -((minY + maxY) / 2) * state.camera.zoom;
+      updateZoomLabel();
+    }
+
+    // --- HIT TESTING ---
+    function hitTestHex(wx, wy) {
+      for (const body of state.bodies) {
+        if (body.radius === 0) continue;
+        const localX = wx - body.cx;
+        const localY = wy - body.cy;
+        const { q, r } = pixelToAxial(localX, localY, HEX_SIZE);
+        const key = hexKey(body.id, q, r);
+        if (state.hexMap.has(key)) {
+          return key;
+        }
+      }
+      return null;
+    }
+
+    // --- TERRAIN COLOR SYSTEM ---
+    function getHexTerrainColor(key, hex, bodyIndex) {
+      const override = state.hexColors[key];
+      if (override === 'extra1') return state.hexPalette.extra1;
+      if (override === 'extra2') return state.hexPalette.extra2;
+      if (typeof override === 'string' && override.startsWith('#')) return override;
+
+      const isMoon = bodyIndex > 0;
+      const region = hex.regionId ? state.regions.find(r => r.id === hex.regionId) : null;
+      const impassable = Boolean(region && region.impassable);
+
+      if (!isMoon && !impassable) return state.hexPalette.planetClear;
+      if (!isMoon && impassable) return state.hexPalette.planetObstruct;
+      if (isMoon && !impassable) return state.hexPalette.moonClear;
+      return state.hexPalette.moonObstruct;
+    }
+
+    function applyHexColorPaint(key) {
+      if (!state.hexMap.has(key)) return;
+      if (state.activePaintSlot === 'reset') {
+        if (Object.prototype.hasOwnProperty.call(state.hexColors, key)) {
+          delete state.hexColors[key];
+          draw();
+        }
+      } else {
+        if (state.hexColors[key] !== state.activePaintSlot) {
+          state.hexColors[key] = state.activePaintSlot;
+          draw();
+        }
+      }
+    }
+
+    function resetHexColorOverride(key) {
+      if (Object.prototype.hasOwnProperty.call(state.hexColors, key)) {
+        delete state.hexColors[key];
+        draw();
+      }
+    }
+
+    function syncPaletteInputs() {
+      document.getElementById('pal-planetClear').value = state.hexPalette.planetClear;
+      document.getElementById('pal-planetObstruct').value = state.hexPalette.planetObstruct;
+      document.getElementById('pal-moonClear').value = state.hexPalette.moonClear;
+      document.getElementById('pal-moonObstruct').value = state.hexPalette.moonObstruct;
+      document.getElementById('pal-extra1').value = state.hexPalette.extra1;
+      document.getElementById('pal-extra2').value = state.hexPalette.extra2;
+    }
+
+    function updatePaintSlotUI() {
+      document.querySelectorAll('.paint-slot-btn').forEach(btn => {
+        const isActive = btn.dataset.slot === state.activePaintSlot;
+        btn.classList.toggle('active-slot', isActive);
+      });
+    }
+
+    function updateOverlayToggleUI() {
+      const btn = document.getElementById('btn-toggle-overlays');
+      const lbl = document.getElementById('toggle-overlays-label');
+      if (state.hideRegionOverlays) {
+        lbl.textContent = 'Show Region Overlays';
+        btn.classList.remove('border-slate-700', 'bg-slate-800/80', 'text-slate-200');
+        btn.classList.add('border-amber-500/50', 'bg-amber-500/20', 'text-amber-300');
+      } else {
+        lbl.textContent = 'Hide Region Overlays';
+        btn.classList.remove('border-amber-500/50', 'bg-amber-500/20', 'text-amber-300');
+        btn.classList.add('border-slate-700', 'bg-slate-800/80', 'text-slate-200');
+      }
+    }
+
+    // --- REGION MANAGEMENT ---
+    function createRegion() {
+      const id = `reg-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      const color = REGION_COLORS[state.nextColorIdx % REGION_COLORS.length];
+      state.nextColorIdx++;
+      const region = {
+        id,
+        bodyId: null, // Bound to the first body painted on
+        name: `Region ${state.nextRegionNum++}`,
+        impassable: false,
+        color,
+        hexes: new Set() // stores "q,r"
+      };
+      state.regions.push(region);
+      state.activeRegionId = id;
+      setTool('brush');
+      renderSidebarRegions();
+      updateStats();
+      draw();
+      showToast(`Created ${region.name} — click or drag hexes to paint`, 'info');
+      return region;
+    }
+
+    function deleteRegion(regionId) {
+      const idx = state.regions.findIndex(r => r.id === regionId);
+      if (idx === -1) return;
+      const region = state.regions[idx];
+      for (const qr of region.hexes) {
+        if (region.bodyId) {
+          const hex = state.hexMap.get(`${region.bodyId}:${qr}`);
+          if (hex && hex.regionId === regionId) hex.regionId = null;
+        }
+      }
+      state.regions.splice(idx, 1);
+      if (state.activeRegionId === regionId) {
+        state.activeRegionId = state.regions.length ? state.regions[state.regions.length - 1].id : null;
+      }
+      renderSidebarRegions();
+      updateStats();
+      draw();
+    }
+
+    function assignHexToActiveRegion(key) {
+      const hex = state.hexMap.get(key);
+      if (!hex) return;
+
+      let region = state.regions.find(r => r.id === state.activeRegionId);
+      if (!region) {
+        region = createRegion();
+      }
+
+      // Enforce single-body per region
+      if (region.bodyId && region.bodyId !== hex.bodyId && region.hexes.size > 0) {
+        showToast('Regions belong to one body. Click "+ New Region" for this body.', 'warn');
+        state.isPainting = false;
+        return;
+      }
+
+      if (hex.regionId === region.id) return;
+
+      // Remove from previous region if any
+      if (hex.regionId) {
+        const oldReg = state.regions.find(r => r.id === hex.regionId);
+        if (oldReg) {
+          oldReg.hexes.delete(`${hex.q},${hex.r}`);
+          if (oldReg.hexes.size === 0) oldReg.bodyId = null;
+        }
+      }
+
+      region.bodyId = hex.bodyId;
+      region.hexes.add(`${hex.q},${hex.r}`);
+      hex.regionId = region.id;
+
+      renderSidebarRegions();
+      updateStats();
+      draw();
+    }
+
+    function removeHexFromRegion(key) {
+      const hex = state.hexMap.get(key);
+      if (!hex || !hex.regionId) return;
+      const oldReg = state.regions.find(r => r.id === hex.regionId);
+      if (oldReg) {
+        oldReg.hexes.delete(`${hex.q},${hex.r}`);
+        if (oldReg.hexes.size === 0) oldReg.bodyId = null;
+      }
+      hex.regionId = null;
+      renderSidebarRegions();
+      updateStats();
+      draw();
+    }
+
+    // --- MARKER ACTIONS ---
+    const hasStructure = key => state.weaponsDepots.has(key) || state.strongholds.has(key);
+    const gatewayAt = key => state.gateways.findIndex(({ from, to }) =>
+      hexKey(from.bodyId, from.q, from.r) === key || hexKey(to.bodyId, to.q, to.r) === key
+    );
+
+    function toggleStructure(key, markers, label) {
+      const hex = state.hexMap.get(key);
+      if (!markers.delete(key)) {
+        if (hasStructure(key) || state.metropolises.has(key) || state.starports.has(key) || gatewayAt(key) !== -1
+          || state.specialMarkers.some(marker => hexKey(marker.bodyId, marker.q, marker.r) === key)) {
+          showToast('Choose a hex without a marker.', 'error');
+          return;
+        }
+        const region = state.regions.find(region => region.id === hex.regionId);
+        if (region?.impassable) {
+          showToast('Choose a passable hex.', 'error');
+          return;
+        }
+        if (region && [...markers].some(site => state.hexMap.get(site)?.regionId === region.id)) {
+          showToast(`This region already has a ${label}.`, 'error');
+          return;
+        }
+        markers.add(key);
+      }
+      updateHoverPill(key);
+      updateStats();
+      draw();
+    }
+
+    function toggleMetropolis(key) {
+      if (state.metropolises.has(key)) {
+        state.metropolises.delete(key);
+      } else {
+        if (hasStructure(key)) return showToast('Choose a hex without a structure.', 'error');
+        state.metropolises.add(key);
+      }
+      updateStats();
+      draw();
+    }
+
+    function toggleStarport(key) {
+      if (state.starports.has(key)) {
+        state.starports.delete(key);
+      } else {
+        if (hasStructure(key)) return showToast('Choose a hex without a structure.', 'error');
+        state.starports.add(key);
+      }
+      updateStats();
+      draw();
+    }
+
+    function handleGatewayClick(key) {
+      const existingIdx = gatewayAt(key);
+      if (existingIdx !== -1) {
+        if (state.pendingGateway) {
+          showToast('This gateway already has a partner. Select an unused hex.', 'error');
+          return;
+        }
+        state.gateways.splice(existingIdx, 1);
+        state.pendingGateway = null;
+        showToast('Gateway pair unlinked', 'info');
+        updateStats();
+        draw();
+        return;
+      }
+
+      if (hasStructure(key)) return showToast('Choose a hex without a structure.', 'error');
+      const target = parseHexKey(key);
+      if (!state.pendingGateway) {
+        state.pendingGateway = target;
+        showToast('Select a second hex (same or different body) to link Gateway', 'info');
+        draw();
+      } else {
+        const pendingKey = hexKey(state.pendingGateway.bodyId, state.pendingGateway.q, state.pendingGateway.r);
+        if (pendingKey === key) {
+          state.pendingGateway = null;
+          draw();
+          return;
+        }
+        const id = `gw-${Date.now()}`;
+        const color = GATEWAY_COLORS[state.gateways.length % GATEWAY_COLORS.length];
+        state.gateways.push({
+          id,
+          color,
+          from: { ...state.pendingGateway },
+          to: { ...target }
+        });
+        state.pendingGateway = null;
+        showToast('Gateway pair linked!', 'success');
+        updateStats();
+        draw();
+      }
+    }
+
+    function eraseHex(key) {
+      removeHexFromRegion(key);
+      delete state.hexColors[key];
+      state.metropolises.delete(key);
+      state.starports.delete(key);
+      state.weaponsDepots.delete(key);
+      state.strongholds.delete(key);
+      state.gateways = state.gateways.filter(g =>
+        hexKey(g.from.bodyId, g.from.q, g.from.r) !== key &&
+        hexKey(g.to.bodyId, g.to.q, g.to.r) !== key
+      );
+      state.specialMarkers = state.specialMarkers.filter(s => hexKey(s.bodyId, s.q, s.r) !== key);
+      updateHoverPill(key);
+      renderSidebarSpecials();
+      updateStats();
+      draw();
+    }
+
+    // --- SPECIAL MARKER MODAL ---
+    let editingSpecialContext = null; // { bodyId, q, r, existingId }
+
+    function openSpecialModal(key) {
+      const { bodyId, q, r } = parseHexKey(key);
+      const body = state.bodies.find(b => b.id === bodyId);
+      const existing = state.specialMarkers.find(s => s.bodyId === bodyId && s.q === q && s.r === r);
+      if (!existing && hasStructure(key)) return showToast('Choose a hex without a structure.', 'error');
+      editingSpecialContext = { bodyId, q, r, existingId: existing ? existing.id : null };
+
+      document.getElementById('modal-special-loc').textContent = `${body ? body.name : bodyId} · Hex (${q}, ${r})`;
+      document.getElementById('special-input-label').value = existing ? existing.label : '';
+      document.getElementById('special-input-note').value = existing ? existing.note : '';
+      document.getElementById('modal-special-delete').classList.toggle('hidden', !existing);
+      document.getElementById('modal-special').classList.remove('hidden');
+      setTimeout(() => document.getElementById('special-input-label').focus(), 50);
+    }
+
+    function closeSpecialModal() {
+      document.getElementById('modal-special').classList.add('hidden');
+      editingSpecialContext = null;
+    }
+
+    document.getElementById('modal-special-save').addEventListener('click', () => {
+      if (!editingSpecialContext) return;
+      const label = document.getElementById('special-input-label').value.trim() || 'Special Anomaly';
+      const note = document.getElementById('special-input-note').value.trim();
+      const { bodyId, q, r, existingId } = editingSpecialContext;
+
+      if (existingId) {
+        const m = state.specialMarkers.find(s => s.id === existingId);
+        if (m) {
+          m.label = label;
+          m.note = note;
+        }
+      } else {
+        state.specialMarkers.push({
+          id: `sp-${Date.now()}`,
+          bodyId,
+          q,
+          r,
+          label,
+          note
+        });
+      }
+      closeSpecialModal();
+      renderSidebarSpecials();
+      updateStats();
+      draw();
+    });
+
+    document.getElementById('modal-special-delete').addEventListener('click', () => {
+      if (!editingSpecialContext || !editingSpecialContext.existingId) return;
+      state.specialMarkers = state.specialMarkers.filter(s => s.id !== editingSpecialContext.existingId);
+      closeSpecialModal();
+      renderSidebarSpecials();
+      updateStats();
+      draw();
+    });
+
+    document.getElementById('modal-special-close').addEventListener('click', closeSpecialModal);
+    document.getElementById('modal-special-cancel').addEventListener('click', closeSpecialModal);
+
+    // --- CANVAS RENDERING ---
+    // Transparent diagonal hatch pattern so obstruction terrain colors show through cleanly
+    function createHatchPattern() {
+      const pCanvas = document.createElement('canvas');
+      pCanvas.width = 12;
+      pCanvas.height = 12;
+      const pCtx = pCanvas.getContext('2d');
+      pCtx.strokeStyle = 'rgba(226, 232, 240, 0.22)';
+      pCtx.lineWidth = 1.6;
+      pCtx.beginPath();
+      pCtx.moveTo(-2, 14);
+      pCtx.lineTo(14, -2);
+      pCtx.stroke();
+      return ctx.createPattern(pCanvas, 'repeat');
+    }
+
+    let hatchPattern = null;
+
+    function draw() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+      }
+
+      if (!hatchPattern) hatchPattern = createHatchPattern();
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Clear background
+      ctx.fillStyle = '#0b0f19';
+      ctx.fillRect(0, 0, rect.width, rect.height);
+
+      // Subtle tactical background grid
+      drawBackgroundGrid(rect.width, rect.height);
+
+      // Apply camera transform
+      ctx.translate(rect.width / 2 + state.camera.x, rect.height / 2 + state.camera.y);
+      ctx.scale(state.camera.zoom, state.camera.zoom);
+
+      // 1. Draw Body Labels & Gas Giant Anchors
+      for (const body of state.bodies) {
+        drawBodyBackdrop(body);
+      }
+
+      // Build quick lookup for body index & position
+      const bodyIndexMap = new Map();
+      const bodyObjMap = new Map();
+      state.bodies.forEach((b, idx) => {
+        bodyIndexMap.set(b.id, idx);
+        bodyObjMap.set(b.id, b);
+      });
+
+      // 2. Draw Hexes (Base Terrain Fill + Optional Region Tint/Hatch + Grid Line + Hover)
+      for (const [key, hex] of state.hexMap.entries()) {
+        const body = bodyObjMap.get(hex.bodyId);
+        if (!body) continue;
+        const bodyIndex = bodyIndexMap.get(hex.bodyId) || 0;
+        const pos = axialToPixel(hex.q, hex.r, HEX_SIZE);
+        const cx = body.cx + pos.x;
+        const cy = body.cy + pos.y;
+        const corners = hexCorners(cx, cy, HEX_SIZE - 0.8);
+
+        ctx.beginPath();
+        ctx.moveTo(corners[0].x, corners[0].y);
+        for (let i = 1; i < 6; i++) ctx.lineTo(corners[i].x, corners[i].y);
+        ctx.closePath();
+
+        // Base terrain color fill
+        ctx.fillStyle = getHexTerrainColor(key, hex, bodyIndex);
+        ctx.fill();
+
+        // Region overlay tint / impassable hatch (hidden when hideRegionOverlays is true)
+        if (!state.hideRegionOverlays && hex.regionId) {
+          const region = state.regions.find(r => r.id === hex.regionId);
+          if (region) {
+            if (region.impassable) {
+              ctx.fillStyle = hatchPattern;
+              ctx.fill();
+              ctx.fillStyle = hexToRgba(region.color, 0.12);
+              ctx.fill();
+            } else {
+              const isSelected = region.id === state.activeRegionId;
+              ctx.fillStyle = hexToRgba(region.color, isSelected ? 0.30 : 0.18);
+              ctx.fill();
+            }
+          }
+        }
+
+        // Subtle inner grid line
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Hover highlight
+        if (state.hoveredHexKey === key) {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      // 3. Draw Thick Outer Borders Around Combined Regions (hidden when hideRegionOverlays is true)
+      if (!state.hideRegionOverlays) {
+        for (const region of state.regions) {
+          if (!region.bodyId || region.hexes.size === 0) continue;
+          const body = bodyObjMap.get(region.bodyId);
+          if (!body) continue;
+          const isSelected = region.id === state.activeRegionId;
+
+          ctx.save();
+          ctx.strokeStyle = region.impassable ? '#94a3b8' : region.color;
+          ctx.lineWidth = isSelected ? 3.5 : 2.5;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          if (isSelected) {
+            ctx.shadowColor = region.color;
+            ctx.shadowBlur = 8;
+          }
+
+          ctx.beginPath();
+          for (const qr of region.hexes) {
+            const [q, r] = qr.split(',').map(Number);
+            const pos = axialToPixel(q, r, HEX_SIZE);
+            const cx = body.cx + pos.x;
+            const cy = body.cy + pos.y;
+            const corners = hexCorners(cx, cy, HEX_SIZE - 0.8);
+
+            const edgeNeighbors = [
+              [1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]
+            ];
+            for (let e = 0; e < 6; e++) {
+              const nq = q + edgeNeighbors[e][0];
+              const nr = r + edgeNeighbors[e][1];
+              if (!region.hexes.has(`${nq},${nr}`)) {
+                const p1 = corners[e];
+                const p2 = corners[(e + 1) % 6];
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+              }
+            }
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 4. Draw Gateway Connecting Arcs (behind portal rings)
+      state.gateways.forEach((gw) => {
+        const p1 = getHexWorldCenter(gw.from.bodyId, gw.from.q, gw.from.r);
+        const p2 = getHexWorldCenter(gw.to.bodyId, gw.to.q, gw.to.r);
+        if (!p1 || !p2) return;
+
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
+        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const ctrlY = midY - Math.min(120, dist * 0.25 + 25);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.quadraticCurveTo(midX, ctrlY, p2.x, p2.y);
+        ctx.strokeStyle = gw.color;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([6, 5]);
+        ctx.shadowColor = gw.color;
+        ctx.shadowBlur = 8;
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 5. Draw Markers (Metropolis, Starport, Gateway Rings, Special)
+      for (const key of state.metropolises) {
+        const { bodyId, q, r } = parseHexKey(key);
+        const p = getHexWorldCenter(bodyId, q, r);
+        if (p) drawMetropolisIcon(p.x, p.y);
+      }
+
+      for (const key of state.starports) {
+        const { bodyId, q, r } = parseHexKey(key);
+        const p = getHexWorldCenter(bodyId, q, r);
+        if (p) {
+          const offset = state.metropolises.has(key) ? { x: 11, y: -10 } : { x: 0, y: 0 };
+          drawStarportIcon(p.x + offset.x, p.y + offset.y);
+        }
+      }
+
+      for (const [markers, drawIcon] of [[state.weaponsDepots, drawWeaponsDepotIcon], [state.strongholds, drawStrongholdIcon]]) {
+        for (const key of markers) {
+          const { bodyId, q, r } = parseHexKey(key);
+          const p = getHexWorldCenter(bodyId, q, r);
+          if (p) drawIcon(p.x, p.y);
+        }
+      }
+
+      state.gateways.forEach((gw, idx) => {
+        const p1 = getHexWorldCenter(gw.from.bodyId, gw.from.q, gw.from.r);
+        const p2 = getHexWorldCenter(gw.to.bodyId, gw.to.q, gw.to.r);
+        if (p1) drawGatewayIcon(p1.x, p1.y, gw.color, idx + 1);
+        if (p2) drawGatewayIcon(p2.x, p2.y, gw.color, idx + 1);
+      });
+
+      if (state.pendingGateway) {
+        const p = getHexWorldCenter(state.pendingGateway.bodyId, state.pendingGateway.q, state.pendingGateway.r);
+        if (p) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([4, 3]);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      for (const sp of state.specialMarkers) {
+        const p = getHexWorldCenter(sp.bodyId, sp.q, sp.r);
+        if (p) {
+          const key = hexKey(sp.bodyId, sp.q, sp.r);
+          const hasOther = state.metropolises.has(key) || state.starports.has(key);
+          drawSpecialIcon(p.x + (hasOther ? -11 : 0), p.y + (hasOther ? 10 : 0), sp.label);
+        }
+      }
+
+      // 6. Draw Region Centroid Labels & Impassable Lock Icons (hidden when hideRegionOverlays is true)
+      if (!state.hideRegionOverlays) {
+        for (const region of state.regions) {
+          if (!region.bodyId || region.hexes.size === 0) continue;
+          const body = bodyObjMap.get(region.bodyId);
+          if (!body) continue;
+
+          let sumX = 0, sumY = 0;
+          for (const qr of region.hexes) {
+            const [q, r] = qr.split(',').map(Number);
+            const pos = axialToPixel(q, r, HEX_SIZE);
+            sumX += body.cx + pos.x;
+            sumY += body.cy + pos.y;
+          }
+          const cx = sumX / region.hexes.size;
+          const cy = sumY / region.hexes.size;
+
+          drawRegionLabel(cx, cy, region);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawBackgroundGrid(w, h) {
+      const step = 40;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = (state.camera.x % step); x < w; x += step) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+      }
+      for (let y = (state.camera.y % step); y < h; y += step) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBodyBackdrop(body) {
+      ctx.save();
+      if (body.radius === 0) {
+        // Uninhabitable Gas Giant Anchor
+        const r = 74;
+        const grad = ctx.createRadialGradient(body.cx - 22, body.cy - 22, 10, body.cx, body.cy, r);
+        grad.addColorStop(0, '#38bdf8');
+        grad.addColorStop(0.5, '#1e3a5f');
+        grad.addColorStop(1, '#0f172a');
+
+        ctx.beginPath();
+        ctx.arc(body.cx, body.cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Planetary Ring
+        ctx.beginPath();
+        ctx.ellipse(body.cx, body.cy, r * 1.48, r * 0.34, -0.22, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('GAS GIANT ANCHOR', body.cx, body.cy + r + 24);
+      }
+
+      // Body Title above grid
+      const topY = body.radius === 0 ? body.cy - 98 : body.cy - (body.radius + 0.9) * 1.5 * HEX_SIZE - 26;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 14px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(body.name.toUpperCase(), body.cx, topY);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 10px "JetBrains Mono", monospace';
+      const sub = body.radius === 0 ? 'RADIUS 0 · UNINHABITABLE' : `RADIUS ${body.radius} · ${countBodyHexes(body.id)} HEXES`;
+      ctx.fillText(sub, body.cx, topY + 15);
+      ctx.restore();
+    }
+
+    function countBodyHexes(bodyId) {
+      let c = 0;
+      for (const h of state.hexMap.values()) {
+        if (h.bodyId === bodyId) c++;
+      }
+      return c;
+    }
+
+    function getHexWorldCenter(bodyId, q, r) {
+      const body = state.bodies.find(b => b.id === bodyId);
+      if (!body) return null;
+      const pos = axialToPixel(q, r, HEX_SIZE);
+      return { x: body.cx + pos.x, y: body.cy + pos.y };
+    }
+
+    function drawMetropolisIcon(x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.shadowColor = '#f59e0b';
+      ctx.shadowBlur = 10;
+      // Glowing dome + central spire
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(0, 3, 9, Math.PI, 0);
+      ctx.lineTo(9, 7);
+      ctx.lineTo(-9, 7);
+      ctx.closePath();
+      ctx.fill();
+
+      // Spire
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -11);
+      ctx.lineTo(0, 2);
+      ctx.stroke();
+
+      // Base glow
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(-5, 3, 10, 2.5);
+      ctx.restore();
+    }
+
+    function drawStarportIcon(x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 10;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+
+      // Outer orbit ring
+      ctx.beginPath();
+      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Crosshairs
+      ctx.beginPath();
+      ctx.moveTo(-12, 0); ctx.lineTo(-6, 0);
+      ctx.moveTo(6, 0); ctx.lineTo(12, 0);
+      ctx.moveTo(0, -12); ctx.lineTo(0, -6);
+      ctx.moveTo(0, 6); ctx.lineTo(0, 12);
+      ctx.stroke();
+
+      // Center core
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawWeaponsDepotIcon(x, y, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.shadowColor = '#f97316';
+      ctx.shadowBlur = 10;
+
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(10, 0);
+      ctx.lineTo(0, 10);
+      ctx.lineTo(-10, 0);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(11, 15, 25, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffedd5';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-4.5, -4.5);
+      ctx.lineTo(4.5, 4.5);
+      ctx.moveTo(4.5, -4.5);
+      ctx.lineTo(-4.5, 4.5);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawStrongholdIcon(x, y, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.shadowColor = '#818cf8';
+      ctx.shadowBlur = 10;
+
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(8.5, -6);
+      ctx.lineTo(8.5, 1.5);
+      ctx.quadraticCurveTo(8.5, 7.5, 0, 10.5);
+      ctx.quadraticCurveTo(-8.5, 7.5, -8.5, 1.5);
+      ctx.lineTo(-8.5, -6);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(30, 27, 75, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = '#818cf8';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.strokeStyle = '#e0e7ff';
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-3.5, 1);
+      ctx.lineTo(0, -3);
+      ctx.lineTo(3.5, 1);
+      ctx.moveTo(0, -3);
+      ctx.lineTo(0, 5);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawGatewayIcon(x, y, color, num) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 11, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(11, 15, 25, 0.85)';
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      ctx.fillStyle = color;
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`G${num}`, 0, 0.5);
+      ctx.restore();
+    }
+
+    function drawSpecialIcon(x, y, label) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.shadowColor = '#c084fc';
+      ctx.shadowBlur = 12;
+
+      // 4-point star / diamond beacon
+      ctx.fillStyle = '#c084fc';
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(3.5, -3.5);
+      ctx.lineTo(10, 0);
+      ctx.lineTo(3.5, 3.5);
+      ctx.lineTo(0, 10);
+      ctx.lineTo(-3.5, 3.5);
+      ctx.lineTo(-10, 0);
+      ctx.lineTo(-3.5, -3.5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#faf5ff';
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawRegionLabel(x, y, region) {
+      ctx.save();
+      const text = (region.impassable ? '🔒 ' : '') + (region.name || 'Unnamed');
+      ctx.font = '600 11px "Inter", sans-serif';
+      const metrics = ctx.measureText(text);
+      const padX = 8;
+      const boxW = metrics.width + padX * 2;
+      const boxH = 20;
+
+      // Pill backdrop
+      ctx.fillStyle = 'rgba(11, 15, 25, 0.82)';
+      ctx.strokeStyle = region.impassable ? 'rgba(148, 163, 184, 0.6)' : hexToRgba(region.color, 0.75);
+      ctx.lineWidth = 1.2;
+
+      roundRect(ctx, x - boxW / 2, y - boxH / 2 + 16, boxW, boxH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = region.impassable ? '#cbd5e1' : '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y + 16.5);
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function hexToRgba(hex, alpha) {
+      const c = hex.replace('#', '');
+      const r = parseInt(c.substring(0, 2), 16);
+      const g = parseInt(c.substring(2, 4), 16);
+      const b = parseInt(c.substring(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    // --- UI RENDERING: LEFT SIDEBAR (BODIES) ---
+    function renderBodiesConfig() {
+      document.querySelectorAll('.body-count-btn').forEach(btn => {
+        const count = Number(btn.dataset.count);
+        if (count === state.bodyCount) {
+          btn.className = 'body-count-btn px-2 py-0.5 rounded text-xs font-mono font-semibold bg-amber-500/25 text-amber-300 border border-amber-500/50 transition';
+        } else {
+          btn.className = 'body-count-btn px-2 py-0.5 rounded text-xs font-mono font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition';
+        }
+      });
+
+      const list = document.getElementById('bodies-config-list');
+      list.innerHTML = '';
+
+      for (let i = 0; i < state.bodyCount; i++) {
+        const b = state.bodiesConfig[i];
+        const card = document.createElement('div');
+        card.className = 'p-2.5 rounded-xl bg-[#0b0f19] border border-slate-800 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">${i === 0 ? 'Primary Body' : 'Moon ' + i}</span>
+            <span class="text-[10px] font-mono ${b.radius === 0 ? 'text-amber-400' : 'text-sky-400'}">${b.radius === 0 ? 'Gas Giant (0)' : 'Radius ' + b.radius}</span>
+          </div>
+          <input type="text" data-idx="${i}" value="${escapeHtml(b.name)}"
+            class="body-name-input w-full px-2 py-1 rounded-md bg-[#111827] border border-slate-700 focus:border-sky-400 focus:outline-none text-xs text-slate-100" />
+          <div class="flex items-center gap-2">
+            <input type="range" min="0" max="8" step="1" value="${b.radius}" data-idx="${i}"
+              class="body-radius-slider flex-1 accent-sky-400 cursor-pointer" />
+            <input type="number" min="0" max="8" value="${b.radius}" data-idx="${i}"
+              class="body-radius-num w-12 px-1.5 py-0.5 rounded bg-[#111827] border border-slate-700 text-xs font-mono text-center text-slate-100" />
+          </div>
+        `;
+        list.appendChild(card);
+      }
+
+      list.querySelectorAll('.body-name-input').forEach(inp => {
+        inp.addEventListener('input', e => {
+          const idx = Number(e.target.dataset.idx);
+          state.bodiesConfig[idx].name = e.target.value;
+          if (state.bodies[idx]) {
+            state.bodies[idx].name = e.target.value;
+            draw();
+          }
+        });
+      });
+
+      const syncRadius = (idx, val) => {
+        const r = Math.max(0, Math.min(8, parseInt(val, 10) || 0));
+        state.bodiesConfig[idx].radius = r;
+        renderBodiesConfig();
+      };
+
+      list.querySelectorAll('.body-radius-slider').forEach(inp => {
+        inp.addEventListener('input', e => syncRadius(Number(e.target.dataset.idx), e.target.value));
+      });
+      list.querySelectorAll('.body-radius-num').forEach(inp => {
+        inp.addEventListener('change', e => syncRadius(Number(e.target.dataset.idx), e.target.value));
+      });
+    }
+
+    // --- UI RENDERING: RIGHT SIDEBAR (REGIONS & SPECIALS) ---
+    function renderSidebarRegions() {
+      const list = document.getElementById('region-list');
+      if (!state.regions.length) {
+        list.innerHTML = `
+          <div class="text-center py-8 px-3 text-xs text-slate-500 border border-dashed border-slate-800 rounded-xl">
+            No regions defined yet.<br/>Click <span class="text-sky-400 font-semibold">+ New Region</span> to start combining hexes.
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = '';
+      for (const reg of state.regions) {
+        const isActive = reg.id === state.activeRegionId;
+        const body = state.bodies.find(b => b.id === reg.bodyId);
+        const card = document.createElement('div');
+        card.className = `p-2.5 rounded-xl border transition cursor-pointer ${
+          isActive
+            ? 'bg-slate-800/90 border-sky-400/70 shadow-lg shadow-sky-500/10'
+            : 'bg-[#0b0f19] border-slate-800 hover:border-slate-700'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20" style="background:${reg.color}"></span>
+            <input type="text" value="${escapeHtml(reg.name)}" data-id="${reg.id}"
+              class="reg-name-input flex-1 min-w-0 bg-transparent border-b border-transparent focus:border-sky-400 focus:outline-none text-xs font-semibold text-slate-100 py-0.5" />
+            <button data-id="${reg.id}" title="Delete Region" class="reg-del-btn text-slate-500 hover:text-rose-400 p-1 transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0v14h10V6"/></svg>
+            </button>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span class="font-mono">${body ? body.name : 'Unassigned'} · ${reg.hexes.size} hex${reg.hexes.size === 1 ? '' : 'es'}</span>
+            <label class="flex items-center gap-1.5 cursor-pointer select-none text-slate-300" onclick="event.stopPropagation()">
+              <input type="checkbox" data-id="${reg.id}" class="reg-impass-chk accent-amber-400 rounded" ${reg.impassable ? 'checked' : ''} />
+              <span>Impassable</span>
+            </label>
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          state.activeRegionId = reg.id;
+          setTool('brush');
+          renderSidebarRegions();
+          draw();
+        });
+
+        list.appendChild(card);
+      }
+
+      list.querySelectorAll('.reg-name-input').forEach(inp => {
+        inp.addEventListener('click', e => e.stopPropagation());
+        inp.addEventListener('input', e => {
+          const r = state.regions.find(x => x.id === e.target.dataset.id);
+          if (r) {
+            r.name = e.target.value;
+            draw();
+          }
+        });
+      });
+
+      list.querySelectorAll('.reg-impass-chk').forEach(chk => {
+        chk.addEventListener('change', e => {
+          const r = state.regions.find(x => x.id === e.target.dataset.id);
+          if (r) {
+            r.impassable = e.target.checked;
+            updateStats();
+            draw();
+          }
+        });
+      });
+
+      list.querySelectorAll('.reg-del-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          deleteRegion(e.currentTarget.dataset.id);
+        });
+      });
+    }
+
+    function renderSidebarSpecials() {
+      const list = document.getElementById('special-list');
+      document.getElementById('special-count-badge').textContent = state.specialMarkers.length;
+
+      if (!state.specialMarkers.length) {
+        list.innerHTML = `<div class="text-[11px] text-slate-500 text-center py-3">Use the <span class="text-purple-400">Special</span> tool to place LLM markers.</div>`;
+        return;
+      }
+
+      list.innerHTML = '';
+      for (const sp of state.specialMarkers) {
+        const body = state.bodies.find(b => b.id === sp.bodyId);
+        const item = document.createElement('div');
+        item.className = 'p-2 rounded-lg bg-[#0b0f19] border border-purple-500/30 hover:border-purple-400/60 transition cursor-pointer';
+        item.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-purple-300 truncate">★ ${escapeHtml(sp.label)}</span>
+            <span class="text-[10px] font-mono text-slate-500 shrink-0">(${sp.q},${sp.r})</span>
+          </div>
+          ${sp.note ? `<p class="text-[11px] text-slate-400 mt-1 line-clamp-2">${escapeHtml(sp.note)}</p>` : ''}
+          <div class="text-[10px] font-mono text-slate-500 mt-1">${body ? body.name : sp.bodyId}</div>
+        `;
+        item.addEventListener('click', () => openSpecialModal(hexKey(sp.bodyId, sp.q, sp.r)));
+        list.appendChild(item);
+      }
+    }
+
+    // --- LIVE STATS & RULES ---
+    const LARGE_FACTION_STARTS = [{ factions: 5, metros: 9 }, { factions: 6, metros: 11 }];
+
+    function countStartingMetropolises() {
+      const eligibleRegions = new Set(state.regions.filter(region => !region.impassable).map(region => region.id));
+      for (const { bodyId, q, r, label } of state.specialMarkers) {
+        if (['the sovereign spire', 'automated defense hub'].includes(label.trim().toLowerCase())) {
+          eligibleRegions.delete(state.hexMap.get(hexKey(bodyId, q, r))?.regionId);
+        }
+      }
+      const usedHexes = new Set([...state.starports, ...state.weaponsDepots, ...state.strongholds]);
+      for (const { from, to } of state.gateways) {
+        usedHexes.add(hexKey(from.bodyId, from.q, from.r));
+        usedHexes.add(hexKey(to.bodyId, to.q, to.r));
+      }
+      const startingRegions = new Set();
+      for (const key of state.metropolises) {
+        const region = state.hexMap.get(key)?.regionId;
+        if (eligibleRegions.has(region) && !usedHexes.has(key)) startingRegions.add(region);
+      }
+      return startingRegions.size;
+    }
+
+    function computeStats() {
+      const totalMetros = state.metropolises.size;
+      const startingMetros = countStartingMetropolises();
+      const totalPorts = state.starports.size;
+      const totalGateways = state.gateways.length;
+      const totalSpecial = state.specialMarkers.length;
+      const totalRegions = state.regions.length;
+
+      const totalHexes = state.hexMap.size;
+      let impassableHexes = 0;
+      for (const reg of state.regions) {
+        if (reg.impassable) impassableHexes += reg.hexes.size;
+      }
+      const impassablePct = totalHexes > 0 ? Math.round((impassableHexes / totalHexes) * 100) : 0;
+
+      const standardLimit = Math.min(4, startingMetros, Math.floor((totalMetros + 1) / 2));
+      const maxStartingFactions = LARGE_FACTION_STARTS.findLast(({ metros }) => startingMetros >= metros)?.factions ?? standardLimit;
+
+      return {
+        totalMetros,
+        startingMetros,
+        totalPorts,
+        totalDepots: state.weaponsDepots.size,
+        totalStrongholds: state.strongholds.size,
+        totalGateways,
+        totalSpecial,
+        totalRegions,
+        totalHexes,
+        impassablePct,
+        maxStartingFactions
+      };
+    }
+
+    function updateStats() {
+      const s = computeStats();
+      document.getElementById('stat-metros').textContent = s.totalMetros;
+      document.getElementById('stat-ports').textContent = s.totalPorts;
+      document.getElementById('stat-depots').textContent = s.totalDepots;
+      document.getElementById('stat-strongholds').textContent = s.totalStrongholds;
+      document.getElementById('stat-gateways').textContent = s.totalGateways;
+      document.getElementById('stat-special').textContent = s.totalSpecial;
+      document.getElementById('stat-regions').textContent = s.totalRegions;
+      document.getElementById('stat-impassable').textContent = `${s.impassablePct}%`;
+      document.getElementById('stat-factions').textContent = s.maxStartingFactions;
+      for (const { factions, metros } of LARGE_FACTION_STARTS) {
+        const check = document.getElementById(`stat-${factions}-factions`);
+        const ready = s.startingMetros >= metros;
+        check.textContent = `${factions} factions · ${ready ? 'Ready' : `${s.startingMetros}/${metros} eligible`}`;
+        check.dataset.ready = String(ready);
+      }
+    }
+
+    // --- TOOL SWITCHING ---
+    function getToolStatusText(tool) {
+      if (tool === 'color') {
+        const slotLabel = state.activePaintSlot === 'extra1'
+          ? 'Extra 1'
+          : state.activePaintSlot === 'extra2'
+            ? 'Extra 2'
+            : 'Reset Hex';
+        return `Color Hex (${slotLabel}) — Click/Drag to paint · Right-Click to reset`;
+      }
+      const TOOL_LABELS = {
+        select: 'Select / Inspect Mode',
+        brush: 'Region Brush — Click/Drag to paint · Right-Click to unassign',
+        metro: 'Metropolis Tool — Click hex to toggle Metropolis',
+        port: 'Starport Tool — Click hex to toggle Starport',
+        depot: 'Weapons Depot Tool — Click hex to toggle Weapons Depot',
+        stronghold: 'Stronghold Tool — Click hex to toggle Stronghold',
+        gateway: 'Gateway Tool — Click 2 hexes to link a Gateway pair',
+        special: 'Special Marker Tool — Click hex to place or edit rule marker',
+        eraser: 'Eraser Tool — Click/Drag hex to clear markers, color & region'
+      };
+      return TOOL_LABELS[tool] || tool;
+    }
+
+    function setTool(tool) {
+      state.tool = tool;
+      state.pendingGateway = null;
+      document.querySelectorAll('#toolbar .tool-btn').forEach(btn => {
+        btn.classList.remove('active', 'active-amber', 'active-orange', 'active-indigo', 'active-purple', 'active-rose', 'active-emerald');
+        if (btn.dataset.tool === tool) {
+          if (tool === 'metro') btn.classList.add('active-amber');
+          else if (tool === 'depot') btn.classList.add('active-orange');
+          else if (tool === 'stronghold') btn.classList.add('active-indigo');
+          else if (tool === 'special') btn.classList.add('active-purple');
+          else if (tool === 'eraser') btn.classList.add('active-rose');
+          else if (tool === 'color') btn.classList.add('active-emerald');
+          else btn.classList.add('active');
+        }
+      });
+      document.getElementById('tool-status-text').textContent = getToolStatusText(tool);
+      draw();
+    }
+
+    // --- CANVAS INTERACTION ---
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    canvas.addEventListener('mousedown', e => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      state.lastMouse = { x: e.clientX, y: e.clientY };
+
+      // Middle click or Space+Left click -> Pan
+      if (e.button === 1 || (e.button === 0 && state.spacePressed)) {
+        state.isPanning = true;
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
+
+      const world = screenToWorld(sx, sy);
+      const hitKey = hitTestHex(world.x, world.y);
+
+      if (!hitKey) {
+        if (e.button === 0 && state.tool === 'select') {
+          state.isPanning = true;
+          canvas.style.cursor = 'grabbing';
+        }
+        return;
+      }
+
+      // Right-click in brush or color mode
+      if (e.button === 2) {
+        if (state.tool === 'brush') {
+          state.isPainting = true;
+          state.paintMode = 'remove';
+          removeHexFromRegion(hitKey);
+        } else if (state.tool === 'color') {
+          state.isPainting = true;
+          state.paintMode = 'color-reset';
+          resetHexColorOverride(hitKey);
+        }
+        return;
+      }
+
+      if (e.button !== 0) return;
+
+      switch (state.tool) {
+        case 'select': {
+          const hex = state.hexMap.get(hitKey);
+          if (hex && hex.regionId) {
+            state.activeRegionId = hex.regionId;
+            renderSidebarRegions();
+            draw();
+          }
+          break;
+        }
+        case 'brush':
+          state.isPainting = true;
+          state.paintMode = 'add';
+          assignHexToActiveRegion(hitKey);
+          break;
+        case 'color':
+          state.isPainting = true;
+          state.paintMode = 'color-paint';
+          applyHexColorPaint(hitKey);
+          break;
+        case 'metro':
+          toggleMetropolis(hitKey);
+          break;
+        case 'port':
+          toggleStarport(hitKey);
+          break;
+        case 'depot':
+          toggleStructure(hitKey, state.weaponsDepots, 'weapons depot');
+          break;
+        case 'stronghold':
+          toggleStructure(hitKey, state.strongholds, 'stronghold');
+          break;
+        case 'gateway':
+          handleGatewayClick(hitKey);
+          break;
+        case 'special':
+          openSpecialModal(hitKey);
+          break;
+        case 'eraser':
+          state.isPainting = true;
+          state.paintMode = 'erase';
+          eraseHex(hitKey);
+          break;
+      }
+    });
+
+    window.addEventListener('mousemove', e => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+
+      if (state.isPanning) {
+        state.camera.x += e.clientX - state.lastMouse.x;
+        state.camera.y += e.clientY - state.lastMouse.y;
+        state.lastMouse = { x: e.clientX, y: e.clientY };
+        draw();
+        return;
+      }
+
+      if (e.target === canvas) {
+        const world = screenToWorld(sx, sy);
+        const hitKey = hitTestHex(world.x, world.y);
+
+        if (hitKey !== state.hoveredHexKey) {
+          state.hoveredHexKey = hitKey;
+          updateHoverPill(hitKey);
+          draw();
+        }
+
+        if (state.isPainting && hitKey) {
+          if (state.paintMode === 'add') assignHexToActiveRegion(hitKey);
+          else if (state.paintMode === 'remove') removeHexFromRegion(hitKey);
+          else if (state.paintMode === 'erase') eraseHex(hitKey);
+          else if (state.paintMode === 'color-paint') applyHexColorPaint(hitKey);
+          else if (state.paintMode === 'color-reset') resetHexColorOverride(hitKey);
+        }
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      state.isPanning = false;
+      state.isPainting = false;
+      canvas.style.cursor = state.spacePressed ? 'grab' : 'default';
+    });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+
+      const before = screenToWorld(sx, sy);
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      state.camera.zoom = Math.max(0.25, Math.min(2.5, state.camera.zoom * factor));
+
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      state.camera.x = sx - cx - before.x * state.camera.zoom;
+      state.camera.y = sy - cy - before.y * state.camera.zoom;
+
+      updateZoomLabel();
+      draw();
+    }, { passive: false });
+
+    function updateHoverPill(key) {
+      const pill = document.getElementById('hover-coord-pill');
+      if (!key) {
+        pill.classList.add('hidden');
+        return;
+      }
+      const hex = state.hexMap.get(key);
+      const body = state.bodies.find(b => b.id === hex.bodyId);
+      const reg = hex.regionId ? state.regions.find(r => r.id === hex.regionId) : null;
+      const structure = state.weaponsDepots.has(key) ? 'Weapons Depot' : state.strongholds.has(key) ? 'Stronghold' : '';
+      pill.textContent = [`${body ? body.name : hex.bodyId} · (${hex.q}, ${hex.r})`, reg?.name, structure].filter(Boolean).join(' · ');
+      pill.classList.remove('hidden');
+    }
+
+    function updateZoomLabel() {
+      document.getElementById('zoom-level-label').textContent = `${Math.round(state.camera.zoom * 100)}%`;
+    }
+
+    // --- JSON EXPORT / PREVIEW / IMPORT ---
+    function buildExportObject() {
+      const stats = computeStats();
+      const biomeVal = state.meta.biome === 'Custom'
+        ? (state.meta.customBiome.trim() || 'Custom')
+        : state.meta.biome;
+
+      const mapMarker = (key) => {
+        const { bodyId, q, r } = parseHexKey(key);
+        const hex = state.hexMap.get(key);
+        return { bodyId, q, r, regionId: hex ? hex.regionId : null };
+      };
+
+      return {
+        name: state.meta.name.trim() || 'Unnamed Planet',
+        biome: biomeVal,
+        description: state.meta.description.trim(),
+        maxStartingFactions: stats.maxStartingFactions,
+        stats: {
+          totalMetropolises: stats.totalMetros,
+          startingMetropolises: stats.startingMetros,
+          totalStarports: stats.totalPorts,
+          totalWeaponsDepots: stats.totalDepots,
+          totalStrongholds: stats.totalStrongholds,
+          totalGatewayPairs: stats.totalGateways,
+          totalSpecialMarkers: stats.totalSpecial,
+          totalRegions: stats.totalRegions,
+          totalHexes: stats.totalHexes,
+          impassablePercent: stats.impassablePct
+        },
+        bodies: state.bodies.map(b => ({ id: b.id, name: b.name, radius: b.radius })),
+        regions: state.regions.map(r => ({
+          id: r.id,
+          bodyId: r.bodyId,
+          name: r.name,
+          impassable: r.impassable,
+          color: r.color,
+          hexes: Array.from(r.hexes).map(qr => {
+            const [q, rCoord] = qr.split(',').map(Number);
+            return { q, r: rCoord };
+          })
+        })),
+        markers: {
+          metropolises: Array.from(state.metropolises).map(mapMarker),
+          starports: Array.from(state.starports).map(mapMarker),
+          weaponsDepots: Array.from(state.weaponsDepots).map(mapMarker),
+          strongholds: Array.from(state.strongholds).map(mapMarker),
+          gateways: state.gateways.map(g => ({
+            id: g.id,
+            from: { ...g.from },
+            to: { ...g.to }
+          })),
+          special: state.specialMarkers.map(s => ({
+            id: s.id,
+            bodyId: s.bodyId,
+            q: s.q,
+            r: s.r,
+            label: s.label,
+            note: s.note
+          }))
+        },
+        hexPalette: { ...state.hexPalette },
+        hexColors: { ...state.hexColors }
+      };
+    }
+
+    function readGatewayPairs(gateways, bodies) {
+      if (!Array.isArray(gateways)) throw new Error('Gateways must be a list of pairs.');
+      const used = new Set();
+      return gateways.map((pair, index) => {
+        for (const endpoint of [pair?.from, pair?.to]) {
+          const body = bodies.find(b => b.id === endpoint?.bodyId);
+          if (!body?.radius || !Number.isInteger(endpoint.q) || !Number.isInteger(endpoint.r)
+            || Math.max(Math.abs(endpoint.q), Math.abs(endpoint.r), Math.abs(endpoint.q + endpoint.r)) > body.radius) {
+            throw new Error('Each gateway pair must link two valid hexes.');
+          }
+          const key = hexKey(endpoint.bodyId, endpoint.q, endpoint.r);
+          if (used.has(key)) throw new Error('Each gateway can have only one partner.');
+          used.add(key);
+        }
+        return {
+          id: pair.id || `gw-${index}`,
+          color: GATEWAY_COLORS[index % GATEWAY_COLORS.length],
+          from: pair.from,
+          to: pair.to
+        };
+      });
+    }
+
+    function importFromObject(data) {
+      if (!data || !Array.isArray(data.bodies) || data.bodies.length === 0) {
+        showToast('Invalid JSON format: missing bodies array', 'error');
+        return;
+      }
+
+      const bodies = data.bodies.slice(0, 3).map((b, i) => ({
+        id: b.id || `body-${i + 1}`,
+        name: b.name || `Body ${i + 1}`,
+        radius: Math.max(0, Math.min(8, Number(b.radius) || 0))
+      }));
+      let gateways;
+      try {
+        gateways = readGatewayPairs(data.markers?.gateways ?? [], bodies);
+      } catch (error) {
+        showToast(error.message, 'error');
+        return;
+      }
+
+      // Restore metadata
+      state.meta.name = data.name || 'Imported Planet';
+      state.meta.description = data.description || '';
+      const knownBiomes = ['Desert', 'Oceanic', 'Glacial', 'Volcanic', 'Ecumenopolis', 'Jungle', 'Shattered', 'Gas Giant + Moons'];
+      if (knownBiomes.includes(data.biome)) {
+        state.meta.biome = data.biome;
+        state.meta.customBiome = '';
+      } else {
+        state.meta.biome = 'Custom';
+        state.meta.customBiome = data.biome || '';
+      }
+      syncMetaInputs();
+
+      // Restore bodies
+      state.bodyCount = bodies.length;
+      for (const [i, body] of bodies.entries()) state.bodiesConfig[i] = body;
+      renderBodiesConfig();
+      generateBlankHexes(false);
+
+      // Restore hexPalette (merged with defaults for backwards compatibility)
+      const incomingPal = data.hexPalette && typeof data.hexPalette === 'object' ? data.hexPalette : {};
+      state.hexPalette = {
+        planetClear: incomingPal.planetClear || incomingPal.clear || DEFAULT_HEX_PALETTE.planetClear,
+        planetObstruct: incomingPal.planetObstruct || incomingPal.obstruction || DEFAULT_HEX_PALETTE.planetObstruct,
+        moonClear: incomingPal.moonClear || DEFAULT_HEX_PALETTE.moonClear,
+        moonObstruct: incomingPal.moonObstruct || incomingPal.moonObstruction || DEFAULT_HEX_PALETTE.moonObstruct,
+        extra1: incomingPal.extra1 || DEFAULT_HEX_PALETTE.extra1,
+        extra2: incomingPal.extra2 || DEFAULT_HEX_PALETTE.extra2
+      };
+      syncPaletteInputs();
+
+      // Restore hexColors (only for valid hex keys)
+      state.hexColors = {};
+      if (data.hexColors && typeof data.hexColors === 'object' && !Array.isArray(data.hexColors)) {
+        for (const [k, v] of Object.entries(data.hexColors)) {
+          if (state.hexMap.has(k) && typeof v === 'string') {
+            state.hexColors[k] = v;
+          }
+        }
+      }
+
+      // Restore regions
+      if (Array.isArray(data.regions)) {
+        for (const r of data.regions) {
+          const hexSet = new Set();
+          if (Array.isArray(r.hexes)) {
+            for (const h of r.hexes) {
+              const key = hexKey(r.bodyId, h.q, h.r);
+              if (state.hexMap.has(key)) {
+                hexSet.add(`${h.q},${h.r}`);
+                state.hexMap.get(key).regionId = r.id;
+              }
+            }
+          }
+          state.regions.push({
+            id: r.id,
+            bodyId: r.bodyId,
+            name: r.name || 'Region',
+            impassable: !!r.impassable,
+            color: r.color || REGION_COLORS[state.nextColorIdx++ % REGION_COLORS.length],
+            hexes: hexSet
+          });
+        }
+        state.nextRegionNum = state.regions.length + 1;
+      }
+
+      // Restore markers
+      const m = data.markers || {};
+      for (const type of ['metropolises', 'starports', 'weaponsDepots', 'strongholds']) {
+        if (!Array.isArray(m[type])) continue;
+        for (const marker of m[type]) {
+          if (!marker) continue;
+          const key = hexKey(marker.bodyId, marker.q, marker.r);
+          if (state.hexMap.has(key)) state[type].add(key);
+        }
+      }
+      state.gateways = gateways;
+      if (Array.isArray(m.special)) {
+        m.special.forEach(s => {
+          state.specialMarkers.push({
+            id: s.id || `sp-${Date.now()}-${Math.random()}`,
+            bodyId: s.bodyId,
+            q: s.q,
+            r: s.r,
+            label: s.label || 'Special',
+            note: s.note || ''
+          });
+        });
+      }
+
+      fitCameraToBodies();
+      renderSidebarRegions();
+      renderSidebarSpecials();
+      updateStats();
+      draw();
+      showToast(`Imported "${state.meta.name}" successfully`, 'success');
+    }
+
+    function syncMetaInputs() {
+      document.getElementById('meta-name').value = state.meta.name;
+      document.getElementById('meta-biome').value = state.meta.biome;
+      const customInp = document.getElementById('meta-biome-custom');
+      customInp.value = state.meta.customBiome;
+      customInp.classList.toggle('hidden', state.meta.biome !== 'Custom');
+      document.getElementById('meta-desc').value = state.meta.description;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // --- EVENT LISTENERS ---
+    // Metadata inputs
+    document.getElementById('meta-name').addEventListener('input', e => state.meta.name = e.target.value);
+    document.getElementById('meta-biome').addEventListener('change', e => {
+      state.meta.biome = e.target.value;
+      document.getElementById('meta-biome-custom').classList.toggle('hidden', state.meta.biome !== 'Custom');
+    });
+    document.getElementById('meta-biome-custom').addEventListener('input', e => state.meta.customBiome = e.target.value);
+    document.getElementById('meta-desc').addEventListener('input', e => state.meta.description = e.target.value);
+
+    // Terrain Palette Pickers
+    ['planetClear', 'planetObstruct', 'moonClear', 'moonObstruct', 'extra1', 'extra2'].forEach(slotKey => {
+      document.getElementById(`pal-${slotKey}`).addEventListener('input', e => {
+        state.hexPalette[slotKey] = e.target.value;
+        draw();
+      });
+    });
+
+    // Paint Slot Buttons (Extra 1, Extra 2, Reset Hex)
+    document.querySelectorAll('.paint-slot-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activePaintSlot = btn.dataset.slot;
+        updatePaintSlotUI();
+        setTool('color');
+      });
+    });
+
+    // Clear All Overrides
+    document.getElementById('btn-clear-overrides').addEventListener('click', () => {
+      state.hexColors = {};
+      draw();
+      showToast('Cleared all painted hex color overrides', 'info');
+    });
+
+    // Toggle Region Overlays
+    document.getElementById('btn-toggle-overlays').addEventListener('click', () => {
+      state.hideRegionOverlays = !state.hideRegionOverlays;
+      updateOverlayToggleUI();
+      draw();
+    });
+
+    // Body count selector
+    document.querySelectorAll('.body-count-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.bodyCount = Number(btn.dataset.count);
+        renderBodiesConfig();
+      });
+    });
+
+    // Generate Blank Hexes (with confirmation if edits exist)
+    document.getElementById('btn-generate-hexes').addEventListener('click', () => {
+      if (hasEdits()) {
+        document.getElementById('modal-confirm').classList.remove('hidden');
+      } else {
+        generateBlankHexes(true);
+        showToast('Generated blank hex grids', 'success');
+      }
+    });
+
+    document.getElementById('modal-confirm-cancel').addEventListener('click', () => {
+      document.getElementById('modal-confirm').classList.add('hidden');
+    });
+    document.getElementById('modal-confirm-ok').addEventListener('click', () => {
+      document.getElementById('modal-confirm').classList.add('hidden');
+      generateBlankHexes(true);
+      showToast('Generated fresh blank hex grids', 'success');
+    });
+
+    // Toolbar buttons
+    document.querySelectorAll('#toolbar .tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => setTool(btn.dataset.tool));
+    });
+    document.getElementById('btn-new-region').addEventListener('click', createRegion);
+    document.getElementById('btn-sidebar-new-region').addEventListener('click', createRegion);
+
+    // Zoom controls
+    document.getElementById('btn-zoom-in').addEventListener('click', () => {
+      state.camera.zoom = Math.min(2.5, state.camera.zoom * 1.18);
+      updateZoomLabel();
+      draw();
+    });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => {
+      state.camera.zoom = Math.max(0.25, state.camera.zoom * 0.85);
+      updateZoomLabel();
+      draw();
+    });
+    document.getElementById('btn-reset-view').addEventListener('click', () => {
+      fitCameraToBodies();
+      draw();
+    });
+
+    // JSON Export / View / Import
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const obj = buildExportObject();
+      const jsonStr = JSON.stringify(obj, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const slug = (obj.name || 'planet').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      a.href = url;
+      a.download = `${slug}-map.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported JSON file', 'success');
+    });
+
+    document.getElementById('btn-view-json').addEventListener('click', () => {
+      const obj = buildExportObject();
+      document.getElementById('json-preview-area').value = JSON.stringify(obj, null, 2);
+      document.getElementById('modal-json').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-copy-json').addEventListener('click', () => {
+      const area = document.getElementById('json-preview-area');
+      area.select();
+      try {
+        document.execCommand('copy');
+        showToast('JSON copied to clipboard', 'success');
+      } catch (err) {
+        showToast('Copy failed — please select and copy manually', 'warn');
+      }
+    });
+
+    document.getElementById('modal-json-close').addEventListener('click', () => {
+      document.getElementById('modal-json').classList.add('hidden');
+    });
+    document.getElementById('modal-json-done').addEventListener('click', () => {
+      document.getElementById('modal-json').classList.add('hidden');
+    });
+
+    document.getElementById('btn-import-json').addEventListener('click', () => {
+      document.getElementById('json-import-input').click();
+    });
+
+    document.getElementById('json-import-input').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          importFromObject(parsed);
+        } catch (err) {
+          showToast('Failed to parse JSON file', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        state.spacePressed = true;
+        canvas.style.cursor = 'grab';
+      }
+      const key = e.key.toLowerCase();
+      if (key === 'v') setTool('select');
+      else if (key === 'b') setTool('brush');
+      else if (key === 'c') setTool('color');
+      else if (key === 'm') setTool('metro');
+      else if (key === 's') setTool('port');
+      else if (key === 'w') setTool('depot');
+      else if (key === 'f') setTool('stronghold');
+      else if (key === 'g') setTool('gateway');
+      else if (key === 'x') setTool('special');
+      else if (key === 'e') setTool('eraser');
+      else if (key === 'h') {
+        state.hideRegionOverlays = !state.hideRegionOverlays;
+        updateOverlayToggleUI();
+        draw();
+      } else if (key === 'escape') {
+        state.pendingGateway = null;
+        draw();
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      if (e.code === 'Space') {
+        state.spacePressed = false;
+        canvas.style.cursor = 'default';
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      draw();
+    });
+
+    // --- INITIALIZATION ---
+    window.addEventListener('load', () => {
+      syncMetaInputs();
+      syncPaletteInputs();
+      updatePaintSlotUI();
+      updateOverlayToggleUI();
+      renderBodiesConfig();
+      generateBlankHexes(true);
+    });
+  </script>
+</body>
+</html>

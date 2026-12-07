@@ -34,7 +34,7 @@
 .order-task select { width: 100%; }
 .order-task p { color: var(--muted); font-size: 12px; }
 .fleet-order-list summary { color: var(--muted); cursor: pointer; }
-.fleet-order-list > div { display: grid; gap: 8px; padding-top: 8px; }
+.fleet-order-list > div, .imperial-order-fields { display: grid; gap: 8px; padding-top: 8px; }
 .order-chat { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 8px; }
 .chat-messages { display: grid; gap: 5px; max-height: 160px; overflow: auto; list-style: none; margin: 0; padding: 0; }
 .chat-messages li { background: #152333; border-radius: 4px; padding: 5px; color: #d6e0ed; font-size: 11px; overflow-wrap: anywhere; }
@@ -205,6 +205,10 @@ dialog li + li { margin-top: 8px; }
 .planet-faction-banner { display: grid; place-items: center; padding: 0 6px 0 3px; min-width: 20px; height: 12px;
   clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 50%, 100% 100%, 0 100%);
   background: var(--faction-color, #a7b5c4); color: #111927; font: 800 8px var(--mono); text-shadow: none; }
+.planet-sanctions { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.planet-sanction { padding: 2px 5px; border: 1px solid #e5967c; border-radius: 6px;
+  background: #392323; color: #ffd1be; font: 700 10px var(--mono); text-shadow: none; }
+.planet-sanction.pending { border-style: dashed; }
 .planet-target:hover .planet-name { color: #ffd2a8; }
 .planet-tooltip { position: absolute; bottom: calc(100% + 8px); visibility: hidden; pointer-events: none;
   padding: 9px 11px; border: 1px solid #50647b; border-radius: 8px; background: #111b28;
@@ -214,6 +218,7 @@ dialog li + li { margin-top: 8px; }
 .planet-target:hover .planet-tooltip, .planet-target:focus-visible .planet-tooltip { visibility: visible; }
 .planet-fleet-slot { position: absolute; z-index: 3; transform: translateY(-50%); }
 .planet-fleet-slot.fleet-slot-left { transform: translate(-100%, -50%); }
+.planet-fleet-group { display: flex; gap: 3px; }
 .planet-fleet-marker { pointer-events: auto; }
 #planet-targets[inert] .planet-fleet-marker { pointer-events: none; }
 #surface-scene {

@@ -154,8 +154,8 @@ export function createMapOrders({ map, dialog, status, ghost, getUnits, glyph, o
 export function draftOrders(forms) {
   const units = forms.filter(form => form.stage === 'orders').flatMap(form => [...form.units.values()])
   const moves = new Map(units.filter(unit => unit.read().order?.action === 'move').map(unit => [unit.id, unit.read().order.to]))
-  return units.flatMap(({ id, owner, at, planet, kind, armies, aim, read }) => {
-    const unit = { id, owner, at, planet }
+  return units.flatMap(({ id, owner, at, planet, kind, flagship, armies, aim, read }) => {
+    const unit = { id, owner, at, planet, flagship }
     const order = read().order
     if (!order || order.action === 'hold') return []
     if (kind === 'army') return [{ unit, order }]
