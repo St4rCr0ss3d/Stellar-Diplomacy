@@ -581,8 +581,17 @@ test('planetary model prompts separate Admiral orders from Emperor briefings', (
   assert.match(strategic.content, /You are the Emperor/)
   assert.match(strategic.content, /private solarNotebook, read intelReport/)
   assert.match(strategic.content, /foothold on a world where you own no territory/)
-  assert.match(strategic.content, /behaved across the solar system, year-long non-aggression pacts, and responses to requests/)
-  assert.match(JSON.parse(strategy.content).instructions, /each ID in notePlanets/)
+  const briefing = JSON.parse(strategy.content).instructions
+  assert.match(briefing, /each ID in notePlanets/)
+  assert.match(briefing, /Give your own Admirals concrete local priorities/)
+  assert.match(briefing, /behaved across the solar system, year-long non-aggression pacts, and responses to requests/)
+  const [diplomat, diplomacy] = campaignMessages({ stage: 'imperialConference' }, undefined, true, true)
+  assert.equal(diplomat.content, strategic.content)
+  const conference = JSON.parse(diplomacy.content).instructions
+  assert.match(conference, /Negotiate with rival Emperors/)
+  assert.match(conference, /Every rival sees a broadcast/)
+  assert.match(conference, /You may deliberately bluff/)
+  assert.doesNotMatch(conference, /Give your own Admirals|planetNotes/)
 })
 
 test('notebook intel tracks live fleet, holdings and combat without retaining old alerts', async () => {

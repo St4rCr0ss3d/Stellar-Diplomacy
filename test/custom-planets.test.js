@@ -63,6 +63,85 @@ test('Planet Maker imports recognize weapons depots and strongholds as standard 
     /Stronghold needs its own playable hex/)
 })
 
+test('No Orbital Operations blocks only the marked body, even for flagships and gateway attacks', async () => {
+  const [{ source }] = loadCustomPlanets(['pendulum'])
+  const [first, restricted, last] = source.bodies
+  const region = source.regions.find(entry => entry.bodyId === restricted.id)
+  const marker = { ...region.hexes[0], bodyId: restricted.id, label: 'No Orbital Operations' }
+  const authored = { ...source, name: 'Pelagia', bodies: [{ ...restricted, name: 'Pelagia' }, first, last],
+    markers: { ...source.markers, special: [marker] } }
+  const id = 'import-pelagia'
+  const { source: imported } = preparePlanetImport(authored, id)
+  assert.throws(() => preparePlanetImport({ ...authored, markers: { ...authored.markers, special: [marker, marker] } }, id),
+    /one No Orbital Operations marker per body/)
+  const match = createCampaign(seats.slice(0, 2), { gameType: 'solar', planets: 2, customPlanets: [id, 'pendulum'],
+    maxYears: 2, diplomacy: false }, new Map([[id, imported]]))
+  const { board } = match
+  const [pelagia, other] = board.planets
+  const find = (planet, name) => planet.surface.find(at => board.regions[at].name === name)
+  const closedPort = find(pelagia, 'Slingshot')
+  const moonPort = find(pelagia, 'Inflection')
+  const otherPort = find(other, 'Slingshot')
+  const attacker = army('F1-A1', 'F1', find(pelagia, 'Jump Point B'))
+  const defender = army('F2-A1', 'F2', find(pelagia, 'Jump Point A'))
+  match.openingComplete = true
+  match.armies = [attacker, defender]
+  Object.assign(match.owners, { [find(pelagia, 'North Ridge')]: 'F1', [find(pelagia, 'Safe Haven')]: 'F2',
+    [closedPort]: 'F1', [find(other, 'Inflection')]: 'F1' })
+
+  let rejectedLanding = false
+  await playCampaign(match, (seat, view, error) => {
+    if (view.stage === 'sanction' && seat.id === 'F1') return { sanction: null, flagship: true }
+    if (view.stage === 'deployment') {
+      if (view.year === 1) return { deployments: {} }
+      assert.match(view.planets[0].rules.join(' '), /cannot land on Pelagia/)
+      assert.ok(view.planets[0].neutralLandingSites.some(({ id }) => id === moonPort))
+      assert.ok(!view.planets[0].flagshipPorts?.some(({ id }) => id === closedPort))
+      assert.ok(view.planets[1].neutralLandingSites.some(({ id }) => id === otherPort))
+      const destination = seat.id === 'F1' ? pelagia.id : other.id
+      return { deployments: Object.fromEntries(view.ships.map(ship => [ship, destination])) }
+    }
+    if (view.stage !== 'orders') return campaignDemo(seat, view)
+    if (view.year === 2 && view.turn === 3 && view.planet.id === pelagia.id && seat.id === 'F1') {
+      const walker = view.armies.find(unit => unit.at === moonPort)
+      assert.ok(view.supportable.includes(walker.id))
+      return { ...hold(view), missions: [{ id: view.availableShips[0], action: 'support', target: walker.id }] }
+    }
+    if (view.year !== 2 || view.turn !== 1) return hold(view)
+    if (view.planet.id === other.id) return { ...hold(view), missions: [{ id: view.availableShips[0], action: 'land', target: otherPort }] }
+    assert.match(view.planet.rules.join(' '), /support attacks into it/)
+    assert.equal(view.regions.find(({ id }) => id === closedPort).orbitalBlocked, true)
+    assert.equal(view.regions.find(({ id }) => id === moonPort).orbitalBlocked, undefined)
+    if (seat.id !== 'F1') return hold(view)
+    const [flagship] = view.flagships
+    const regular = view.availableShips.find(id => id !== flagship)
+    assert.ok(view.supportable.includes(attacker.id))
+    assert.ok(!view.supportable.includes(defender.id))
+    for (const landingSites of [view.landingSites, view.flagshipLandingSites]) {
+      assert.ok(landingSites.includes(moonPort))
+      assert.ok(!landingSites.includes(closedPort))
+    }
+    if (!error) return { ...hold(view), missions: [{ id: flagship, action: 'land', target: closedPort }] }
+    assert.match(error, /vacant site/)
+    rejectedLanding = true
+    const orders = hold(view).orders.map(order => order.id === attacker.id ? { ...order, action: 'move', to: defender.at } : order)
+    return { orders, missions: [{ id: regular, action: 'support', target: attacker.id }, { id: flagship, action: 'land', target: moonPort }] }
+  })
+  assert.equal(match.status, 'finished', match.events.at(-1)?.message)
+  assert.ok(rejectedLanding)
+  assert.ok(!match.events.some(event => event.type === 'fallback'))
+  const firstTransit = event => event.year === 2 && event.turn === 1
+  const { outcomes, blockedOrbitalSupport } = match.events.find(event => firstTransit(event) && event.type === 'moves')
+  assert.deepEqual(blockedOrbitalSupport, [{ unit: attacker.id, at: defender.at }])
+  assert.equal(outcomes.find(({ unit }) => unit.id === attacker.id).result, 'blocked')
+  const { landings, ships } = match.events.find(event => firstTransit(event) && event.type === 'missions')
+  assert.deepEqual(landings.map(({ unit }) => [unit.at, !!unit.elite]).sort(), [[moonPort, true], [otherPort, false]].sort())
+  assert.ok(!ships.some(ship => ship.target === attacker.id))
+  const moonWalker = landings.find(({ unit }) => unit.at === moonPort).unit
+  const later = match.events.find(event => event.type === 'missions' && event.year === 2 && event.turn === 3)
+  assert.ok(later.ships.some(ship => ship.mission === 'support' && ship.target === moonWalker.id))
+})
+
 test('Umbria hides enemy ground activity across the planet while resolving blind orders', async () => {
   const match = createCampaign(seats.slice(0, 2), { planets: 1, customPlanets: ['umbria'], maxYears: 1, diplomacy: false })
   const { board } = match
