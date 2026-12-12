@@ -3,6 +3,7 @@ import { planetBiome, terrainColors } from './terrain.js'
 import { gatewayConnections, gatewayPairs, regionCenter, surfaceIcon } from './surface-markers.js'
 import { showDecision } from './human-orders.js'
 import { createMapOrders, draftOrders, revealedOrders } from './order-map.js'
+import { campaignCue, createGameSound } from './game-sound.js'
 
 const $ = id => document.getElementById(id)
 const svgNS = 'http://www.w3.org/2000/svg'
@@ -37,8 +38,9 @@ let busy = false
 let listedReplays = []
 let view = 'orbit'
 let activeVisit
-let audio
+const sound = createGameSound()
 let soundEnabled = false
+let soundCursor
 let screen = 'title'
 let lobbySession
 let lobbyState
@@ -52,7 +54,7 @@ const factionNames = []
 
 const orrery = createOrrery({
   canvas: $('orrery'), targets: $('planet-targets'), surface: $('surface-scene'),
-  onPlanet: id => visitPlanet(id), onLock: () => { setView('surface'); playLock() },
+  onPlanet: id => visitPlanet(id), onLock: () => { setView('surface'); sound.play('scan') },
 })
 
 function node(tag, text, className) {
@@ -91,7 +93,11 @@ function unitGlyph(unit) {
 
 const mapOrders = createMapOrders({
   map: $('campaign-map'), dialog: $('map-order-dialog'), status: $('map-order-status'), ghost: $('map-order-ghost'),
-  getUnits: () => $('lock-orders').disabled ? new Map() : activeMapUnits(), glyph: unitGlyph, onChange: render,
+  getUnits: () => $('lock-orders').disabled ? new Map() : activeMapUnits(), glyph: unitGlyph,
+  onChange() {
+    sound.play('order')
+    render()
+  },
 })
 
 function activeMapUnits() {
@@ -147,6 +153,8 @@ function clearPlayerView() {
   orrery.setFleetMarkers()
   snapToView()
   for (const id of ['order-tasks', 'events', 'dispatches', 'hex-map', 'orbital']) $(id).replaceChildren()
+  $('system-message-form').reset()
+  $('system-recipient').replaceChildren()
   $('viewport').classList.add('view-cleared')
   report()
 }
@@ -156,6 +164,7 @@ function returnToMainMenu({ discardLobby = false } = {}) {
   lobbySession = undefined
   lobbyState = undefined
   seatId = undefined
+  soundCursor = undefined
   clearPlayerView()
   $('decision-panel').hidden = true
   $('replay').value = ''
@@ -280,6 +289,7 @@ async function refreshLobby() {
   match = { ...next.match, events: [...(match?.events ?? []), ...next.match.events] }
   const tasksChanged = renderHumanDecisions()
   if (redraw || tasksChanged) showMatch(tasksChanged)
+  playGameUpdates('lobby:' + session.code, next.match.events)
 }
 
 async function enterLobby(session) {
@@ -289,6 +299,7 @@ async function enterLobby(session) {
   lobbyState = undefined
   lobbyOverview = false
   previousLocalSeat = undefined
+  soundCursor = undefined
   showingPreview = false
   clearPlayerView()
   showScreen('lobby')
@@ -349,6 +360,7 @@ async function visitPlanet(planet, region) {
   try {
     if (view === 'surface') {
       setView('orbit')
+      sound.play('lift')
       await orrery.flightTo(worldId, false)
     }
     if (activeVisit === visit && planet) {
@@ -356,7 +368,10 @@ async function visitPlanet(planet, region) {
       regionId = region
       render()
       await orrery.flightTo(planet, true)
-      if (activeVisit === visit) setView('surface')
+      if (activeVisit === visit && view !== 'surface') {
+        setView('surface')
+        sound.play('scan')
+      }
     }
   } finally {
     if (activeVisit === visit) {
@@ -374,20 +389,14 @@ async function visitPlanet(planet, region) {
   }
 }
 
-function playLock() {
-  if (!soundEnabled || audio?.state !== 'running') return
-  const start = audio.currentTime
-  const oscillator = audio.createOscillator()
-  const level = audio.createGain()
-  oscillator.type = 'sine'
-  oscillator.frequency.setValueAtTime(104, start)
-  oscillator.frequency.exponentialRampToValueAtTime(178, start + .18)
-  level.gain.setValueAtTime(.001, start)
-  level.gain.exponentialRampToValueAtTime(.095, start + .085)
-  level.gain.exponentialRampToValueAtTime(.001, start + .36)
-  oscillator.connect(level).connect(audio.destination)
-  oscillator.start(start)
-  oscillator.stop(start + .37)
+function playGameUpdates(key, events) {
+  const last = events.at(-1)?.seq
+  if (last === undefined) return
+  const previous = soundCursor?.key === key ? soundCursor.seq : last
+  soundCursor = { key, seq: Math.max(last, previous) }
+  if (screen === 'game' && !replay && position === null && !showingPreview && last > previous) {
+    sound.play(campaignCue(events.filter(event => event.seq > previous)))
+  }
 }
 
 function regionName(board, at) {
@@ -785,6 +794,8 @@ function logText(state, event, world) {
   if (event.type === 'sanctions') return event.sanctions.map(({ from, target, planet }) =>
     name(from) + ' barred ' + name(target) + ' from deploying regular starships to ' + planetName(planet))
   if (event.type === 'flagshipOrders') return event.factions.map(id => name(id) + ' commissioned a flagship for Year ' + event.forYear)
+  if (event.type === 'flagshipSalvage') return event.awards.filter(({ planet }) => !world || planet === world)
+    .map(({ owner, planet }) => `${name(owner)} restored a flagship at ${planetName(planet)} for Year ${event.forYear}.`)
   if (event.type === 'eliteTraining') return event.units.filter(unit => !world || atWorld(unit.at))
     .map(unit => name(unit.owner) + ' trained ' + unit.id + ' as an elite at ' + place(unit.at))
   if (event.type === 'message') return [name(event.from) + ' → ' + (event.to === 'all' ? 'Everyone' : name(event.to)) + ' · ' + event.message]
@@ -863,6 +874,39 @@ function renderImperialOrders(state, events, year) {
   $('sanctions').replaceChildren(...rows)
 }
 
+function renderDiplomacy(source, visibleEvents, planet, year, frame) {
+  const systemwide = source.conflict === 'human'
+  const panel = $('diplomacy-panel')
+  panel.hidden = systemwide && (!source.diplomacy || source === preview)
+  panel.classList.toggle('surface-only', !systemwide)
+  panel.inert = panel.hidden || (!systemwide && view === 'orbit')
+  $('diplomacy-title').textContent = systemwide ? 'System diplomacy' : 'Local diplomacy'
+  $('diplomacy-world').textContent = (systemwide ? '' : planet.name + ' · ') + 'Year ' + year
+
+  const composing = systemwide && !panel.hidden && seatId && lobbySession && !replay && !frame && source.status === 'running'
+  $('system-message-form').hidden = !composing
+  const recipient = $('system-recipient')
+  if (composing && !recipient.options.length) {
+    recipient.replaceChildren(new Option('Public broadcast', 'all'), ...source.seats.filter(seat => seat.id !== seatId)
+      .map(seat => new Option('Private to ' + seat.name, seat.id)))
+  }
+
+  const dispatches = (systemwide ? source.events : visibleEvents).filter(event => event.type === 'message'
+    && (systemwide ? !event.planet && (!frame || event.seq <= frame.seq) : event.planet === planet.id))
+    .slice(systemwide ? -16 : -8).reverse()
+  const list = $('dispatches')
+  const name = id => source.seats.find(seat => seat.id === id)?.name ?? id
+  const entries = dispatches.map(event => [[name(event.from), event.to === 'all' ? 'Public' : name(event.to)].join(' → '), event.message])
+  const key = JSON.stringify([systemwide, entries])
+  if (list.dataset.content === key && list.firstChild) return
+  list.dataset.content = key
+  list.replaceChildren(...(entries.length ? entries.map(([address, message]) => {
+    const row = node('article', undefined, 'dispatch')
+    row.append(node('b', address), node('p', message))
+    return row
+  }) : [node('p', systemwide ? 'No system dispatches yet.' : 'No local dispatches yet.', 'empty')]))
+}
+
 function renderFleetTray(state, planet, onSurface, orderUnits) {
   const bar = $('orbital')
   const assigning = !onSurface && orderUnits.size > 0
@@ -914,7 +958,8 @@ function renderFleetTray(state, planet, onSurface, orderUnits) {
     const faction = state.seats.find(seat => seat.id === ship.owner)
     const original = state.seats.find(seat => seat.id === ship.originalOwner)
     const label = order?.label ?? `${faction?.name ?? 'Unknown faction'} ${ship.flagship ? 'flagship' : 'starship'}`
-    const tooltip = [label, ship.id, ship.mission, original && `Original faction · ${original.name}`].filter(Boolean).join(' · ')
+    const tooltip = [label, ship.id, ship.salvage && 'Restored from the wrecks', ship.mission,
+      original && `Original faction · ${original.name}`].filter(Boolean).join(' · ')
     const tag = node(order ? 'button' : 'span', undefined, 'fleet-tag')
     tag.title = tooltip
     tag.append(unitGlyph({ kind: 'ship', flagship: ship.flagship, color: faction?.color ?? '#bed1e3' }))
@@ -956,7 +1001,7 @@ function render() {
   const turn = frame?.turn ?? source.turn
   const date = 'Year ' + year + (turn ? ' · Turn ' + turn + ' of 4' : '')
   const visibleEvents = source.events.filter(event => event.year === year && (!frame || event.seq <= frame.seq))
-  const imperialOrders = source.events.filter(event => ['sanctions', 'flagshipOrders'].includes(event.type)
+  const imperialOrders = source.events.filter(event => ['sanctions', 'flagshipOrders', 'flagshipSalvage'].includes(event.type)
     && (!frame || event.seq <= frame.seq) && (event.forYear === year || event.forYear === year + 1))
   const planetSanctions = imperialOrders.filter(event => event.type === 'sanctions').flatMap(({ forYear, sanctions }) =>
     sanctions.map(order => ({ ...order, forYear })))
@@ -1017,14 +1062,7 @@ function render() {
     : 'Drag starships between planets and the reserve. A fleet icon moves one ship at a time.'
   mapOrders.refresh()
   renderImperialOrders(state, imperialOrders, year)
-  const dispatches = visibleEvents.filter(event => event.type === 'message' && event.planet === worldId).slice(-8).reverse()
-  $('diplomacy-world').textContent = planet.name + ' · Year ' + year
-  $('dispatches').replaceChildren(...(dispatches.length ? dispatches.map(event => {
-    const row = node('article', undefined, 'dispatch')
-    const recipient = event.to === 'all' ? 'Public' : name(event.to)
-    row.append(node('b', name(event.from) + ' → ' + recipient), node('p', event.message))
-    return row
-  }) : [node('p', 'No local dispatches yet.', 'empty')]))
+  renderDiplomacy(source, visibleEvents, planet, year, frame)
   $('playback').hidden = frames.length < 2 || (!!lobbySession && live)
   $('playback-period').textContent = date
   $('frames').setAttribute('aria-valuetext', date)
@@ -1043,7 +1081,8 @@ function render() {
       const fallbackPhase = event.type === 'fallback' ? event.phase
         ?? ({ imperialConference: 'Imperial deliberations', briefings: 'Admiral briefings' }[event.stage]) : undefined
       const imperialLabel = event.type === 'sanctions' ? 'Sanctions · Year ' + event.forYear
-        : event.type === 'flagshipOrders' ? 'Flagships · Year ' + event.forYear : undefined
+        : event.type === 'flagshipOrders' ? 'Flagships · Year ' + event.forYear
+          : event.type === 'flagshipSalvage' ? 'Flagship salvage · Year ' + event.forYear : undefined
       const label = fallbackPhase ?? imperialLabel ?? labels[event.type] ?? (event.round
         ? (event.planet ? period : 'Imperial deliberations') + ' · Round ' + event.round : period)
       return logText(state, event, onSurface ? worldId : undefined).map(text => ({ text, label }))
@@ -1085,6 +1124,7 @@ function updateSeats() {
   if (mode.selectedOptions[0]?.disabled) mode.value = hasModels ? 'agentic' : 'human'
   const models = mode.value !== 'human'
   const human = mode.value !== 'agentic'
+  $('diplomacy-setting-label').textContent = mode.value === 'human' ? 'System diplomacy' : 'Planet diplomacy'
   const seatPicker = $('seats')
   const limit = models ? setup.configured.length : setup.factionNames.length
   const count = Math.min(Number(seatPicker.value), limit)
@@ -1178,6 +1218,7 @@ async function poll() {
       }
       if (match?.saveError) report(match.saveError)
       if (!replay && (update?.events.length || previous?.status !== match?.status)) showMatch()
+      if (update) playGameUpdates('match:' + update.id, update.events)
     }
   } catch (error) {
     if (screen === 'lobby') $('lobby-status').textContent = error.message
@@ -1209,6 +1250,7 @@ form.addEventListener('submit', async event => {
       }
       match = await request('/match', options)
       showingPreview = false
+      playGameUpdates('match:' + match.id, match.events)
     }
     replay = undefined
     position = null
@@ -1260,20 +1302,21 @@ $('setting-tilt').addEventListener('input', event => {
 })
 $('back-to-system').addEventListener('click', () => visitPlanet(null))
 compactMap.addEventListener('change', fitSurfaceMap)
-async function setSound(enabled) {
-  const Audio = window.AudioContext ?? window.webkitAudioContext
-  if (enabled && Audio) {
-    audio ??= new Audio()
-    await audio.resume().catch(() => {})
-    soundEnabled = audio.state === 'running'
-  } else soundEnabled = false
+async function setSound(enabled, confirm = true) {
+  soundEnabled = await sound.setEnabled(enabled)
   $('sound').textContent = soundEnabled ? 'Sound on' : 'Sound off'
   $('sound').setAttribute('aria-pressed', soundEnabled)
   $('setting-sound').checked = soundEnabled
   localStorage.setItem('stellar-sound', String(soundEnabled))
+  if (confirm && soundEnabled) sound.play('enabled')
 }
 $('sound').addEventListener('click', () => setSound(!soundEnabled))
 $('setting-sound').addEventListener('change', event => setSound(event.target.checked))
+document.addEventListener('click', event => {
+  if (!event.target.closest('#sound, #setting-sound') && !soundEnabled && localStorage.getItem('stellar-sound') === 'true') {
+    void setSound(true, false)
+  }
+}, { capture: true, once: true })
 $('settings-menu').addEventListener('click', () => $('settings-dialog').showModal())
 $('create-skirmish').addEventListener('click', () => {
   lobbySession = undefined
@@ -1282,7 +1325,6 @@ $('create-skirmish').addEventListener('click', () => {
   showingPreview = true
   clearPlayerView()
   showMatch()
-  if (localStorage.getItem('stellar-sound') === 'true' && !soundEnabled) void setSound(true)
 })
 $('title-link').addEventListener('click', event => {
   event.preventDefault()
@@ -1358,6 +1400,7 @@ $('orders-form').addEventListener('submit', async event => {
   try {
     const answers = Object.fromEntries([...taskForms].map(([id, form]) => [id, form.read()]))
     await lobbyRequest('orders', { seat: seatId, answers })
+    sound.play('locked')
     report()
     if (lobbyState.allowed.length > 1) {
       previousLocalSeat = seatId
@@ -1376,9 +1419,25 @@ $('orders-form').addEventListener('submit', async event => {
 })
 $('order-tasks').addEventListener('change', event => {
   if (event.target.matches('select[data-order-input]')) {
+    sound.play('order')
     mapOrders.reset()
     render()
   }
+})
+$('system-message-form').addEventListener('submit', async event => {
+  event.preventDefault()
+  const form = event.currentTarget
+  const send = $('send-system-message')
+  const input = $('system-message')
+  const draft = input.value
+  if (form.hidden || send.disabled || !draft.trim()) return
+  const session = lobbySession
+  const seat = seatId
+  send.disabled = true
+  try {
+    if (await sendLobbyMessage(undefined, $('system-recipient').value, draft) && session === lobbySession && seat === seatId
+      && input.value === draft) input.value = ''
+  } finally { send.disabled = false }
 })
 $('rules').addEventListener('click', () => $('rulebook').showModal())
 for (const id of ['game-type', 'mode', 'seats', 'planets']) $(id).addEventListener('change', updateSeats)

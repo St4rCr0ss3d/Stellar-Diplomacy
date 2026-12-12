@@ -1,0 +1,779 @@
+{
+  "name": "Graveyard of Kings",
+  "biome": "Tomb World",
+  "description": "Above this Tomb World, the moon Ossuary was once the center of a great battle. Most of the wrecks are picked-over scrap—but a few still hold something worth recovering.",
+  "maxStartingFactions": 3,
+  "stats": {
+    "totalMetropolises": 6,
+    "startingMetropolises": 6,
+    "totalStarports": 2,
+    "totalWeaponsDepots": 2,
+    "totalStrongholds": 1,
+    "totalGatewayPairs": 2,
+    "totalSpecialMarkers": 2,
+    "totalRegions": 21,
+    "totalHexes": 98,
+    "impassablePercent": 40
+  },
+  "bodies": [
+    {
+      "id": "body-1",
+      "name": "Graveyard of Kings",
+      "radius": 4
+    },
+    {
+      "id": "body-2",
+      "name": "Ossuary",
+      "radius": 3
+    }
+  ],
+  "regions": [
+    {
+      "id": "reg-1797111894822-149",
+      "bodyId": "body-2",
+      "name": "Eternity Bow",
+      "impassable": false,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": -1,
+          "r": -2
+        },
+        {
+          "q": 0,
+          "r": -3
+        },
+        {
+          "q": 1,
+          "r": -3
+        },
+        {
+          "q": 0,
+          "r": -2
+        },
+        {
+          "q": 0,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1797111902134-611",
+      "bodyId": "body-2",
+      "name": "Eternity Stern",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 2
+        },
+        {
+          "q": -2,
+          "r": 3
+        },
+        {
+          "q": -1,
+          "r": 2
+        },
+        {
+          "q": 0,
+          "r": 1
+        },
+        {
+          "q": 0,
+          "r": 2
+        },
+        {
+          "q": 1,
+          "r": 1
+        },
+        {
+          "q": 2,
+          "r": 0
+        },
+        {
+          "q": 2,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1797112053492-105",
+      "bodyId": "body-2",
+      "name": "Liquidator Tunnels",
+      "impassable": false,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": -3,
+          "r": 1
+        },
+        {
+          "q": -2,
+          "r": 0
+        },
+        {
+          "q": -3,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1797112077841-313",
+      "bodyId": "body-2",
+      "name": "Charred Grounds",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": -2,
+          "r": -1
+        },
+        {
+          "q": -1,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1797112083983-855",
+      "bodyId": "body-2",
+      "name": "Cruiser Husk",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": -3,
+          "r": 3
+        },
+        {
+          "q": -3,
+          "r": 2
+        },
+        {
+          "q": -2,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1797112087198-598",
+      "bodyId": "body-2",
+      "name": "Solumn Mountains",
+      "impassable": true,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": -1,
+          "r": 1
+        },
+        {
+          "q": -1,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1797112152097-1",
+      "bodyId": "body-2",
+      "name": "Gravekeeper Cottages",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": 1,
+          "r": 2
+        },
+        {
+          "q": 0,
+          "r": 3
+        },
+        {
+          "q": -1,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1797112163932-169",
+      "bodyId": "body-2",
+      "name": "Scarred Basin",
+      "impassable": false,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": 1,
+          "r": 0
+        },
+        {
+          "q": 1,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1797112409792-790",
+      "bodyId": "body-2",
+      "name": "Salvagable Wrecks",
+      "impassable": false,
+      "color": "#84cc16",
+      "hexes": [
+        {
+          "q": 3,
+          "r": 0
+        },
+        {
+          "q": 3,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1797112420115-58",
+      "bodyId": "body-2",
+      "name": "Silent Forest",
+      "impassable": false,
+      "color": "#fb923c",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -1
+        },
+        {
+          "q": 3,
+          "r": -2
+        },
+        {
+          "q": 2,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1797112425586-557",
+      "bodyId": "body-2",
+      "name": "Looter Hideaway",
+      "impassable": false,
+      "color": "#22d3ee",
+      "hexes": [
+        {
+          "q": 1,
+          "r": -2
+        },
+        {
+          "q": 2,
+          "r": -3
+        },
+        {
+          "q": 3,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1797113470726-457",
+      "bodyId": "body-1",
+      "name": "Imperial Cathedral",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": -3,
+          "r": -1
+        },
+        {
+          "q": -3,
+          "r": 0
+        },
+        {
+          "q": -3,
+          "r": 1
+        },
+        {
+          "q": -4,
+          "r": 1
+        },
+        {
+          "q": -4,
+          "r": 0
+        },
+        {
+          "q": -2,
+          "r": -1
+        },
+        {
+          "q": -2,
+          "r": 1
+        },
+        {
+          "q": -1,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1797113520799-777",
+      "bodyId": "body-1",
+      "name": "Sealed Tombs",
+      "impassable": true,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": 1,
+          "r": -3
+        },
+        {
+          "q": 1,
+          "r": -2
+        },
+        {
+          "q": 0,
+          "r": 3
+        },
+        {
+          "q": 1,
+          "r": 2
+        },
+        {
+          "q": 3,
+          "r": -3
+        },
+        {
+          "q": 3,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1797113542376-460",
+      "bodyId": "body-1",
+      "name": "Courtyard",
+      "impassable": false,
+      "color": "#22d3ee",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 0
+        },
+        {
+          "q": -1,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1797113583092-441",
+      "bodyId": "body-1",
+      "name": "Bell Tower",
+      "impassable": false,
+      "color": "#c084fc",
+      "hexes": [
+        {
+          "q": 3,
+          "r": 1
+        },
+        {
+          "q": 3,
+          "r": 0
+        },
+        {
+          "q": 4,
+          "r": -1
+        },
+        {
+          "q": 2,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1797113586636-540",
+      "bodyId": "body-1",
+      "name": "Pensive Path",
+      "impassable": false,
+      "color": "#4ade80",
+      "hexes": [
+        {
+          "q": 1,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1797113590537-800",
+      "bodyId": "body-1",
+      "name": "South Crypts",
+      "impassable": false,
+      "color": "#f87171",
+      "hexes": [
+        {
+          "q": 2,
+          "r": 1
+        },
+        {
+          "q": 1,
+          "r": 1
+        },
+        {
+          "q": 0,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1797113595055-953",
+      "bodyId": "body-1",
+      "name": "North Crypts",
+      "impassable": false,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": 3,
+          "r": -1
+        },
+        {
+          "q": 2,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1797113606235-318",
+      "bodyId": "body-1",
+      "name": "Wake",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": 4,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1797113713788-254",
+      "bodyId": "body-1",
+      "name": "Ashen Fields",
+      "impassable": true,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": 0,
+          "r": -1
+        },
+        {
+          "q": 0,
+          "r": -2
+        },
+        {
+          "q": -1,
+          "r": -2
+        },
+        {
+          "q": -2,
+          "r": -2
+        },
+        {
+          "q": -1,
+          "r": -3
+        },
+        {
+          "q": 0,
+          "r": -3
+        },
+        {
+          "q": 0,
+          "r": -4
+        },
+        {
+          "q": 1,
+          "r": -4
+        },
+        {
+          "q": 2,
+          "r": -4
+        },
+        {
+          "q": 2,
+          "r": -3
+        },
+        {
+          "q": 2,
+          "r": -2
+        },
+        {
+          "q": 3,
+          "r": -4
+        },
+        {
+          "q": 4,
+          "r": -4
+        },
+        {
+          "q": 4,
+          "r": -3
+        },
+        {
+          "q": 4,
+          "r": -2
+        },
+        {
+          "q": 2,
+          "r": 2
+        },
+        {
+          "q": 1,
+          "r": 3
+        },
+        {
+          "q": 0,
+          "r": 4
+        },
+        {
+          "q": -1,
+          "r": 4
+        },
+        {
+          "q": -2,
+          "r": 4
+        },
+        {
+          "q": -1,
+          "r": 3
+        },
+        {
+          "q": 0,
+          "r": 2
+        },
+        {
+          "q": -3,
+          "r": 4
+        },
+        {
+          "q": -4,
+          "r": 4
+        },
+        {
+          "q": -3,
+          "r": 3
+        },
+        {
+          "q": -2,
+          "r": 2
+        },
+        {
+          "q": -1,
+          "r": 1
+        },
+        {
+          "q": -3,
+          "r": 2
+        },
+        {
+          "q": -4,
+          "r": 2
+        },
+        {
+          "q": -4,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1797113816798-967",
+      "bodyId": "body-1",
+      "name": "Looted Tomb",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 3
+        },
+        {
+          "q": -1,
+          "r": 2
+        }
+      ]
+    }
+  ],
+  "markers": {
+    "metropolises": [
+      {
+        "bodyId": "body-2",
+        "q": -3,
+        "r": 0,
+        "regionId": "reg-1797112053492-105"
+      },
+      {
+        "bodyId": "body-2",
+        "q": 2,
+        "r": -3,
+        "regionId": "reg-1797112425586-557"
+      },
+      {
+        "bodyId": "body-2",
+        "q": -1,
+        "r": 3,
+        "regionId": "reg-1797112152097-1"
+      },
+      {
+        "bodyId": "body-2",
+        "q": 2,
+        "r": -1,
+        "regionId": "reg-1797112420115-58"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -3,
+        "r": 0,
+        "regionId": "reg-1797113470726-457"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 3,
+        "r": 0,
+        "regionId": "reg-1797113583092-441"
+      }
+    ],
+    "starports": [
+      {
+        "bodyId": "body-2",
+        "q": -3,
+        "r": 2,
+        "regionId": "reg-1797112083983-855"
+      },
+      {
+        "bodyId": "body-2",
+        "q": 3,
+        "r": -1,
+        "regionId": "reg-1797112409792-790"
+      }
+    ],
+    "weaponsDepots": [
+      {
+        "bodyId": "body-2",
+        "q": -3,
+        "r": 1,
+        "regionId": "reg-1797112053492-105"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -1,
+        "r": 2,
+        "regionId": "reg-1797113816798-967"
+      }
+    ],
+    "strongholds": [
+      {
+        "bodyId": "body-2",
+        "q": -2,
+        "r": 0,
+        "regionId": "reg-1797112053492-105"
+      }
+    ],
+    "gateways": [
+      {
+        "id": "gw-1797113506056",
+        "from": {
+          "bodyId": "body-2",
+          "q": 0,
+          "r": 3
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": -4,
+          "r": 0
+        }
+      },
+      {
+        "id": "gw-1797113611155",
+        "from": {
+          "bodyId": "body-2",
+          "q": -2,
+          "r": -1
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": 4,
+          "r": 0
+        }
+      }
+    ],
+    "special": [
+      {
+        "id": "sp-1797112689776",
+        "bodyId": "body-2",
+        "q": 0,
+        "r": -3,
+        "label": "Flagship Eternity",
+        "note": "Controlling both the Bow and Stern at year end grants the user a free flagship."
+      },
+      {
+        "id": "sp-1797112706007",
+        "bodyId": "body-2",
+        "q": 0,
+        "r": 1,
+        "label": "Flagship Eternity",
+        "note": "Controlling both the Bow and Stern at year end grants the user a free flagship."
+      }
+    ]
+  },
+  "hexPalette": {
+    "planetClear": "#111827",
+    "planetObstruct": "#232934",
+    "moonClear": "#2b1818",
+    "moonObstruct": "#000f24",
+    "extra1": "#666666",
+    "extra2": "#383838"
+  },
+  "hexColors": {
+    "body-1:-1,-1": "extra1",
+    "body-1:-2,-1": "extra1",
+    "body-1:-3,-1": "extra1",
+    "body-1:-4,0": "extra1",
+    "body-1:-3,0": "extra1",
+    "body-1:-4,1": "extra1",
+    "body-1:-3,1": "extra1",
+    "body-1:-2,1": "extra1",
+    "body-2:-1,-2": "extra1",
+    "body-2:0,-3": "extra1",
+    "body-2:1,-3": "extra1",
+    "body-2:0,-2": "extra1",
+    "body-2:0,-1": "extra1",
+    "body-2:0,1": "extra1",
+    "body-2:0,2": "extra1",
+    "body-2:-1,2": "extra1",
+    "body-2:-2,2": "extra1",
+    "body-2:-2,3": "extra1",
+    "body-2:1,1": "extra1",
+    "body-2:2,0": "extra1",
+    "body-2:2,1": "extra1",
+    "body-1:4,-1": "extra1",
+    "body-1:3,0": "extra1",
+    "body-1:3,1": "extra1",
+    "body-1:2,0": "extra1",
+    "body-1:-1,2": "extra2",
+    "body-1:-2,3": "extra2",
+    "body-2:-2,-1": "extra2",
+    "body-2:-1,-1": "extra2",
+    "body-2:1,-1": "extra2",
+    "body-2:1,0": "extra2",
+    "body-2:2,-1": "extra2",
+    "body-2:3,-2": "extra2",
+    "body-2:2,-2": "extra2"
+  }
+}

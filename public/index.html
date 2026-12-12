@@ -131,7 +131,7 @@
               <p id="planet-import-status" class="field-hint" role="status" hidden></p>
             </details>
             <details><summary>Faction names</summary><div id="names" class="field-pairs"></div></details>
-            <label class="check-option"><input id="diplomacy" type="checkbox" checked> Planet diplomacy</label>
+            <label class="check-option"><input id="diplomacy" type="checkbox" checked> <span id="diplomacy-setting-label">Planet diplomacy</span></label>
             <div class="form-actions">
               <button id="preview" class="quiet" type="submit">Preview system</button>
               <button id="launch" class="primary" type="submit">Launch campaign <span aria-hidden="true">↗</span></button>
@@ -150,9 +150,14 @@
           <div class="section-head"><div><h2 id="region-title">Region details</h2><p id="region-owner"></p></div></div>
           <div id="region-facts"></div>
         </section>
-        <section class="panel local-diplomacy surface-only" aria-labelledby="diplomacy-title" inert>
+        <section id="diplomacy-panel" class="panel local-diplomacy surface-only" aria-labelledby="diplomacy-title" inert>
           <div class="section-head"><div><h2 id="diplomacy-title">Local diplomacy</h2><p id="diplomacy-world"></p></div></div>
           <div id="dispatches"></div>
+          <form id="system-message-form" class="menu-form" hidden>
+            <label>Recipient<select id="system-recipient"></select></label>
+            <label>Message<textarea id="system-message" rows="2" maxlength="600" required></textarea></label>
+            <button id="send-system-message" class="quiet" type="submit">Send message</button>
+          </form>
         </section>
       </aside>
       <section class="panel campaign-log" aria-labelledby="log-title">
@@ -183,7 +188,7 @@
   <dialog id="rulebook">
     <div class="section-head"><h2>Planetary campaign rules</h2><form method="dialog"><button class="quiet">Close</button></form></div>
     <ol>
-      <li>At campaign start, Emperors issue public decrees and rank the planets. Admirals with a higher preference pick a starting metropolis first. Generated planets admit up to two starting factions with 3–4 metropolises, three with 5–6, four with 7–8, five with 9–10, and six with 11 or more. Authored worlds can set their own starting limits.</li>
+      <li>At the start of a solar campaign, players rank the planets. Agentic Conflict and Emperor mode open with public decrees. Admirals with a higher preference pick a starting metropolis first. Generated planets admit up to two starting factions with 3–4 metropolises, three with 5–6, four with 7–8, five with 9–10, and six with 11 or more. Authored worlds can set their own starting limits.</li>
       <li>Each year starts with two rounds of imperial deliberation, or three in a five- or six-faction campaign. Each faction gets one starship plus one per controlled starport. Several ships can deploy to the same planet. Assignments are revealed together, then Emperors brief their Admirals.</li>
       <li>Each year has four turns, alternating Transit and Settlement. At each Transit, planetside deliberations have zero rounds with up to two factions, one with three, and at most two with four to six. Ship-only factions skip round one when there are two rounds.</li>
       <li>On each Transit, a regular starship can support at strength 1 or land a walker at a vacant friendly metropolis or a vacant neutral or friendly starport. A flagship supports or lands at strength 1.5 and can use a vacant starport of any owner or a vacant friendly metropolis. A flagship lands a starred elite walker. Walkers take orders next turn and have their own supply slots until they expire at year end. Landings compete at full strength against other landings and advances. Ties bounce.</li>
@@ -192,7 +197,7 @@
       <li>After each Settlement, armies claim occupied regions and each metropolis supplies one local army. At the start of the year, vacant controlled metropolises automatically replenish missing armies up to the local supply limit. Factions need an army or a ship to take local decisions.</li>
       <li>Admirals report privately to the Emperor at year end. Each Emperor may sanction one rival on one planet or exchange two regular starships for one flagship. Either order lasts through the following year. Sanctions block regular starship deployments. Flagships can deploy to sanctioned worlds.</li>
       <li>In 1 Planet skirmishes, capture a strict majority of the eligible metropolises at Settlement to win. Starships are assigned automatically each year. In Solar System Conflict, secure the required number of planets. A world normally falls when one faction owns all its metropolises, with exceptions for authored objectives.</li>
-      <li>Human Transit, Settlement, fleet placement, and year-end imperial orders combine planning and diplomacy. The first locked submission starts the optional countdown. Unsubmitted armies hold, ships take no mission or stay in reserve, and imperial orders default to a pass.</li>
+      <li>In Human Conflict, use System diplomacy for public broadcasts or private dispatches to other factions during the game. The first locked submission in Transit, Settlement, fleet placement, or year-end imperial orders starts the optional countdown. Unsubmitted armies hold, ships take no mission or stay in reserve, and imperial orders default to a pass.</li>
     </ol>
   </dialog>
 </body>
