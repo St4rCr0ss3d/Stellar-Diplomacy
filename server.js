@@ -15,7 +15,20 @@ const { values } = parseArgs({ options: {
   host: { type: 'string' },
   'custom-planet': { type: 'string', multiple: true },
 } })
-const configured = values.config ? await loadPlayers(values.config) : null
+const publicHumanOnly = ['1', 'true'].includes(process.env.PUBLIC_HUMAN_ONLY?.trim().toLowerCase())
+const publicOrigins = new Map()
+if (publicHumanOnly) {
+  const urls = [process.env.RENDER_EXTERNAL_URL, process.env.PUBLIC_ORIGIN].filter(Boolean)
+  for (const value of urls) {
+    const url = URL.canParse(value) ? new URL(value) : null
+    if (url?.protocol !== 'https:' || url.pathname !== '/' || url.username || url.password || url.search || url.hash) {
+      throw new Error('Public human play requires an HTTPS origin such as https://your-game.onrender.com.')
+    }
+    publicOrigins.set(url.host, url.origin)
+  }
+  if (!publicOrigins.size) throw new Error('Set PUBLIC_ORIGIN to your HTTPS game URL to enable public human play.')
+}
+const configured = !publicHumanOnly && values.config ? await loadPlayers(values.config) : null
 const port = integer(Number(values.port ?? process.env.PORT ?? 3210), 'Port', 0, 65535)
 const bindAddress = values.host ?? '0.0.0.0'
 const loopback = address => address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1'
@@ -61,6 +74,7 @@ async function readBody(request) {
 }
 
 function playersFor(body) {
+  if (publicHumanOnly && body.conflict !== 'human') throw new Error('This server only supports human lobbies.')
   const mode = body.conflict === 'agentic' || body.conflict === 'emperor' ? 'models' : body.mode
   if (body.conflict === 'human' || mode === 'demo') return createDemo(body.seats)
   if (mode !== 'models') throw new Error('Choose scripted players or configured models.')
@@ -74,19 +88,25 @@ function storeReplay(id, match, onError = error => console.error(error.message))
 }
 
 const server = createServer(async (request, response) => {
-  const host = request.headers.host
-  const trusted = ['127.0.0.1', 'localhost', ...lanAddresses].map(address => `${address}:${server.address().port}`)
+  const host = request.headers.host?.toLowerCase()
+  const publicOrigin = publicOrigins.get(host)
   const local = loopback(request.socket.remoteAddress)
-  if ((!local && !privateAddress(request.socket.remoteAddress)) || !trusted.includes(host)
-    || (request.headers.origin && request.headers.origin !== `http://${host}`)) {
-    return json(response, 403, { error: 'Open the game at the host’s local or LAN address.' })
+  const trustedLan = (local || privateAddress(request.socket.remoteAddress))
+    && ['127.0.0.1', 'localhost', ...lanAddresses].some(address => host === `${address}:${server.address().port}`)
+  const allowedOrigin = publicHumanOnly ? publicOrigin : trustedLan && `http://${host}`
+  if (!allowedOrigin || (request.headers.origin && request.headers.origin !== allowedOrigin)) {
+    return json(response, 403, { error: publicHumanOnly ? 'Open the game at its configured public HTTPS address.'
+      : 'Open the game at the host’s local or LAN address.' })
   }
   response.setHeader('X-Content-Type-Options', 'nosniff')
   response.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'")
   try {
-    const url = new URL(request.url, `http://${host}`)
+    const url = new URL(request.url, allowedOrigin)
     const route = url.pathname.replace(/^\/api\/planetary\//, '/api/')
     const method = request.method
+    if (publicHumanOnly && (route === '/api/match' || route === '/api/stop')) {
+      return json(response, 403, { error: 'Agentic matches are disabled on this server.' })
+    }
     if (method === 'GET' && (route === '/planetary' || route === '/planetary/')) {
       response.writeHead(302, { Location: '/' + url.search })
       return response.end()
@@ -111,15 +131,18 @@ const server = createServer(async (request, response) => {
         : factions.length
       const count = Math.max(2, Math.min(configured?.seats.length ?? 4, customCapacity))
       const seats = configured?.seats.slice(0, count) ?? createDemo(count).seats
-      const preview = publicCampaign(createCampaign(seats, { seed: 'first-frontier', ...campaignDefaults }))
+      const preview = publicCampaign(createCampaign(seats, { seed: 'first-frontier', ...campaignDefaults,
+        ...(publicHumanOnly ? { conflict: 'human' } : {}) }))
       return json(response, 200, {
         configured: configured?.seats ?? null, factionNames: factions.map(faction => faction.name),
-        replays: await listReplays(), customPlanets, campaignDefaults, preview,
-        lanAddresses: lanAddresses.map(address => `http://${address}:${server.address().port}/`),
+        replays: publicHumanOnly ? [] : await listReplays(), customPlanets, campaignDefaults, preview,
+        ...(publicOrigin ? { publicUrl: publicOrigin } : {
+          lanAddresses: lanAddresses.map(address => `http://${address}:${server.address().port}/`),
+        }),
       })
     }
     if (method === 'POST' && route === '/api/custom-planets/import') {
-      if (!local) return json(response, 403, { error: 'Import maps on the machine running Stellar Diplomacy.' })
+      if (publicHumanOnly || !local) return json(response, 403, { error: 'Import maps on a local Stellar Diplomacy server.' })
       const body = await readBody(request)
       const id = 'import-' + createHash('sha256').update(JSON.stringify(body)).digest('hex')
       const { source, entry } = preparePlanetImport(body, id)
@@ -132,11 +155,12 @@ const server = createServer(async (request, response) => {
       return json(response, 200, publicCampaign(createCampaign(seats, { ...campaignDefaults, ...body }, importedPlanets)))
     }
     if (method === 'GET' && route.startsWith('/api/replays/')) {
+      if (publicHumanOnly) return json(response, 404, { error: 'Replay not found.' })
       const replay = await readReplay(route.slice('/api/replays/'.length))
       return replay ? json(response, 200, replay) : json(response, 404, { error: 'Replay not found.' })
     }
     if (method === 'POST' && route === '/api/lobbies') {
-      if (!local) return json(response, 403, { error: 'Create the lobby on the machine running Stellar Diplomacy.' })
+      if (!publicHumanOnly && !local) return json(response, 403, { error: 'Create the lobby on the machine running Stellar Diplomacy.' })
       const body = await readBody(request)
       if (!['human', 'emperor'].includes(body.conflict)) throw new Error('Choose a human lobby mode.')
       const { seats, decide } = playersFor(body)
@@ -149,8 +173,8 @@ const server = createServer(async (request, response) => {
       }
       let code
       do { code = randomBytes(3).toString('hex').toUpperCase() } while (lobbies.has(code))
-      const id = newReplayId()
-      const lobby = createLobby(code, match, { localSeats, seconds }, decide, completed => storeReplay(id, {
+      const id = publicHumanOnly ? null : newReplayId()
+      const lobby = createLobby(code, match, { localSeats, seconds }, decide, completed => id && storeReplay(id, {
         ...completed, events: completed.events.filter(event => event.type !== 'message' || event.to === 'all'),
       }))
       lobbies.set(code, lobby)
@@ -216,4 +240,5 @@ const server = createServer(async (request, response) => {
 server.listen(port, bindAddress, () => {
   const addresses = [...(bindAddress === '0.0.0.0' || bindAddress === '127.0.0.1' ? ['127.0.0.1'] : []), ...lanAddresses]
   console.log(`Stellar Diplomacy · ${addresses.map(address => `http://${address}:${server.address().port}`).join(' · ')}`)
+  if (publicHumanOnly) console.log(`Public human play · ${[...publicOrigins.values()].join(' · ')}`)
 })

@@ -24,11 +24,19 @@ Use the campaign log and timeline to review decisions and their outcomes. Finish
 
 The orbital orrery follows the year shown in the timeline. Adjust **Orbital tilt** to change the camera angle. Hover over or focus a planet to read its authored description, if present. Select it to descend to its tactical map, where the same description appears beneath its name. Select **Solar system** to return to orbit. **Sound** enables the projection-lock cue. On the surface, click a region to inspect it, or tab to the map and use the arrow keys. Region borders show faction control, with gray for unclaimed regions and lime for Defense Droids. Tile colors show terrain. Diagonal hatching marks impassable tiles.
 
+## Host human games on Render
+
+Set `PUBLIC_HUMAN_ONLY=true` in your Render Web Service's **Environment** settings and deploy with `npm start` as the Start Command. The server listens on `0.0.0.0` and uses Render's `PORT`. Render supplies `RENDER_EXTERNAL_URL` for the default `onrender.com` address. Set `PUBLIC_ORIGIN` to your full HTTPS origin if you also use a custom domain or another HTTPS host.
+
+Create a lobby on the deployed site and give your friends its URL and lobby code. Anyone with the code can claim an open seat before the host starts. The hosted build skips model configuration and accepts only Human Conflict lobbies. Maps in the deployed catalog are available. Planet Maker JSON imports and the saved replay archive are local-server features. Online participants can review the timeline in their lobby. Lobbies are held in memory, so use one service instance and finish the game before restarting or deploying again.
+
 ## Custom planets
 
 Choose worlds under **Custom planets** in Campaign Setup, then preview or launch. Selected worlds occupy slots in the total planet count, and the generator fills the remaining slots. The generated gateway and obstacle settings apply to the generated worlds. Authored worlds use the terrain, resources, and paired gateways from their Planet Maker exports. Palettes and painted hexes also carry over to the surface map. Gateway links use matched numbers and dashed lines. Each authored world counts as one planet toward victory, including its moons.
 
 Open **Planet Maker** on the title menu to use v3. The **Weapons Depot** (W) and **Stronghold** (F) tools toggle a structure on its own playable hex. Export the map and choose **Import Planet Maker JSON** under **Custom planets** in Skirmish Setup to use it in a match. Older exports with **Weapons Depot** or **Stronghold** in the Special marker list still import. Imported maps stay in the current setup, and a saved campaign replay contains its board.
+
+To block orbital operations on one planet or moon, use **Special** on an assigned hex on that body, choose **No Orbital Operations**, and save the marker. Regular ships and flagships assigned to the planetary system can still land and support on its unmarked bodies. Neither can land on the marked body, support an army there, or support an advance into it. Starports on a marked body still contribute fleet capacity.
 
 - **Aquarius** flips its marked Ocean Fords after two completed years, before Years 3, 5, and so on. Flooded fords become neutral and remove any armies left there. Year-start supply replaces lost armies at vacant controlled metropolises, even after a faction loses its last local unit to the flood.
 - **Bastion-3 and Bastion-9** each start with a scripted Defense Droid army on each Automated Defense Hub. The droids take ground actions only and receive one army slot per owned Hub. Metropolises and starports do not supply them. Empires win by taking the metropolises outside the Hub regions. Bastion-3's North and South Flak Batteries each have one starport. Bastion-9's Bastion Core has one metropolis and two starports.

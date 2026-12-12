@@ -1,6 +1,24 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createOrrery } from '../public/orrery.js'
+import { createOrrery, surfaceGeometry } from '../public/orrery.js'
+
+test('the tactical map fits two moons on opposite sides of their primary body', () => {
+  const authored = [{ id: 'primary', radius: 7 }, { id: 'first', radius: 1 }, { id: 'second', radius: 3 }]
+  const geometry = surfaceGeometry({ hexes: [], bodies: authored })
+  const leftToRight = ['first', 'primary', 'second']
+  const bounds = leftToRight.map(id => {
+    const { radius, x, y } = geometry.bodies.get(id)
+    const halfWidth = Math.sqrt(3) * (radius + .5) * geometry.size
+    assert.deepEqual(geometry.point(0, 0, id), [x, y])
+    return [x - halfWidth, x + halfWidth]
+  })
+  assert.ok(bounds[0][0] >= 0 && bounds[2][1] <= 700)
+  assert.ok(bounds[0][1] < bounds[1][0] && bounds[1][1] < bounds[2][0])
+  assert.deepEqual(authored.map(({ id }) => id), ['primary', 'first', 'second'])
+
+  const singleMoon = surfaceGeometry({ hexes: [], bodies: authored.slice(0, 2) })
+  assert.ok(singleMoon.bodies.get('primary').x < singleMoon.bodies.get('first').x)
+})
 
 test('resetting to orbit cancels an in-progress descent and releases its caller', async () => {
   let drawFrame
