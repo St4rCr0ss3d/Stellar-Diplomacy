@@ -16,9 +16,13 @@ export function planetBiome(planet, index) {
   return planet.biome || generatedBiomes[index % generatedBiomes.length]
 }
 
+export function biomeKey(biome = '') {
+  const key = biome.trim().toLowerCase()
+  return key === 'mushroom forests' || key === 'mushroom forests and crystal moon' ? 'fungal' : key
+}
+
 export function terrainColors(planet, biome) {
-  const key = biome.toLowerCase()
-  const paletteKey = key === 'mushroom forests and crystal moon' ? 'fungal' : key
+  const paletteKey = biomeKey(biome)
   const palette = Object.hasOwn(palettes, paletteKey) ? palettes[paletteKey] : palettes.shattered
   const moons = new Set(planet.bodies?.slice(1).map(body => body.id))
 

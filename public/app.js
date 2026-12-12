@@ -202,7 +202,8 @@ function renderLobby() {
   }))
   const addresses = setup?.lanAddresses ?? []
   $('lobby-address').hidden = !host || seats.every(seat => seat.local) || status !== 'waiting'
-  $('lobby-address').textContent = addresses.length ? `LAN address ${addresses.join(' or ')}` : 'Start the host server with LAN access to invite remote seats.'
+  $('lobby-address').textContent = setup?.publicUrl ? `Share ${setup.publicUrl} and the lobby code.`
+    : addresses.length ? `LAN address ${addresses.join(' or ')}` : 'Start the host server with LAN access to invite remote seats.'
   $('lobby-status').textContent = status === 'waiting' ? (seats.every(seat => seat.ready) ? 'All seats are ready.' : 'Waiting for remote seats.')
     : status === 'closed' ? 'The host closed this lobby.' : phase ?? status
   const button = $('lobby-start')
@@ -695,6 +696,9 @@ function renderMap(state, planet, revealed, drafts, orderUnits) {
   ownerLabel.textContent = terrain === 'land' ? owner?.name ?? 'Unclaimed' : 'Impassable ' + terrain
   ownerLabel.style.setProperty('--region-accent', owner?.color ?? '#b7c3ce')
   const facts = []
+  if (effects.some(effect => effect.type === 'noOrbitalOperations' && effect.bodyId === place.bodyId)) {
+    facts.push(node('p', 'Orbital landings and support are blocked on this body.'))
+  }
   if (place.metro) facts.push(node('p', 'Metropolis · one local army supply'))
   if (place.starport) {
     const ports = place.starportCount ?? 1
@@ -986,7 +990,7 @@ function render() {
   $('setup-panel').hidden = !beforeLaunch
   $('results-menu').hidden = source.status !== 'finished'
   $('stop').hidden = !live || (!!lobbySession && !lobbyState?.host)
-  $('replay').hidden = !!lobbySession && !showingPreview
+  $('replay').hidden = !!setup?.publicUrl || (!!lobbySession && !showingPreview)
   if (!lobbySession) $('decision-panel').hidden = true
   $('scores').replaceChildren(...seats.map(seat => {
     const score = node('div', undefined, 'campaign-score')
@@ -1075,6 +1079,7 @@ function updateSeats() {
   $('planet-json').multiple = !single
   const mode = $('mode')
   const hasModels = !!setup.configured
+  mode.closest('label').hidden = !!setup.publicUrl
   mode.querySelector('[value="agentic"]').disabled = !hasModels
   mode.querySelector('[value="emperor"]').disabled = !hasModels || single
   if (mode.selectedOptions[0]?.disabled) mode.value = hasModels ? 'agentic' : 'human'
@@ -1113,7 +1118,8 @@ function updateSeats() {
   for (let pairs = 2; pairs <= maxPairs; pairs++) gatewayInput.add(new Option(String(pairs), String(pairs)))
   gatewayInput.value = String(previous <= maxPairs ? previous : maxPairs)
   $('players').textContent = models ? setup.configured.slice(0, count).map(seat => seat.player).join(' · ')
-    : hasModels ? 'Every faction is controlled by a human.' : 'Human play is available now. Start the server with a model roster to enable LLM modes.'
+    : setup.publicUrl ? 'Invite players by sharing the lobby code.'
+      : hasModels ? 'Every faction is controlled by a human.' : 'Human play is available now. Start the server with a model roster to enable LLM modes.'
   $('launch').textContent = human ? 'Create lobby' : 'Launch skirmish'
   $('names').replaceChildren(...setup.factionNames.slice(0, count).map((name, index) => {
     const label = node('label', 'Faction ' + (index + 1))
@@ -1156,7 +1162,7 @@ function campaignOptions() {
 async function poll() {
   try {
     if (!busy && lobbySession && screen !== 'title' && !showingPreview) await refreshLobby()
-    else if (!busy && screen === 'game' && !showingPreview && !lobbySession) {
+    else if (!setup.publicUrl && !busy && screen === 'game' && !showingPreview && !lobbySession) {
       const previous = match
       const lastSequence = previous?.events.at(-1)?.seq ?? 0
       const update = await request('/match?' + new URLSearchParams({ id: previous?.id ?? '', after: lastSequence }))
@@ -1422,6 +1428,10 @@ setInterval(updateClock, 250)
 try {
   setup = await request('/setup')
   preview = setup.preview
+  if (setup.publicUrl) {
+    $('join-instructions').textContent = 'Enter the lobby code shared by the host.'
+    $('import-planet').hidden = true
+  }
   if (setup.campaignDefaults?.planets !== undefined) {
     $('planets').value = setup.campaignDefaults.planets
     if (setup.campaignDefaults.planets === 1) $('game-type').value = 'planet'

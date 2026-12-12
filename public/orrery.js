@@ -1,4 +1,5 @@
 import { structureIcons } from './surface-markers.js'
+import { biomeKey } from './terrain.js'
 
 const TAU = Math.PI * 2
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value))
@@ -18,6 +19,7 @@ const colors = [
   [[36, 58, 85], [108, 133, 183], [202, 222, 237], '#a3bbff'],
   [[65, 38, 60], [166, 104, 125], [226, 180, 189], '#ffadcc'],
 ]
+const biomeColors = { oceanic: 2, desert: 5, 'gas giant + moons': 3, ecumenopolis: 6, jungle: 4, fungal: 7 }
 const resourceColors = { metro: '#ffd899', starport: '#a6e0ff', gateway: '#eeb1ff' }
 const structurePaths = new Map()
 const seedOf = text => Array.from(text).reduce((hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619), 2166136261) >>> 0
@@ -28,12 +30,14 @@ export function surfaceGeometry(planet) {
   const bodies = new Map()
   let size = planet.hexes.length > 20 ? 38 : 51
   if (planet.bodies) {
-    const spans = planet.bodies.map(body => body.radius ? Math.sqrt(3) * (2 * body.radius + 1) : 4.8)
+    const [primary, firstMoon, secondMoon] = planet.bodies
+    const layout = planet.bodies.length === 3 ? [firstMoon, primary, secondMoon] : planet.bodies
+    const spans = layout.map(body => body.radius ? Math.sqrt(3) * (2 * body.radius + 1) : 4.8)
     const width = spans.reduce((sum, span) => sum + span, 0) + 1.5 * (spans.length - 1)
-    const tallest = Math.max(...planet.bodies.map(body => body.radius))
+    const tallest = Math.max(...layout.map(body => body.radius))
     size = Math.min(51, 646 / width, 365 / (3 * tallest + 2))
     let left = 350 - width * size / 2
-    for (const [i, body] of planet.bodies.entries()) {
+    for (const [i, body] of layout.entries()) {
       bodies.set(body.id, { ...body, x: left + spans[i] * size / 2, y: 210 })
       left += (spans[i] + 1.5) * size
     }
@@ -303,9 +307,7 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
         ?? Math.max(...planet.hexes.map(({ q, r }) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))))
       const orbitalRadius = primaryRadius === 0 ? 10 : primaryRadius
       const sizeScale = 1 + (orbitalRadius - 5) * .05
-      const biomeColors = { Oceanic: 2, Desert: 5, 'Gas Giant + Moons': 3, Ecumenopolis: 6, Jungle: 4,
-        'Mushroom Forests and Crystal Moon': 7 }
-      const tones = colors[biomeColors[planet.biome] ?? index % colors.length]
+      const tones = colors[biomeColors[biomeKey(planet.biome ?? '')]] ?? colors[index % colors.length]
       const markers = planet.hexes.filter(hex => hex.resource).map(hex => ({ ...hex, type: hex.resource }))
       if (!markers.length) {
         for (const id of planet.surface) {
@@ -361,8 +363,8 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
 
   function update(next, year, factions, sanctions = []) {
     const board = next.board
-    const key = JSON.stringify([board.seed, board.planets.map(({ id, name, hexes, description, bodies }) => [
-      id, name, hexes.length, description, bodies?.map(body => [body.id, body.radius]),
+    const key = JSON.stringify([board.seed, board.planets.map(({ id, name, hexes, biome, description, bodies }) => [
+      id, name, hexes.length, biome, description, bodies?.map(body => [body.id, body.radius]),
     ])])
     if (key !== boardKey || board.planets.some((planet, i) => planet !== worlds[i]?.planet
       && planet.hexes.map(hex => hex.region + (hex.resource ?? '')).join() !== worlds[i]?.layout)) {

@@ -41,6 +41,7 @@ export function showDecision(task, sendMessage) {
   box.append(element('legend', [view.planet?.name, headings[view.stage]].filter(Boolean).join(' · ')))
   const planets = new Map((view.planets ?? []).map(planet => [planet.id, planet.name]))
   const regions = new Map((view.regions ?? []).map(region => [region.id, region.name]))
+  const orbitalBlocked = new Set((view.regions ?? []).filter(region => region.orbitalBlocked).map(region => region.id))
   const armies = new Map((view.armies ?? []).map(unit => [unit.id, unit]))
   const flagships = new Set(view.flagships)
   const faction = id => view.seats.find(seat => seat.id === id)?.name ?? id
@@ -57,7 +58,7 @@ export function showDecision(task, sendMessage) {
     if (kind === 'ship') input.title = id
     const army = armies.get(id)
     const unit = { id, kind, label, at, choices, flagship: flagships.has(id), elite: !!army?.elite, temporary: !!army?.temporary,
-      owner: view.seat.id, color: view.seat.color, planet: view.planet?.id, armies,
+      owner: view.seat.id, color: view.seat.color, planet: view.planet?.id, armies, orbitalBlocked,
       read: () => choices[input.selectedIndex],
       choose(choice, aim) {
         input.selectedIndex = choices.indexOf(choice)
@@ -79,7 +80,7 @@ export function showDecision(task, sendMessage) {
     const missions = (view.availableShips ?? []).map(id => {
       const support = view.supportable.map(target => {
         const at = armies.get(target)?.at
-        const advances = (localRegions.get(at)?.links ?? []).filter(to => localRegions.has(to))
+        const advances = (localRegions.get(at)?.links ?? []).filter(to => localRegions.has(to) && !orbitalBlocked.has(to))
         return { label: `Support ${army(target)}${flagships.has(id) ? ' (+1.5)' : ''}`, order: { id, action: 'support', target }, targets: [at, ...advances] }
       })
       const sites = flagships.has(id) ? view.flagshipLandingSites : view.landingSites

@@ -1,11 +1,14 @@
 {
   "name": "Gundhimir Singh",
-  "biome": "Mushroom Forests and Crystal Moon",
+  "biome": "Mushroom Forests",
   "description": "A exotic planet covered in strange megaflora fungi which cover most of the planet and are known for their hallucinogenic properties. Its crystalline moon's equator is impassible.",
   "maxStartingFactions": 3,
   "stats": {
     "totalMetropolises": 5,
+    "startingMetropolises": 5,
     "totalStarports": 2,
+    "totalWeaponsDepots": 0,
+    "totalStrongholds": 0,
     "totalGatewayPairs": 2,
     "totalSpecialMarkers": 1,
     "totalRegions": 15,
@@ -480,6 +483,8 @@
         "regionId": "reg-1796439431912-74"
       }
     ],
+    "weaponsDepots": [],
+    "strongholds": [],
     "gateways": [
       {
         "id": "gw-1796440506971",

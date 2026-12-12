@@ -170,7 +170,7 @@
   <div id="map-order-ghost" class="map-order-ghost" aria-hidden="true" hidden></div>
   <dialog id="join-dialog">
     <div class="section-head"><h2>Join lobby</h2><form method="dialog"><button class="quiet">Close</button></form></div>
-    <form id="join-form" class="menu-form"><p>Open the host’s LAN address, then enter their lobby code.</p>
+    <form id="join-form" class="menu-form"><p id="join-instructions">Open the host’s LAN address, then enter their lobby code.</p>
       <label>Lobby code<input id="lobby-code" required maxlength="6" minlength="6" pattern="[A-Fa-f0-9]{6}" autocomplete="off" autocapitalize="characters"></label>
       <p id="join-error" class="error" role="alert" hidden></p><button class="primary" type="submit">Join lobby</button>
     </form>

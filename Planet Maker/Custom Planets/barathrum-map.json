@@ -1,0 +1,1231 @@
+{
+  "name": "Barathrum",
+  "biome": "Oceanic",
+  "description": "A boundless ocean world. Conquer the Abyssal Depths in the planet's spanning biodome network cutoff from orbital supply lines.",
+  "maxStartingFactions": 5,
+  "stats": {
+    "totalMetropolises": 9,
+    "startingMetropolises": 9,
+    "totalStarports": 2,
+    "totalWeaponsDepots": 3,
+    "totalStrongholds": 1,
+    "totalGatewayPairs": 2,
+    "totalSpecialMarkers": 1,
+    "totalRegions": 29,
+    "totalHexes": 188,
+    "impassablePercent": 54
+  },
+  "bodies": [
+    {
+      "id": "body-1",
+      "name": "Barathrum",
+      "radius": 7
+    },
+    {
+      "id": "body-2",
+      "name": "Aetheria",
+      "radius": 2
+    }
+  ],
+  "regions": [
+    {
+      "id": "reg-1796706843745-398",
+      "bodyId": "body-1",
+      "name": "Bathy Central",
+      "impassable": false,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": -1
+        },
+        {
+          "q": 0,
+          "r": 1
+        },
+        {
+          "q": -1,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796706847840-60",
+      "bodyId": "body-1",
+      "name": "Passage 1",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -2
+        },
+        {
+          "q": 3,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796706851286-210",
+      "bodyId": "body-1",
+      "name": "Passage 2",
+      "impassable": false,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": 0,
+          "r": -2
+        },
+        {
+          "q": 0,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796706854045-927",
+      "bodyId": "body-1",
+      "name": "Passage 3",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 2
+        },
+        {
+          "q": -3,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796706856276-266",
+      "bodyId": "body-1",
+      "name": "Passage 4",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 2
+        },
+        {
+          "q": 0,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796706858299-320",
+      "bodyId": "body-1",
+      "name": "Nautilus",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": 4,
+          "r": -4
+        },
+        {
+          "q": 4,
+          "r": -5
+        },
+        {
+          "q": 5,
+          "r": -4
+        },
+        {
+          "q": 5,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796706866519-895",
+      "bodyId": "body-1",
+      "name": "Pacifica",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": 0,
+          "r": -4
+        },
+        {
+          "q": 1,
+          "r": -5
+        },
+        {
+          "q": -1,
+          "r": -4
+        },
+        {
+          "q": 0,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796706870334-296",
+      "bodyId": "body-1",
+      "name": "Kingfish City",
+      "impassable": false,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": -4,
+          "r": 4
+        },
+        {
+          "q": -5,
+          "r": 4
+        },
+        {
+          "q": -4,
+          "r": 5
+        },
+        {
+          "q": -5,
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796706878954-214",
+      "bodyId": "body-1",
+      "name": "Jellyfish Village",
+      "impassable": false,
+      "color": "#6366f1",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 4
+        },
+        {
+          "q": -1,
+          "r": 5
+        },
+        {
+          "q": 1,
+          "r": 4
+        },
+        {
+          "q": 0,
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796706883912-936",
+      "bodyId": "body-1",
+      "name": "Bathy West",
+      "impassable": false,
+      "color": "#84cc16",
+      "hexes": [
+        {
+          "q": -1,
+          "r": -1
+        },
+        {
+          "q": -2,
+          "r": 0
+        },
+        {
+          "q": -2,
+          "r": 1
+        },
+        {
+          "q": -1,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796706886086-371",
+      "bodyId": "body-1",
+      "name": "Bathy East",
+      "impassable": false,
+      "color": "#fb923c",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -1
+        },
+        {
+          "q": 2,
+          "r": 0
+        },
+        {
+          "q": 1,
+          "r": 1
+        },
+        {
+          "q": 1,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796706963149-345",
+      "bodyId": "body-1",
+      "name": "E Passage 2",
+      "impassable": false,
+      "color": "#22d3ee",
+      "hexes": [
+        {
+          "q": 2,
+          "r": 3
+        },
+        {
+          "q": 3,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796706988474-846",
+      "bodyId": "body-1",
+      "name": "E Passage 1",
+      "impassable": false,
+      "color": "#c084fc",
+      "hexes": [
+        {
+          "q": 5,
+          "r": -3
+        },
+        {
+          "q": 5,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796706990769-406",
+      "bodyId": "body-1",
+      "name": "W Passage 1",
+      "impassable": false,
+      "color": "#4ade80",
+      "hexes": [
+        {
+          "q": -3,
+          "r": -2
+        },
+        {
+          "q": -2,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1796706992640-271",
+      "bodyId": "body-1",
+      "name": "W Passage 2",
+      "impassable": false,
+      "color": "#f87171",
+      "hexes": [
+        {
+          "q": -5,
+          "r": 3
+        },
+        {
+          "q": -5,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796706995215-470",
+      "bodyId": "body-1",
+      "name": "Leviathan",
+      "impassable": false,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": -4,
+          "r": -1
+        },
+        {
+          "q": -5,
+          "r": 1
+        },
+        {
+          "q": -5,
+          "r": 0
+        },
+        {
+          "q": -4,
+          "r": 0
+        },
+        {
+          "q": -5,
+          "r": -1
+        },
+        {
+          "q": -6,
+          "r": 0
+        },
+        {
+          "q": -6,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796707003211-585",
+      "bodyId": "body-1",
+      "name": "Kraken",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": 5,
+          "r": -1
+        },
+        {
+          "q": 5,
+          "r": 0
+        },
+        {
+          "q": 4,
+          "r": 1
+        },
+        {
+          "q": 4,
+          "r": 0
+        },
+        {
+          "q": 6,
+          "r": -1
+        },
+        {
+          "q": 6,
+          "r": 0
+        },
+        {
+          "q": 5,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796707036381-610",
+      "bodyId": "body-1",
+      "name": "Polar Elevator N",
+      "impassable": false,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": 3,
+          "r": -6
+        },
+        {
+          "q": 3,
+          "r": -7
+        },
+        {
+          "q": 4,
+          "r": -7
+        }
+      ]
+    },
+    {
+      "id": "reg-1796707038964-363",
+      "bodyId": "body-1",
+      "name": "Polar Elevator S",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": -4,
+          "r": 7
+        },
+        {
+          "q": -3,
+          "r": 6
+        },
+        {
+          "q": -3,
+          "r": 7
+        }
+      ]
+    },
+    {
+      "id": "reg-1796707044385-297",
+      "bodyId": "body-1",
+      "name": "N Passage",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -5
+        },
+        {
+          "q": 3,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796707048407-359",
+      "bodyId": "body-1",
+      "name": "S Passage",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": -3,
+          "r": 5
+        },
+        {
+          "q": -2,
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796707060322-492",
+      "bodyId": "body-1",
+      "name": "The Abyss",
+      "impassable": true,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -6
+        },
+        {
+          "q": 2,
+          "r": -7
+        },
+        {
+          "q": 1,
+          "r": -7
+        },
+        {
+          "q": 0,
+          "r": -7
+        },
+        {
+          "q": -1,
+          "r": -6
+        },
+        {
+          "q": -2,
+          "r": -5
+        },
+        {
+          "q": -2,
+          "r": -4
+        },
+        {
+          "q": -3,
+          "r": -4
+        },
+        {
+          "q": -3,
+          "r": -3
+        },
+        {
+          "q": -4,
+          "r": -3
+        },
+        {
+          "q": -4,
+          "r": -2
+        },
+        {
+          "q": -5,
+          "r": -2
+        },
+        {
+          "q": -6,
+          "r": -1
+        },
+        {
+          "q": -7,
+          "r": 0
+        },
+        {
+          "q": -7,
+          "r": 1
+        },
+        {
+          "q": -7,
+          "r": 2
+        },
+        {
+          "q": -6,
+          "r": 2
+        },
+        {
+          "q": -7,
+          "r": 3
+        },
+        {
+          "q": -6,
+          "r": 3
+        },
+        {
+          "q": -7,
+          "r": 4
+        },
+        {
+          "q": -6,
+          "r": 4
+        },
+        {
+          "q": -7,
+          "r": 5
+        },
+        {
+          "q": -7,
+          "r": 6
+        },
+        {
+          "q": -7,
+          "r": 7
+        },
+        {
+          "q": -6,
+          "r": 7
+        },
+        {
+          "q": -5,
+          "r": 7
+        },
+        {
+          "q": -4,
+          "r": 6
+        },
+        {
+          "q": -4,
+          "r": 3
+        },
+        {
+          "q": -4,
+          "r": 2
+        },
+        {
+          "q": -3,
+          "r": 2
+        },
+        {
+          "q": -3,
+          "r": 1
+        },
+        {
+          "q": -2,
+          "r": -1
+        },
+        {
+          "q": -2,
+          "r": -2
+        },
+        {
+          "q": -1,
+          "r": -2
+        },
+        {
+          "q": -1,
+          "r": -3
+        },
+        {
+          "q": 1,
+          "r": -4
+        },
+        {
+          "q": 2,
+          "r": -4
+        },
+        {
+          "q": 3,
+          "r": -4
+        },
+        {
+          "q": 2,
+          "r": -3
+        },
+        {
+          "q": 1,
+          "r": -2
+        },
+        {
+          "q": 1,
+          "r": -3
+        },
+        {
+          "q": 4,
+          "r": -6
+        },
+        {
+          "q": 5,
+          "r": -7
+        },
+        {
+          "q": 6,
+          "r": -7
+        },
+        {
+          "q": 7,
+          "r": -7
+        },
+        {
+          "q": 7,
+          "r": -6
+        },
+        {
+          "q": 7,
+          "r": -5
+        },
+        {
+          "q": 6,
+          "r": -4
+        },
+        {
+          "q": 7,
+          "r": -4
+        },
+        {
+          "q": 6,
+          "r": -3
+        },
+        {
+          "q": 7,
+          "r": -3
+        },
+        {
+          "q": 6,
+          "r": -2
+        },
+        {
+          "q": 7,
+          "r": -2
+        },
+        {
+          "q": 7,
+          "r": -1
+        },
+        {
+          "q": 7,
+          "r": 0
+        },
+        {
+          "q": 6,
+          "r": 1
+        },
+        {
+          "q": 5,
+          "r": 2
+        },
+        {
+          "q": 4,
+          "r": 2
+        },
+        {
+          "q": 4,
+          "r": 3
+        },
+        {
+          "q": 3,
+          "r": 3
+        },
+        {
+          "q": 3,
+          "r": 4
+        },
+        {
+          "q": 2,
+          "r": 4
+        },
+        {
+          "q": 2,
+          "r": 5
+        },
+        {
+          "q": 1,
+          "r": 6
+        },
+        {
+          "q": 0,
+          "r": 7
+        },
+        {
+          "q": -1,
+          "r": 7
+        },
+        {
+          "q": -2,
+          "r": 7
+        },
+        {
+          "q": -2,
+          "r": 6
+        },
+        {
+          "q": -3,
+          "r": 4
+        },
+        {
+          "q": -2,
+          "r": 4
+        },
+        {
+          "q": -1,
+          "r": 4
+        },
+        {
+          "q": -1,
+          "r": 3
+        },
+        {
+          "q": -2,
+          "r": 3
+        },
+        {
+          "q": -1,
+          "r": 2
+        },
+        {
+          "q": 1,
+          "r": 3
+        },
+        {
+          "q": 2,
+          "r": 2
+        },
+        {
+          "q": 1,
+          "r": 2
+        },
+        {
+          "q": 2,
+          "r": 1
+        },
+        {
+          "q": 3,
+          "r": -1
+        },
+        {
+          "q": 4,
+          "r": -2
+        },
+        {
+          "q": 3,
+          "r": -2
+        },
+        {
+          "q": 4,
+          "r": -3
+        },
+        {
+          "q": 4,
+          "r": -1
+        },
+        {
+          "q": 3,
+          "r": 1
+        },
+        {
+          "q": -3,
+          "r": -1
+        },
+        {
+          "q": -4,
+          "r": 1
+        },
+        {
+          "q": 1,
+          "r": 5
+        },
+        {
+          "q": 0,
+          "r": 6
+        },
+        {
+          "q": -1,
+          "r": 6
+        },
+        {
+          "q": -6,
+          "r": 6
+        },
+        {
+          "q": -5,
+          "r": 6
+        },
+        {
+          "q": -6,
+          "r": 5
+        },
+        {
+          "q": -1,
+          "r": -5
+        },
+        {
+          "q": 0,
+          "r": -6
+        },
+        {
+          "q": 1,
+          "r": -6
+        },
+        {
+          "q": 5,
+          "r": -6
+        },
+        {
+          "q": 6,
+          "r": -6
+        },
+        {
+          "q": 6,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1796707338432-959",
+      "bodyId": "body-2",
+      "name": "Lilypad Lake",
+      "impassable": true,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": 0
+        },
+        {
+          "q": -1,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796707416405-469",
+      "bodyId": "body-2",
+      "name": "Petal Plains",
+      "impassable": false,
+      "color": "#6366f1",
+      "hexes": [
+        {
+          "q": 0,
+          "r": -2
+        },
+        {
+          "q": 1,
+          "r": -2
+        },
+        {
+          "q": 2,
+          "r": -2
+        },
+        {
+          "q": 1,
+          "r": -1
+        },
+        {
+          "q": 0,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1796707420827-207",
+      "bodyId": "body-2",
+      "name": "Lavender Town",
+      "impassable": false,
+      "color": "#84cc16",
+      "hexes": [
+        {
+          "q": -1,
+          "r": -1
+        },
+        {
+          "q": -1,
+          "r": 0
+        },
+        {
+          "q": -2,
+          "r": 1
+        },
+        {
+          "q": -2,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796707425754-176",
+      "bodyId": "body-2",
+      "name": "Lovely Hills",
+      "impassable": false,
+      "color": "#fb923c",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 2
+        },
+        {
+          "q": -1,
+          "r": 2
+        },
+        {
+          "q": 0,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1796707429640-765",
+      "bodyId": "body-2",
+      "name": "Dreamy Meadows",
+      "impassable": false,
+      "color": "#22d3ee",
+      "hexes": [
+        {
+          "q": 0,
+          "r": 1
+        },
+        {
+          "q": 1,
+          "r": 1
+        },
+        {
+          "q": 2,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796707508341-897",
+      "bodyId": "body-1",
+      "name": "Passage 5",
+      "impassable": false,
+      "color": "#c084fc",
+      "hexes": [
+        {
+          "q": -3,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1796707511283-45",
+      "bodyId": "body-1",
+      "name": "Passage 6",
+      "impassable": false,
+      "color": "#4ade80",
+      "hexes": [
+        {
+          "q": 3,
+          "r": 0
+        }
+      ]
+    }
+  ],
+  "markers": {
+    "metropolises": [
+      {
+        "bodyId": "body-1",
+        "q": 0,
+        "r": -5,
+        "regionId": "reg-1796706866519-895"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 5,
+        "r": -5,
+        "regionId": "reg-1796706858299-320"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 5,
+        "r": 0,
+        "regionId": "reg-1796707003211-585"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 0,
+        "r": 5,
+        "regionId": "reg-1796706878954-214"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -5,
+        "r": 0,
+        "regionId": "reg-1796706995215-470"
+      },
+      {
+        "bodyId": "body-2",
+        "q": -2,
+        "r": 0,
+        "regionId": "reg-1796707420827-207"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -1,
+        "r": 0,
+        "regionId": "reg-1796706883912-936"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 1,
+        "r": 0,
+        "regionId": "reg-1796706886086-371"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -5,
+        "r": 5,
+        "regionId": "reg-1796706870334-296"
+      }
+    ],
+    "starports": [
+      {
+        "bodyId": "body-2",
+        "q": 2,
+        "r": 0,
+        "regionId": "reg-1796707429640-765"
+      },
+      {
+        "bodyId": "body-2",
+        "q": 1,
+        "r": -1,
+        "regionId": "reg-1796707416405-469"
+      }
+    ],
+    "weaponsDepots": [
+      {
+        "bodyId": "body-1",
+        "q": 6,
+        "r": 0,
+        "regionId": "reg-1796707003211-585"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -6,
+        "r": 0,
+        "regionId": "reg-1796706995215-470"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 0,
+        "r": 0,
+        "regionId": "reg-1796706843745-398"
+      }
+    ],
+    "strongholds": [
+      {
+        "bodyId": "body-1",
+        "q": 1,
+        "r": -1,
+        "regionId": "reg-1796706843745-398"
+      }
+    ],
+    "gateways": [
+      {
+        "id": "gw-1796707251982",
+        "from": {
+          "bodyId": "body-1",
+          "q": 3,
+          "r": -6
+        },
+        "to": {
+          "bodyId": "body-2",
+          "q": 1,
+          "r": -2
+        }
+      },
+      {
+        "id": "gw-1796707254239",
+        "from": {
+          "bodyId": "body-1",
+          "q": -3,
+          "r": 6
+        },
+        "to": {
+          "bodyId": "body-2",
+          "q": -1,
+          "r": 2
+        }
+      }
+    ],
+    "special": [
+      {
+        "id": "sp-1796708045716",
+        "bodyId": "body-1",
+        "q": 1,
+        "r": -2,
+        "label": "Underworld",
+        "note": "Starships cannot land or support on this planet/ moon. (does not apply to other moons or planets)"
+      }
+    ]
+  },
+  "hexPalette": {
+    "planetClear": "#305d5f",
+    "planetObstruct": "#00023d",
+    "moonClear": "#df62d5",
+    "moonObstruct": "#66a6ff",
+    "extra1": "#d9d554",
+    "extra2": "#37c304"
+  },
+  "hexColors": {
+    "body-1:-3,-2": "extra1",
+    "body-1:-2,-3": "extra1",
+    "body-1:5,-3": "extra1",
+    "body-1:5,-2": "extra1",
+    "body-1:3,2": "extra1",
+    "body-1:2,3": "extra1",
+    "body-1:-2,5": "extra1",
+    "body-1:-3,5": "extra1",
+    "body-1:-3,3": "extra1",
+    "body-1:-2,2": "extra1",
+    "body-1:-5,3": "extra1",
+    "body-1:-5,2": "extra1",
+    "body-1:0,2": "extra1",
+    "body-1:0,3": "extra1",
+    "body-1:2,-2": "extra1",
+    "body-1:3,-3": "extra1",
+    "body-1:0,-2": "extra1",
+    "body-1:0,-3": "extra1",
+    "body-1:2,-5": "extra1",
+    "body-1:3,-5": "extra1",
+    "body-2:0,1": "extra2",
+    "body-2:1,1": "extra2",
+    "body-2:2,0": "extra2",
+    "body-2:1,-1": "extra2",
+    "body-2:0,-1": "extra2",
+    "body-2:-1,0": "extra2",
+    "body-2:-2,1": "extra2",
+    "body-1:-1,0": "extra2",
+    "body-1:0,0": "extra2",
+    "body-1:1,0": "extra2",
+    "body-1:5,-5": "extra2",
+    "body-1:0,5": "extra2",
+    "body-1:0,-5": "extra2",
+    "body-1:5,0": "extra2",
+    "body-1:-5,0": "extra2",
+    "body-1:-3,0": "extra1",
+    "body-1:3,0": "extra1",
+    "body-1:-5,5": "extra2"
+  }
+}

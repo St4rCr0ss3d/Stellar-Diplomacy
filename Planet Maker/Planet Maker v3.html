@@ -480,6 +480,10 @@
       <div class="p-5 space-y-4">
         <div class="text-xs font-mono text-slate-400" id="modal-special-loc">Body 1 · Hex (0, 0)</div>
         <div>
+          <button id="special-no-orbital-operations" type="button" class="px-3 py-1.5 rounded-lg border border-purple-500/40 bg-purple-500/15 text-xs font-semibold text-purple-200 hover:bg-purple-500/25">No Orbital Operations</button>
+          <p class="text-xs text-slate-400 mt-1">Blocks starship landings and orbital support across the body you clicked.</p>
+        </div>
+        <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">Marker Name / Label</label>
           <input id="special-input-label" type="text" placeholder="e.g., The Sovereign Spire"
             class="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-slate-700 focus:border-purple-400 focus:outline-none text-sm text-slate-100" />
@@ -1096,6 +1100,8 @@
 
     // --- SPECIAL MARKER MODAL ---
     let editingSpecialContext = null; // { bodyId, q, r, existingId }
+    const noOrbitalOperations = 'No Orbital Operations';
+    const isOrbitalRule = label => [noOrbitalOperations.toLowerCase(), 'underworld'].includes(label.trim().toLowerCase());
 
     function openSpecialModal(key) {
       const { bodyId, q, r } = parseHexKey(key);
@@ -1117,11 +1123,27 @@
       editingSpecialContext = null;
     }
 
+    document.getElementById('special-no-orbital-operations').addEventListener('click', () => {
+      document.getElementById('special-input-label').value = noOrbitalOperations;
+      const note = document.getElementById('special-input-note');
+      if (!note.value.trim()) note.value = 'Starships and flagships cannot land or provide support on this body.';
+    });
+
     document.getElementById('modal-special-save').addEventListener('click', () => {
       if (!editingSpecialContext) return;
       const label = document.getElementById('special-input-label').value.trim() || 'Special Anomaly';
       const note = document.getElementById('special-input-note').value.trim();
       const { bodyId, q, r, existingId } = editingSpecialContext;
+
+      if (isOrbitalRule(label)) {
+        if (!state.hexMap.get(hexKey(bodyId, q, r))?.regionId) {
+          return showToast('Choose a hex assigned to a region on the affected body.', 'error');
+        }
+        if (state.specialMarkers.some(marker => marker.bodyId === bodyId && marker.id !== existingId
+          && isOrbitalRule(marker.label))) {
+          return showToast('This body already has a No Orbital Operations marker.', 'error');
+        }
+      }
 
       if (existingId) {
         const m = state.specialMarkers.find(s => s.id === existingId);
