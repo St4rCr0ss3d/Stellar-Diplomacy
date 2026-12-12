@@ -80,9 +80,23 @@ for (const conflict of ['human', 'emperor']) {
     assert.throws(() => lobby.join(), /full/)
     assert.throws(() => lobby.start(remote), /Only the host/)
     assert.throws(() => lobby.state(remote, 'F2'), /another player/)
+    if (conflict === 'human') assert.throws(() => lobby.message(host, 'F1', undefined, 'all', 'Too soon.'), /closed/)
     lobby.start(host)
     try {
+      if (conflict === 'human') {
+        assert.equal(lobby.state(host, 'F1').tasks[0].view.stage, 'preferences')
+        assert.equal(lobby.state(remote, 'F3').tasks.length, 0)
+        lobby.message(remote, 'F3', undefined, 'all', 'Anyone open to a pact?')
+        assert.throws(() => lobby.message(remote, 'F1', undefined, 'all', 'Spoofed.'), /another player/)
+        assert.throws(() => lobby.message(remote, 'F3', undefined, 'F3', 'To self.'), /recipient/)
+        for (const id of ['F1', 'F2']) {
+          const broadcast = lobby.state(host, id).match.events.find(event => event.message === 'Anyone open to a pact?')
+          assert.equal(broadcast.to, 'all')
+          assert.equal(broadcast.planet, undefined)
+        }
+      }
       let sent = false
+      let sentAfterOrders = false
       const stages = new Set()
       for (let i = 0; i < 250 && !finished; i++) {
         for (const { id } of seats) {
@@ -90,13 +104,16 @@ for (const conflict of ['human', 'emperor']) {
           const state = lobby.state(key, id)
           const tasks = state.tasks
           if (!tasks.length) continue
-          for (const task of tasks) assert.equal(task.view.seat.id, id)
+          for (const task of tasks) {
+            assert.equal(task.view.seat.id, id)
+            if (conflict === 'human') assert.equal(task.chat, false)
+          }
           const stage = tasks[0].view.stage
           stages.add(stage)
           if (stage === 'deployment' && id === 'F1' && !sent) {
             assert.equal(state.waiting.length, 3)
             assert.throws(() => lobby.submit(remote, 'F1', {}), /another player/)
-            lobby.message(host, 'F1', tasks[0].id, 'F3', 'Terms for the remote seat.')
+            lobby.message(host, 'F1', conflict === 'human' ? undefined : tasks[0].id, 'F3', 'Terms for the remote seat.')
             assert.ok(lobby.state(remote, 'F3').match.events.some(event => event.message === 'Terms for the remote seat.'))
             assert.ok(!lobby.state(host, 'F2').match.events.some(event => event.message === 'Terms for the remote seat.'))
             assert.equal(lobby.state(host).match, null)
@@ -105,6 +122,13 @@ for (const conflict of ['human', 'emperor']) {
           lobby.submit(key, id, Object.fromEntries(tasks.map(({ id: task, view }) => [task,
             view.stage === 'orders' ? { orders: view.menu.map(({ id }) => ({ id, action: 'hold' })) } : campaignDemo(view.seat, view),
           ])))
+          if (conflict === 'human' && stage === 'orders' && !sentAfterOrders) {
+            assert.equal(lobby.state(key, id).tasks.length, 0)
+            lobby.message(key, id, undefined, 'all', 'My orders are locked.')
+            const message = lobby.state(key, id).match.events.at(-1)
+            assert.deepEqual([message.to, message.planet, message.message], ['all', undefined, 'My orders are locked.'])
+            sentAfterOrders = true
+          }
         }
         await wait()
       }
@@ -112,11 +136,26 @@ for (const conflict of ['human', 'emperor']) {
       assert.ok(sent && stages.has('deployment') && stages.has('sanction'))
       assert.ok(!stages.has('imperialConference') && !stages.has('notebook') && !modelStages.has('notebook'))
       if (conflict === 'emperor') {
-        assert.ok(stages.has('briefings') && modelStages.has('orders'))
+        assert.ok(stages.has('decree') && stages.has('briefings') && modelStages.has('orders'))
         assert.ok(!stages.has('orders') && !modelStages.has('deployment'))
-      } else assert.ok(!stages.has('briefings') && stages.has('orders') && !modelStages.size)
+      } else {
+        assert.ok(!stages.has('decree') && !match.events.some(event => event.type === 'decree'))
+        assert.ok(!stages.has('briefings') && stages.has('orders') && !modelStages.size)
+        assert.ok(sentAfterOrders)
+        assert.throws(() => lobby.message(host, 'F1', undefined, 'all', 'The game is over.'), /closed/)
+      }
     } finally {
       if (!finished) lobby.stop(host)
     }
   })
 }
+
+test('the Human Conflict diplomacy setting also controls messages in 1 Planet games', async () => {
+  const match = createCampaign(seats, { gameType: 'planet', conflict: 'human', diplomacy: false })
+  const lobby = createLobby('ABC124', match, { localSeats: 3, seconds: 0 }, campaignDemo)
+  lobby.start(lobby.hostToken)
+  try {
+    assert.throws(() => lobby.message(lobby.hostToken, 'F1', undefined, 'all', 'Quiet game.'), /closed/)
+    assert.ok(!match.events.some(event => event.type === 'message'))
+  } finally { lobby.stop(lobby.hostToken) }
+})

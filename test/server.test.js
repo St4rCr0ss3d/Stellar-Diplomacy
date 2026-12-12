@@ -86,6 +86,10 @@ test('public hosting accepts the configured HTTPS origin and supports human lobb
   const guest = await send(port, path + '?seat=F2', { ...online, token: guestToken })
   assert.equal(guest.data.status, 'running')
   assert.deepEqual(guest.data.allowed, ['F2'])
+  assert.equal((await send(port, path + '/message', { ...online, token: guestToken,
+    body: { seat: 'F2', to: 'F1', message: 'Private dispatch.' } })).status, 200)
+  const inbox = await send(port, path + '?seat=F1', { ...online, token: hostToken })
+  assert.ok(inbox.data.match.events.some(event => event.type === 'message' && !event.planet && event.message === 'Private dispatch.'))
   assert.equal((await send(port, path + '?seat=F1', { ...online, token: guestToken })).status, 400)
 })
 

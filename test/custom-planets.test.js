@@ -142,6 +142,53 @@ test('No Orbital Operations blocks only the marked body, even for flagships and 
   assert.ok(later.ships.some(ship => ship.mission === 'support' && ship.target === moonWalker.id))
 })
 
+test('Graveyard of Kings awards a free flagship that can deploy to another world', async () => {
+  const id = 'graveyard-of-kings'
+  const [{ source }] = loadCustomPlanets([id])
+  assert.doesNotThrow(() => preparePlanetImport(source, 'import-graveyard'))
+  const match = createCampaign(seats.slice(0, 2), { gameType: 'solar', planets: 2, customPlanets: [id],
+    seed: 'eternity', maxYears: 3, diplomacy: false })
+  const [graveyard, front] = match.board.planets
+  const { regions, ground } = match.board
+  const [{ sites: [bow, stern] }] = graveyard.effects
+  assert.deepEqual([regions[bow].name, regions[stern].name], ['Eternity Bow', 'Eternity Stern'])
+  const approach = ground[stern].find(at => at !== bow)
+  const cities = graveyard.surface.filter(at => regions[at].metro && !regions[at].starport && at !== approach)
+  match.openingComplete = true
+  match.armies = [army('F2-A1', 'F2', approach)]
+  Object.assign(match.owners, { [bow]: 'F1', [stern]: 'F1', [cities[0]]: 'F1', [cities[1]]: 'F2' })
+
+  await playCampaign(match, (seat, view) => {
+    if (view.stage === 'sanction' && view.year === 1 && seat.id === 'F2') {
+      return { sanction: { target: 'F1', planet: front.id } }
+    }
+    if (view.stage === 'deployment') {
+      if (view.year === 2 && seat.id === 'F1') {
+        assert.deepEqual(view.planets[0].wrecks.map(({ owner }) => owner), ['F1', 'F1'])
+        assert.equal(view.ships.length, 2)
+        assert.ok(view.flagshipPlanets.includes(front.id))
+        assert.ok(!view.eligiblePlanets.includes(front.id))
+        return { deployments: { [view.flagships[0]]: front.id } }
+      }
+      if (view.year === 3 && seat.id === 'F1') assert.equal(view.flagships, undefined)
+      return { deployments: {} }
+    }
+    if (view.stage !== 'orders') return campaignDemo(seat, view)
+    if (view.year === 2 && view.turn === 4 && seat.id === 'F2' && view.planet.id === graveyard.id) {
+      return { orders: [{ id: 'F2-A1', action: 'move', to: stern }] }
+    }
+    return hold(view)
+  })
+  assert.equal(match.status, 'finished', match.events.at(-1)?.message)
+  assert.deepEqual(match.events.filter(event => event.type === 'flagshipSalvage').map(({ forYear, awards }) => [forYear, awards]),
+    [[2, [{ planet: graveyard.id, owner: 'F1' }]]])
+  const fleets = match.events.filter(event => event.type === 'deployments')
+  assert.ok(fleets[1].ships.some(ship => ship.flagship && ship.salvage && ship.owner === 'F1' && ship.planet === front.id))
+  assert.ok(fleets[2].ships.every(ship => !ship.salvage))
+  assert.equal(match.owners[stern], 'F2')
+  assert.ok(!match.events.some(event => event.type === 'fallback'))
+})
+
 test('Umbria hides enemy ground activity across the planet while resolving blind orders', async () => {
   const match = createCampaign(seats.slice(0, 2), { planets: 1, customPlanets: ['umbria'], maxYears: 1, diplomacy: false })
   const { board } = match

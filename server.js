@@ -44,6 +44,7 @@ const staticFiles = new Map([
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/human-orders.js', ['human-orders.js', 'text/javascript; charset=utf-8']],
   ['/order-map.js', ['order-map.js', 'text/javascript; charset=utf-8']],
+  ['/game-sound.js', ['game-sound.js', 'text/javascript; charset=utf-8']],
   ['/orrery.js', ['orrery.js', 'text/javascript; charset=utf-8']],
   ['/terrain.js', ['terrain.js', 'text/javascript; charset=utf-8']],
   ['/surface-markers.js', ['surface-markers.js', 'text/javascript; charset=utf-8']],
