@@ -81,6 +81,11 @@ async function main() {
           console.log('  ' + name(from) + ' barred ' + name(target) + ' from ' + world(planet) + ' in Year ' + event.forYear)
         }
       }
+      if (event.type === 'tradeAgreements') {
+        for (const { from, target } of event.trades) {
+          console.log('  ' + name(from) + ' granted ' + name(target) + ' one extra starship for Year ' + event.forYear)
+        }
+      }
       if (event.type === 'flagshipOrders') {
         for (const faction of event.factions) console.log('  ' + name(faction) + ' commissioned a flagship for Year ' + event.forYear)
       }

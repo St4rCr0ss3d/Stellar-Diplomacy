@@ -1,6 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createOrrery, surfaceGeometry } from '../public/orrery.js'
+import { createOrrery, fleetOrbit, surfaceGeometry } from '../public/orrery.js'
+
+test('fleet icons circle their planet evenly and point along the orbit', () => {
+  const fleet = [{ color: 'blue' }, { color: 'red', flagship: true }]
+  const { rx, ry, ships } = fleetOrbit(fleet, 28, 0, 0)
+  assert.ok(rx > ry && ry > 28)
+  assert.deepEqual(ships[0].position, [rx, 0])
+  assert.equal(ships[0].angle, Math.PI / 2)
+  assert.equal(ships[1].position[0], -rx)
+  assert.ok(ships[1].size > ships[0].size)
+  const [first, second] = fleetOrbit(fleet, 28, 0, 3500).ships
+  assert.equal(first.position[1], ry)
+  assert.equal(second.position[1], -ry)
+  assert.equal(first.angle, Math.PI)
+  assert.deepEqual(fleetOrbit(fleet, 28, 0, 14000).ships, ships)
+})
 
 test('the tactical map fits two moons on opposite sides of their primary body', () => {
   const authored = [{ id: 'primary', radius: 7 }, { id: 'first', radius: 1 }, { id: 'second', radius: 3 }]
@@ -23,7 +38,7 @@ test('the tactical map fits two moons on opposite sides of their primary body', 
 test('resetting to orbit cancels an in-progress descent and releases its caller', async () => {
   let drawFrame
   let locks = 0
-  globalThis.matchMedia = () => ({ matches: false })
+  globalThis.matchMedia = () => ({ matches: false, addEventListener() {} })
   globalThis.ResizeObserver = class { observe() {} }
   globalThis.devicePixelRatio = 1
   globalThis.requestAnimationFrame = draw => {
@@ -33,7 +48,8 @@ test('resetting to orbit cancels an in-progress descent and releases its caller'
   const canvas = { getContext: () => ({}), getBoundingClientRect: () => ({ width: 0, height: 0 }) }
   const targets = { style: {} }
   const surface = { style: { setProperty() {} } }
-  const orrery = createOrrery({ canvas, targets, surface, onLock: () => locks++ })
+  const shipCanvas = { getContext: () => ({ clearRect() {} }) }
+  const orrery = createOrrery({ canvas, shipCanvas, targets, surface, onLock: () => locks++ })
 
   let settled = false
   void orrery.flightTo('P1', true).then(() => { settled = true })

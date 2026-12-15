@@ -54,6 +54,8 @@ test('public hosting accepts the configured HTTPS origin and supports human lobb
     ['--config', 'unused-model-config.json'])
   const online = { host, origin }
   assert.equal((await send(port, '/', { host })).status, 200)
+  assert.equal((await send(port, '/unit-art.js', { host })).status, 200)
+  assert.equal((await send(port, '/surface-zoom.js', { host })).status, 200)
   assert.equal((await send(port, '/', { host: 'unexpected.example' })).status, 403)
   assert.equal((await send(port, '/api/setup', { host, origin: 'https://unexpected.example' })).status, 403)
   assert.equal((await send(port, '/api/setup', { host: 'stellar.example', origin: custom })).data.publicUrl, custom)

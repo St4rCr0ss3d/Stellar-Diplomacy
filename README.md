@@ -12,13 +12,13 @@ npm.cmd start
 
 Open **http://127.0.0.1:3210/**. The title menu opens skirmish setup, the Planet Maker, browser settings, or the LAN lobby join form. In skirmish setup, choose the game type, faction count, custom or generated maps, gateway pairs, obstacle quota, year limit, and victory target. Use **Preview system** to inspect the board before launching. A seed reproduces a board with the same settings.
 
-- **1 Planet** assigns all starships to the sole world automatically. A strict majority of its metropolises wins at Settlement. The campaign skips imperial decisions and planetary reports.
+- **1 Planet** gives each faction one free starship plus one per controlled starport every year and assigns them all to the sole world automatically. A strict majority of its metropolises wins at Settlement. The campaign skips imperial decisions and planetary reports.
 - **Solar System Conflict** uses the usual planetary conquest rules and the setup’s planets-to-win target.
 - **Agentic Conflict** uses the configured model roster for all factions. **Human Conflict** gives the seats to people. **Emperor** gives people the imperial decisions and briefings while configured LLMs play the Admirals. Emperor is available in Solar System Conflict.
 
 For a human lobby, choose how many seats share the host’s device. The lobby shows a LAN address and code for the remaining players. Each remote player opens that address on the same network, selects **Join lobby**, and enters the code. The host can start after all seats are ready. On the shared device, each submission returns to a pass screen before another faction’s private view opens. Individual remote seats can refresh their tab to resume.
 
-In Human Conflict, use **System diplomacy** from either map view to broadcast to all factions or send a private dispatch to one faction. Messages are available throughout the running game, including after a faction locks its choices. During Transit, Settlement, fleet placement, and sanctions, the first completed faction submission starts the optional countdown for everyone else. A value of `0` leaves the phase untimed. On expiry, any unsubmitted armies hold, ships stay in orbit or reserve, and sanctions default to none. The server listens on the local network by default. Use `npm.cmd start -- --host 127.0.0.1` for local-only play.
+In Human Conflict, use **System diplomacy** from either map view to broadcast to all factions or send a private dispatch to one faction. Messages are available throughout the running game, including after a faction locks its choices. During Transit, Settlement, fleet placement, and imperial orders, the first completed faction submission starts the optional countdown for everyone else. A value of `0` leaves the phase untimed. On expiry, any unsubmitted armies hold, ships stay in orbit or reserve, and imperial orders default to a pass. The server listens on the local network by default. Use `npm.cmd start -- --host 127.0.0.1` for local-only play.
 
 Use the campaign log and timeline to review decisions and their outcomes. Finished, stopped, and failed campaigns save under `replays/planetary/` and appear under **Saved campaigns**.
 
@@ -46,6 +46,7 @@ To block orbital operations on one planet or moon, use **Special** on an assigne
 - **Phobos** has two playable moons joined by its authored gateway pair. The gas giant has no land map.
 - **Piety** falls at the first Settlement after a faction has held The Great Throne continuously for four full turns. The turn an army arrives starts the clock, and a vacancy or a change of faction resets it. Opening claims and starship landings exclude the Throne. Orbital support cannot defend it or strengthen an attack into it.
 - **Umbria** has Permanent Darkness across the whole planet. Factions see their own armies and public region ownership. Opposing army positions and movements are hidden. Hidden armies can block a move, landing, or retreat. Spectators and replays show the full board.
+- **Chronaxis** links the Prime Mover to two rotating destinations. The Minute Hand visits the cities of Twelve, Three, Six and Nine on turns 1–4 each year. The Hour Hand visits Brass Cathedral, Right Escapement, Meridian Station and Left Escapement in successive years, then repeats. Both links work in either direction.
 - **Graveyard of Kings** grants a free flagship to the faction that controls both Eternity Bow and Eternity Stern at year-end. It joins their fleet for the next year, can deploy to any open world, and leaves their regular fleet allowance available.
 
 The terminal runner accepts repeatable options such as `--custom-planet arrakis --custom-planet phobos`.
@@ -54,7 +55,15 @@ The terminal runner accepts repeatable options such as `--custom-planet arrakis 
 
 At the opening, Emperors issue public decrees in Agentic Conflict and Emperor mode. Human Conflict begins with planet preferences. Every faction gets a foothold, then the remaining slots fill by preference rank. Admirals pick available metropolises in rank order with ties broken by the map seed. Each claim starts with one army. Generated worlds with 3–4 metropolises admit up to two starting factions, 5–6 admit three, 7–8 admit four, 9–10 admit five, and 11 or more admit six. A generated single-planet campaign guarantees enough metropolises for its roster. Authored worlds use their exported starting limits and need nine or eleven eligible starting metropolises to allow five or six factions, respectively.
 
-Each year starts with two rounds of public or private imperial deliberation, or three rounds with five or six factions. A faction gets one starship plus one per controlled starport. Several ships can deploy to the same planet, and ships can stay in reserve. Assignments are revealed together. Emperors then privately brief each Admiral with an army or assigned ship on an open planet.
+Each controlled starport supplies one regular starship. Year 1 includes one automatic bonus ship per faction and skips imperial orders. Each solar year starts with two rounds of public or private deliberation for AI Emperors, or three rounds with five or six factions. Human players negotiate while choosing orders.
+
+From Year 2 onward, each Emperor privately chooses one action or passes after negotiations. Choices are revealed together before fleet assignments and last only for that year.
+
+- **Trade Agreement** gives another faction one extra regular starship at no cost to your fleet. You can offer one even with no starports. Multiple gifts stack, and promises to reciprocate are nonbinding.
+- **Sanction** prevents a rival from sending regular ships to one open planet. This includes ships received through trade.
+- **Commission** exchanges two ships supplied by controlled starports for one flagship. Incoming trade ships arrive after commissioning. Flagships ignore sanctions.
+
+Several ships can deploy to the same planet, and ships can stay in reserve. Assignments are revealed together. Emperors then privately brief each Admiral with an army or assigned ship on an open planet.
 
 Each active planet plays four turns, alternating Transit and Settlement. In Transit, Admirals submit ground orders and orbital missions together. Regular starships support and land at strength 1. Flagships support and land at strength 1.5. A ship can land at a vacant friendly metropolis or a vacant neutral or friendly starport. A flagship can land at a vacant starport of any owner. Landings compete against other landings and advances at full strength. Ties bounce. Landed units appear as walkers, take orders starting the next turn, use their own supply slots, and expire after the final Settlement. At Settlement, armies claim occupied regions. At year start, vacant controlled metropolises replenish missing regular armies up to local supply. Factions with a presence can still adjust armies at Settlement.
 
@@ -68,7 +77,7 @@ Owning every metropolis on a planet permanently secures the world and all its st
 
 With **Planet diplomacy** enabled, each Transit has zero local deliberation rounds with up to two present factions, one with three, and two with four or more. A faction with only starships skips the first of two rounds. A faction needs an army or an assigned ship to take local decisions.
 
-The **Admiral** sees the local board, relevant gateway endpoints, and a private planet notebook with the Emperor’s briefing and live intel on metropolis control and combat strength. At year end, each Admiral files a private report in the **Emperor’s** solar notebook alongside live intel on planet captures, fleet sizes, and footholds. Each Emperor can sanction one rival on one open planet or trade two of next year’s regular starships for one flagship. The sanction bars that rival’s regular starships from the planet for the year. Flagships can deploy through sanctions. The flagship serves for one year, then regular fleet capacity returns. Both orders are public. Reports and briefings stay private and are excluded from replays.
+The **Admiral** sees the local board, relevant gateway endpoints, and a private planet notebook with the Emperor’s briefing and live intel on metropolis control and combat strength. At year end, each Admiral files a private report in the **Emperor’s** solar notebook alongside live intel on planet captures, fleet sizes, and footholds. Reports and briefings stay private and are excluded from replays.
 
 ## LLM presets
 

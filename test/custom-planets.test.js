@@ -5,12 +5,49 @@ import { campaignDemo } from '../lib/campaign-players.js'
 import { compileCustomPlanet, loadCustomPlanets, preparePlanetImport } from '../lib/custom-planets.js'
 import { createSeats } from '../lib/players.js'
 import { terrainColors } from '../public/terrain.js'
+import { clockBoard } from '../public/clockwork.js'
 
 const seats = createSeats(['Alpha', 'Beta', 'Gamma', 'Delta'])
 const customPlanets = ['aquarius', 'arrakis', 'phobos', 'piety']
 const hold = view => ({ orders: view.menu.map(({ id }) => ({ id, action: 'hold' })) })
 const army = (id, owner, at) => ({ id, owner, at, type: 'army' })
 const sites = (board, planet, type) => planet.surface.filter(at => board.regions[at].special?.type === type)
+
+test('Chronaxis rotates both routes for orders and restores the authored hexes in replay', async () => {
+  const match = createCampaign(seats.slice(0, 2), {
+    planets: 2, customPlanets: ['phobos', 'chronaxis'], maxYears: 5, diplomacy: false,
+  })
+  const original = match.board
+  const planet = original.planets[1]
+  const [minute, hour] = planet.effects
+  const hub = minute.hub
+  match.openingComplete = true
+  match.owners[hub] = 'F1'
+  match.owners[minute.cycle[2]] = 'F2'
+  match.armies = [army('F1-A1', 'F1', hub), army('F2-A1', 'F2', minute.cycle[2])]
+  const observations = []
+  await playCampaign(match, (seat, view) => {
+    if (view.stage !== 'orders') return campaignDemo(seat, view)
+    if (seat.id === 'F1' && view.planet.id === planet.id) observations.push({ view, board: match.board })
+    return hold(view)
+  })
+  assert.equal(match.status, 'finished', match.events.at(-1).message)
+  assert.equal(observations.length, 20)
+  for (const { view, board } of observations) {
+    const names = [['City of Twelve', 'City of Three', 'City of Six', 'City of Nine'][view.turn - 1],
+      ['Brass Cathedral', 'Right Escapement', 'Meridian Station', 'Left Escapement'][(view.year - 1) % 4]]
+    const links = view.regions.find(region => region.id === hub).links
+    assert.deepEqual(links.map(id => board.regions[id].name).sort(), [...names].sort())
+    assert.deepEqual(view.menu.find(entry => entry.at === hub).options.filter(o => o.action === 'move').map(o => o.to).sort(), [...links].sort())
+    for (const at of [...minute.cycle, ...hour.cycle]) assert.equal(board.ground[at].includes(hub), links.includes(at))
+    for (const name of names) assert.ok(view.planet.rules.some(rule => rule.includes(name + ' now')))
+    const replay = clockBoard(match.board, view.year, view.turn)
+    assert.deepEqual(replay.gateways, board.gateways)
+    assert.deepEqual(replay.planets[1].hexes, board.planets[1].hexes)
+    assert.deepEqual(board.gateways[0], original.gateways[0])
+  }
+  assert.deepEqual(observations[16].board.planets[1].hexes, planet.hexes)
+})
 
 test('a standard Planet Maker import can be played beside a catalog map', async () => {
   const [{ source }] = loadCustomPlanets(['pendulum'])
@@ -89,8 +126,10 @@ test('No Orbital Operations blocks only the marked body, even for flagships and 
   Object.assign(match.owners, { [find(pelagia, 'North Ridge')]: 'F1', [find(pelagia, 'Safe Haven')]: 'F2',
     [closedPort]: 'F1', [find(other, 'Inflection')]: 'F1' })
 
+  board.regions[find(pelagia, 'Safe Haven')].starport = true
   let rejectedLanding = false
   await playCampaign(match, (seat, view, error) => {
+    if (view.stage === 'sanction' && seat.id === 'F2') return { sanction: null, trade: 'F1' }
     if (view.stage === 'sanction' && seat.id === 'F1') return { sanction: null, flagship: true }
     if (view.stage === 'deployment') {
       if (view.year === 1) return { deployments: {} }
@@ -156,10 +195,11 @@ test('Graveyard of Kings awards a free flagship that can deploy to another world
   const cities = graveyard.surface.filter(at => regions[at].metro && !regions[at].starport && at !== approach)
   match.openingComplete = true
   match.armies = [army('F2-A1', 'F2', approach)]
+  match.owners[front.surface.find(at => regions[at].starport && !regions[at].metro)] = 'F1'
   Object.assign(match.owners, { [bow]: 'F1', [stern]: 'F1', [cities[0]]: 'F1', [cities[1]]: 'F2' })
 
   await playCampaign(match, (seat, view) => {
-    if (view.stage === 'sanction' && view.year === 1 && seat.id === 'F2') {
+    if (view.stage === 'sanction' && view.year === 2 && seat.id === 'F2') {
       return { sanction: { target: 'F1', planet: front.id } }
     }
     if (view.stage === 'deployment') {
@@ -415,7 +455,7 @@ test('Arrakis spice persists across years, contributes fleet slots, and is destr
   assert.equal(worms[4].strikes.find(strike => strike.at === blows[4].at).spiceStarports, 4)
   const alphaFleet = event => event.snapshot.fleet.filter(ship => ship.owner === 'F1').length
   assert.equal(alphaFleet(match.events.find(event => event.type === 'deployments')), 3)
-  assert.equal(alphaFleet(match.events.find(event => event.type === 'fleet' && event.year === 2)), 1)
+  assert.equal(alphaFleet(match.events.find(event => event.type === 'fleet' && event.year === 2)), 0)
 })
 
 test('Aquarius fords close and reopen on the two-year cycle and new routes appear in order menus', async () => {
@@ -682,7 +722,7 @@ test('capturing a Defense Hub reduces native supply even if the natives hold reg
   const supply = match.events.find(event => event.type === 'supply' && event.turn === 2)
   assert.equal(supply.snapshot.armies.filter(unit => unit.owner === natives.id).length, 1)
   assert.ok(supply.removed.some(id => id.startsWith(natives.id + '-A')))
-  assert.equal(match.fleet.filter(ship => ship.owner === 'F1').length, 3)
+  assert.equal(match.fleet.filter(ship => ship.owner === 'F1').length, 2)
   assert.ok(!match.fleet.some(ship => ship.owner === natives.id))
 })
 

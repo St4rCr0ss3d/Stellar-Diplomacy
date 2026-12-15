@@ -110,6 +110,15 @@ for (const conflict of ['human', 'emperor']) {
           }
           const stage = tasks[0].view.stage
           stages.add(stage)
+          if (stage === 'sanction') {
+            assert.equal(tasks[0].view.year, 2)
+            assert.ok(!state.match.events.some(event => event.type === 'tradeAgreements'))
+            const task = tasks[0].id
+            assert.throws(() => lobby.submit(key, id, { [task]: { trade: id, sanction: null } }), /other faction/)
+            const target = id === 'F3' ? 'F1' : 'F3'
+            lobby.submit(key, id, { [task]: { trade: target, sanction: null } })
+            continue
+          }
           if (stage === 'deployment' && id === 'F1' && !sent) {
             assert.equal(state.waiting.length, 3)
             assert.throws(() => lobby.submit(remote, 'F1', {}), /another player/)
@@ -134,6 +143,10 @@ for (const conflict of ['human', 'emperor']) {
       }
       assert.equal(finished?.status, 'finished', match.events.at(-1)?.message)
       assert.ok(sent && stages.has('deployment') && stages.has('sanction'))
+      const reveal = match.events.find(event => event.type === 'tradeAgreements')
+      assert.equal(reveal.trades.filter(trade => trade.target === 'F3').length, 2)
+      const secondFleet = match.events.find(event => event.type === 'deployments' && event.year === 2)
+      assert.ok(secondFleet.ships.filter(ship => ship.owner === 'F3').length >= 2)
       assert.ok(!stages.has('imperialConference') && !stages.has('notebook') && !modelStages.has('notebook'))
       if (conflict === 'emperor') {
         assert.ok(stages.has('decree') && stages.has('briefings') && modelStages.has('orders'))

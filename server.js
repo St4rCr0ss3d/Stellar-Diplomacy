@@ -42,10 +42,13 @@ const campaignDefaults = {
 const staticFiles = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
+  ['/clockwork.js', ['clockwork.js', 'text/javascript; charset=utf-8']],
   ['/human-orders.js', ['human-orders.js', 'text/javascript; charset=utf-8']],
   ['/order-map.js', ['order-map.js', 'text/javascript; charset=utf-8']],
+  ['/surface-zoom.js', ['surface-zoom.js', 'text/javascript; charset=utf-8']],
   ['/game-sound.js', ['game-sound.js', 'text/javascript; charset=utf-8']],
   ['/orrery.js', ['orrery.js', 'text/javascript; charset=utf-8']],
+  ['/unit-art.js', ['unit-art.js', 'text/javascript; charset=utf-8']],
   ['/terrain.js', ['terrain.js', 'text/javascript; charset=utf-8']],
   ['/surface-markers.js', ['surface-markers.js', 'text/javascript; charset=utf-8']],
   ['/orrery-starfield.png', ['orrery-starfield.png', 'image/png']],

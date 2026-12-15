@@ -170,6 +170,87 @@ test('opening decrees precede private rankings and Admirals claim metropolises i
   }
 })
 
+test('imperial trade follows talks, stacks for one year and does not bind a promised partner', async () => {
+  const match = createCampaign(seats, { seed: 'rival-shippers', maxYears: 3 })
+  for (const region of Object.values(match.board.regions)) delete region.starport
+  const trades = [{ from: 'F2', target: 'F1' }, { from: 'F3', target: 'F1' }]
+  const promise = 'I will return your trade.'
+  const rejections = new Set()
+  await playCampaign(match, (seat, view, error) => {
+    if (view.stage === 'imperialConference') {
+      assert.equal(view.decrees, undefined)
+      if (view.year === 2 && seat.id === 'F1') return { to: 'F2', message: promise }
+      if (view.year === 3) assert.deepEqual(view.previousOrders.trades, trades)
+    }
+    if (view.stage === 'sanction') {
+      assert.ok(view.year > 1)
+      assert.equal(view.fleetSlots, 0)
+      assert.equal(view.trades, undefined)
+      assert.ok(!match.events.some(event => event.type === 'tradeAgreements' && event.year === view.year))
+      if (view.year === 3) return { sanction: null }
+      const schema = campaignSchema(view).properties
+      assert.deepEqual(schema.trade.enum, [null, ...view.targets])
+      assert.equal(schema.flagship, undefined)
+      assert.match(campaignMessages(view)[0].content, /"trade":"faction ID"/)
+      assert.equal(view.correspondence.some(entry => entry.message === promise), seat.id !== 'F3')
+      const sanction = { target: 'F2', planet: view.eligiblePlanets[0] }
+      if (!error) {
+        if (seat.id === 'F1') return { sanction: null, trade: 'F1' }
+        if (seat.id === 'F2') return { sanction: null, flagship: true, trade: 'F1' }
+        return { sanction, trade: 'F1' }
+      }
+      rejections.add(seat.id)
+      if (seat.id === 'F1') {
+        assert.match(error, /one other faction/)
+        return { sanction }
+      }
+      assert.match(error, /only one imperial order/)
+      return { sanction: null, trade: 'F1' }
+    }
+    if (view.stage === 'deployment') {
+      if (view.year === 1) assert.equal(view.ships.length, 1)
+      else {
+        assert.equal(view.year, 2)
+        assert.equal(seat.id, 'F1')
+        assert.deepEqual(view.trades, trades)
+        assert.equal(view.ships.length, 2)
+        assert.equal(view.sanctions[0].target, 'F2')
+      }
+      return { deployments: {} }
+    }
+    if (view.stage === 'orders') return { orders: view.menu.map(({ id }) => hold(id)) }
+    return campaignDemo(seat, view)
+  })
+  assert.equal(match.status, 'finished', match.events.at(-1).message)
+  assert.deepEqual([...rejections], ['F1', 'F2', 'F3'])
+  assert.ok(!match.events.some(event => event.type === 'fallback'))
+  assert.deepEqual(match.events.filter(event => event.type === 'decree').map(event => event.year), [1, 1, 1])
+  assert.deepEqual(match.events.filter(event => event.type === 'deployments').map(event => event.ships.length), [3, 2, 0])
+  const decisions = match.events.filter(event => event.type === 'decision' && event.year === 2)
+  const talk = decisions.findLast(event => event.stage === 'imperialConference')
+  const orders = decisions.filter(event => event.stage === 'sanction')
+  const [reveal] = match.events.filter(event => event.type === 'tradeAgreements')
+  assert.equal(reveal.forYear, 2)
+  assert.deepEqual(reveal.trades, trades)
+  assert.ok(talk.seq < orders[0].seq && orders.at(-1).seq < reveal.seq)
+  assert.ok(reveal.seq < decisions.find(event => event.stage === 'deployment').seq)
+})
+
+test('1 Planet keeps the free starship every year without imperial trade', async () => {
+  const match = createCampaign(seats, { gameType: 'planet', seed: 'annual-ship', maxYears: 3 })
+  for (const region of Object.values(match.board.regions)) delete region.starport
+  await playCampaign(match, (seat, view) => view.stage === 'orders'
+    ? { orders: view.menu.map(({ id }) => hold(id)) } : campaignDemo(seat, view))
+  assert.equal(match.status, 'finished', match.events.at(-1).message)
+  assert.ok(!match.events.some(event => event.stage === 'sanction' || event.type === 'tradeAgreements'))
+  const fleets = match.events.filter(event => event.type === 'deployments')
+  assert.equal(fleets.length, 3)
+  for (const { ships } of fleets) {
+    assert.deepEqual(ships.map(ship => ship.owner), seats.map(seat => seat.id))
+    assert.ok(ships.every(ship => ship.planet === match.board.planets[0].id))
+  }
+})
+
 test('yearly deliberations, sanctions, fleet reveals and local speaking limits follow the phase rules', async () => {
   const players = createSeats(['Alpha', 'Beta', 'Gamma', 'Delta'])
   const match = createCampaign(players, { seed: 'annual-phases', gateways: 0, maxYears: 3 })
@@ -198,8 +279,9 @@ test('yearly deliberations, sanctions, fleet reveals and local speaking limits f
       return { to: 'all', message: seat.name + ' is considering a pact.' }
     }
     if (view.stage === 'sanction') {
-      assert.equal(view.nextYear, view.year + 1)
-      return { sanction: view.year === 1 && seat.id === 'F1' ? { target: 'F4', planet: four.id } : null }
+      assert.ok(view.year >= 2)
+      if (seat.id === 'F2') return { sanction: null, trade: 'F4' }
+      return { sanction: view.year === 2 && seat.id === 'F1' ? { target: 'F4', planet: four.id } : null }
     }
     if (view.stage === 'deployment') {
       assert.ok(!Object.hasOwn(view, 'deployedFleet'))
@@ -291,7 +373,7 @@ test('combined orders allow ship-only support and reject landings at enemy ports
   match.armies = [piece('F1-A1', 'F1', origin), piece('F1-A2', 'F1', home), piece('F3-A1', 'F3', enemyPort)]
   const supportShip = 'F2-S1'
   const rejectedShip = 'F1-S1'
-  const initialFleet = 1 + Object.values(board.regions).filter(region => region.starport && match.owners[region.id] === 'F1').length
+  const initialPorts = Object.values(board.regions).filter(region => region.starport && match.owners[region.id] === 'F1').length
   const briefings = []
   const localDates = []
   let rejectedLanding = false
@@ -306,7 +388,7 @@ test('combined orders allow ship-only support and reject landings at enemy ports
     }
     if (view.stage === 'deployment') {
       if (view.year === 2) {
-        if (seat.id === 'F1') assert.equal(view.ships.length, initialFleet + 1)
+        if (seat.id === 'F1') assert.equal(view.ships.length, initialPorts + 1)
         return { deployments: {} }
       }
       return { deployments: seat.id === 'F1' ? { [rejectedShip]: planet.id }
@@ -366,7 +448,7 @@ test('combined orders allow ship-only support and reject landings at enemy ports
   assert.deepEqual(secondTransit.ships, [])
   const boundary = match.events.find(event => event.type === 'fleet')
   assert.deepEqual([boundary.snapshot.owners[enemyPort], boundary.snapshot.owners[neutralPort]], ['F1', null])
-  assert.equal(boundary.snapshot.fleet.filter(ship => ship.owner === 'F3').length, 1)
+  assert.equal(boundary.snapshot.fleet.filter(ship => ship.owner === 'F3').length, 0)
   assert.ok(!boundary.snapshot.armies.some(unit => unit.temporary))
   assert.ok(!JSON.stringify(publicCampaign(match)).includes('Alpha private'))
   assert.ok(!match.events.some(event => event.type === 'fallback'))
@@ -448,7 +530,7 @@ test('starports let ship-only factions land and competing landings bounce even f
     if (view.stage === 'deployment') {
       assert.deepEqual(view.planets[0].neutralLandingSites.map(site => site.id), view.year === 1 ? [neutral] : [])
       if (view.year === 2) {
-        if (seat.id === 'F1') assert.equal(view.ships.length, 2)
+        if (seat.id === 'F1') assert.equal(view.ships.length, 1)
         return { deployments: {} }
       }
       return { deployments: Object.fromEntries(view.ships.map(id => [id, planet.id])) }
@@ -786,15 +868,16 @@ test('depot training stays local and an imperial exchange produces one year of f
   let budgetRejected = false
   let regularRejected = false
   await playCampaign(match, (seat, view, error) => {
-    if (view.stage === 'sanction' && view.year === 1 && seat.id === 'F1') {
-      assert.equal(view.nextFleetSlots, 3)
+    if (view.stage === 'sanction' && seat.id === 'F2') return { sanction: null, trade: 'F1' }
+    if (view.stage === 'sanction' && view.year === 2 && seat.id === 'F1') {
+      assert.equal(view.fleetSlots, 2)
       if (!error) return { sanction: { target: 'F2', planet: front.id }, flagship: true }
-      assert.match(error, /either a sanction or a flagship/)
+      assert.match(error, /only one imperial order/)
       conflictRejected = true
       return { sanction: null, flagship: true }
     }
-    if (view.stage === 'sanction' && view.year === 1 && seat.id === 'F3') {
-      assert.equal(view.nextFleetSlots, 1)
+    if (view.stage === 'sanction' && view.year === 2 && seat.id === 'F3') {
+      assert.equal(view.fleetSlots, 0)
       if (!error) return { flagship: true }
       assert.match(error, /requires two starships/)
       budgetRejected = true
@@ -862,6 +945,7 @@ test('a flagship ignores sanctions and supports a regular army at 1.5 strength',
   const rearPort = rear.surface.find(at => regions[at].starport && !regions[at].metro)
   assert.ok(rearPort)
   match.owners[rearPort] = 'F1'
+  regions[rearPort].starportCount = 2
   Object.assign(ground, { [from]: [target], [target]: [from, backup], [backup]: [target] })
   Object.assign(match.owners, { [from]: 'F1', [target]: 'F2', [backup]: 'F2' })
   match.openingComplete = true
