@@ -1,4 +1,7 @@
 import { createOrrery, surfaceGeometry } from './orrery.js'
+import { clockBoard, clockNote } from './clockwork.js'
+import { unitBody } from './unit-art.js'
+import { createSurfaceZoom } from './surface-zoom.js'
 import { planetBiome, terrainColors } from './terrain.js'
 import { gatewayConnections, gatewayPairs, regionCenter, surfaceIcon } from './surface-markers.js'
 import { showDecision } from './human-orders.js'
@@ -10,21 +13,11 @@ const svgNS = 'http://www.w3.org/2000/svg'
 const cellKey = (bodyId, q, r) => JSON.stringify([bodyId, q, r])
 const siteKey = ({ bodyId, q, r }) => cellKey(bodyId, q, r)
 const directions = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]]
-const unitPaths = {
-  army: 'M -9 0 L -7 -3 H -4 V -6 H 3 V -4 H 10 V -2 H 4 V 0 H 8 L 9 4 L 6 6 H -7 L -9 4 Z',
-  walker: 'M -7 -4.7 Q -7.8 -8 -3.8 -8 L 2.3 -7.4 Q 4 -7.2 5.2 -5.9 L 7.4 -3.5 L 6.6 -2 H 10.3 V -.3 H 5.2 L 4.3 .5'
-    + ' L 6.1 2.3 Q 7 3.3 6 4.3 L 4.9 5.3 L 7.1 7.4 H 8.7 L 10.2 8.4 V 9 H 5.7 L 2.4 6 Q 1.6 5.2 2.4 4.2 L 3.5 2.8 L .3 1.6'
-    + ' L -1.6 4.8 Q -2 5.6 -3.1 5.6 L -5.8 5.4 L -7.3 7.5 L -5.5 8.4 V 9 H -8.9 L -10.3 8 L -8.2 4.4 Q -7.7 3.5 -6.8 3.5'
-    + ' L -4.2 3.3 L -2.9 .7 L -5.7 -.2 L -7.5 .2 L -8.7 -.8 L -8.3 -2.3 L -6.6 -3.1 Z',
-  ship: 'M 0 -10 L 3 -4 L 9 6 L 4 5 L 2 8 L 0 5 L -2 8 L -4 5 L -9 6 L -3 -4 Z',
-  flagship: 'M0-11L4-4L8-7L11 7L6 5L4 9L0 6L-4 9L-6 5L-11 7L-8-7L-4-4ZM0-5L-2 1L0 3L2 1Z',
-}
 const corners = directions.map((_, index) => {
   const angle = (index * 60 - 30) * Math.PI / 180
   return [Math.cos(angle), Math.sin(angle)]
 })
 const form = $('campaign-form')
-const compactMap = matchMedia('(max-width: 680px)')
 let setup
 let match
 let replay
@@ -53,7 +46,7 @@ let clockOffset = 0
 const factionNames = []
 
 const orrery = createOrrery({
-  canvas: $('orrery'), targets: $('planet-targets'), surface: $('surface-scene'),
+  canvas: $('orrery'), shipCanvas: $('orbiting-ships'), targets: $('planet-targets'), surface: $('surface-scene'),
   onPlanet: id => visitPlanet(id), onLock: () => { setView('surface'); sound.play('scan') },
 })
 
@@ -71,16 +64,12 @@ function svg(tag, attributes, text) {
   return element
 }
 
-function unitPath(kind, color) {
-  return svg('path', { d: unitPaths[kind], fill: color, 'fill-rule': 'evenodd', stroke: '#07111b', 'stroke-width': 1.3, 'stroke-linejoin': 'round' })
-}
-
 function unitArt({ kind, color, elite, flagship, temporary }) {
-  const body = unitPath(flagship ? 'flagship' : temporary ? 'walker' : kind, color)
+  const body = unitBody(svg, temporary ? 'walker' : flagship ? 'flagship' : kind, color)
   if (!elite) return [body]
   const star = svg('path', { class: 'elite-star', d: 'M0-17L1.4-14 4.8-13.6 2.3-11.3 2.9-8 0-9.7-2.9-8-2.3-11.3-4.8-13.6-1.4-14Z',
     fill: '#ffdc83', stroke: '#07111b', 'stroke-width': 1.15, 'stroke-linejoin': 'round' })
-  if (temporary) star.setAttribute('transform', 'translate(0 -1.5)')
+  if (temporary) star.setAttribute('transform', 'translate(0 -2.5)')
   return [body, star]
 }
 
@@ -91,6 +80,7 @@ function unitGlyph(unit) {
   return icon
 }
 
+const surfaceZoom = createSurfaceZoom($('hex-map'), $('zoom-in'), $('zoom-out'), $('zoom-fit'))
 const mapOrders = createMapOrders({
   map: $('campaign-map'), dialog: $('map-order-dialog'), status: $('map-order-status'), ghost: $('map-order-ghost'),
   getUnits: () => $('lock-orders').disabled ? new Map() : activeMapUnits(), glyph: unitGlyph,
@@ -107,7 +97,7 @@ function activeMapUnits() {
 }
 
 for (const type of ['metro', 'starport', 'gateway', 'weaponDepot', 'stronghold']) {
-  const icon = svg('svg', { class: 'legend-icon', viewBox: '-14 -14 28 28' })
+  const icon = svg('svg', { class: 'legend-icon', viewBox: '-15 -15 30 30' })
   icon.append(surfaceIcon(svg, type, [0, 0], 1))
   $('legend-' + type).append(icon)
 }
@@ -145,6 +135,7 @@ function lobbyRequest(action = '', body, query) {
 }
 
 function clearPlayerView() {
+  surfaceZoom.reset()
   match = undefined
   replay = undefined
   position = null
@@ -189,7 +180,7 @@ function showMatch(tasksChanged = false) {
   if (source?.gameType === 'planet') {
     snapToView(source.board.planets[0].id)
   } else if ((view === 'surface' || activeVisit) && lobbyState?.tasks.length
-    && (source?.conflict === 'emperor' || (tasksChanged && lobbyState.tasks[0].view.stage === 'deployment'))) {
+    && (source?.conflict === 'emperor' || (tasksChanged && ['deployment', 'sanction'].includes(lobbyState.tasks[0].view.stage)))) {
     snapToView()
   }
   render()
@@ -331,6 +322,7 @@ function selectRegion(planet, region, focus = false) {
 
 function setView(next) {
   if (view === next) return
+  if (next === 'orbit') surfaceZoom.reset()
   mapOrders.reset()
   view = next
   $('workspace').dataset.view = next
@@ -459,7 +451,7 @@ function orderArrows(outcomes, board, planet, seats, centers, draft = false) {
     }))
     if (shipIndex >= 0) {
       const origin = svg('g', { transform: `translate(${x0} ${y0}) scale(.85)` })
-      origin.append(unitPath(unit.flagship ? 'flagship' : 'ship', color))
+      origin.append(unitBody(svg, unit.flagship ? 'flagship' : 'ship', color))
       arrow.append(origin)
     }
     arrows.push(arrow)
@@ -506,16 +498,6 @@ function regionInDirection(centers, id, axis, sign) {
   return next
 }
 
-function fitSurfaceMap() {
-  const map = $('hex-map')
-  if (!compactMap.matches) {
-    map.setAttribute('viewBox', '0 -14 700 448')
-    return
-  }
-  const { x, y, width, height } = map.getBBox()
-  if (width && height) map.setAttribute('viewBox', [x - 18, y - 18, width + 36, height + 36].join(' '))
-}
-
 function renderMap(state, planet, revealed, drafts, orderUnits) {
   const { board, seats, owners, armies, won } = state
   const actors = factionsOnBoard(board, seats)
@@ -556,8 +538,8 @@ function renderMap(state, planet, revealed, drafts, orderUnits) {
     })
     return [id, group]
   }))
-  const borders = []
-  const selectedBorders = []
+  const borders = new Map()
+  const selectedBorders = new Map()
   const blockedColors = new Set()
   let blocked = 0
   for (const hex of planet.hexes) {
@@ -572,7 +554,8 @@ function renderMap(state, planet, revealed, drafts, orderUnits) {
       blocked++
     }
     const border = faction?.color ?? '#b0b9c4'
-    const borderWidth = selected ? 3.7 : faction ? 2.7 : 2.05
+    const outlines = selected ? selectedBorders : borders
+    if (!outlines.has(border)) outlines.set(border, [])
     const vertices = corners.map(([a, b]) => [x + size * a, y + size * b])
     const points = vertices.map(vertex => vertex.join(',')).join(' ')
     groups.get(id).append(svg('polygon', { points, fill,
@@ -585,15 +568,10 @@ function renderMap(state, planet, revealed, drafts, orderUnits) {
       const a = vertices[edge]
       const b = vertices[(edge + 1) % 6]
       // Put the two sides of a shared border just inside their respective regions.
-      const inset = adjacent ? (borderWidth / 2 + .25) / (size * Math.sqrt(3) / 2) : 0
+      const inset = adjacent ? 1.6 / (size * Math.sqrt(3) / 2) : 0
       const dx = (x - (a[0] + b[0]) / 2) * inset
       const dy = (y - (a[1] + b[1]) / 2) * inset
-      const outlines = selected ? selectedBorders : borders
-      outlines.push(svg('line', {
-        x1: a[0] + dx, y1: a[1] + dy, x2: b[0] + dx, y2: b[1] + dy,
-        stroke: border, 'stroke-width': borderWidth,
-        'stroke-opacity': selected || faction ? 1 : .88, 'stroke-linecap': 'round',
-      }))
+      outlines.get(border).push(`M${a[0] + dx} ${a[1] + dy}L${b[0] + dx} ${b[1] + dy}`)
     }
   }
   const labels = svg('g', { class: 'region-labels', 'aria-hidden': 'true' })
@@ -652,8 +630,11 @@ function renderMap(state, planet, revealed, drafts, orderUnits) {
     const clear = hexes.filter(hex => !occupied.has(siteKey(hex)) && (!unit || distance(hex) >= size ** 2))
     const labelHex = (clear.length ? clear : hexes).reduce((closest, hex) => distance(hex) < distance(closest) ? hex : closest)
     const [x, y] = unit && !clear.length ? [cx, cy] : center(labelHex)
-    const label = regionLabel(place.name, font, size * 1.57, terrainAt(id) !== 'land')
-    label.setAttribute('transform', 'translate(' + x + ' ' + (y + (clear.length ? -font * .82 : size * .43)) + ')')
+    const sharesEmblem = !clear.length && occupied.has(siteKey(labelHex))
+    const labelFont = sharesEmblem ? Math.min(font, Math.max(7, size * .27)) : font
+    const label = regionLabel(place.name, labelFont, size * 1.57, terrainAt(id) !== 'land')
+    const labelOffset = clear.length ? -font * .82 : size * (unit?.temporary || sharesEmblem ? .59 : .43)
+    label.setAttribute('transform', 'translate(' + x + ' ' + (y + labelOffset) + ')')
     labels.append(label)
   }
   const defs = svg('defs', {})
@@ -673,7 +654,7 @@ function renderMap(state, planet, revealed, drafts, orderUnits) {
   map.replaceChildren(defs, ...bodyLabels, ...groups.values(), svgBorderGroup(borders, 'region-borders'),
     svgBorderGroup(selectedBorders, 'glowing-borders'), gatewayConnections(svg, board, planet, endpoints, gatewaySites, point, won),
     history, planned, labels, markers, armyMarkers)
-  if (compactMap.matches) fitSurfaceMap()
+  surfaceZoom.update(board.seed, planet.id)
   if (restoreFocus) groups.get(regionId)?.focus({ preventScroll: true })
   $('blocked-terrain').hidden = blockedColors.size === 0
   $('blocked-colors').replaceChildren(...[...blockedColors].map(color => {
@@ -690,7 +671,9 @@ function renderMap(state, planet, revealed, drafts, orderUnits) {
       + Math.round(100 * blocked / planet.hexes.length) + '% blocked'
   const effects = planet.effects ?? []
   $('planet-effects').hidden = effects.length === 0
-  $('planet-effect-list').replaceChildren(...effects.map(({ label, note }) => {
+  $('planet-effect-list').replaceChildren(...effects.map(effect => {
+    const { label } = effect
+    const note = effect.type === 'clockHand' ? clockNote(board, effect) : effect.note
     const rule = node('div', undefined, 'region-rule')
     rule.append(node('strong', label))
     if (note) rule.append(node('p', note))
@@ -765,8 +748,18 @@ function renderMapBody(defs, { name, x, y, radius }, size) {
 }
 
 function svgBorderGroup(borders, className) {
-  const group = svg('g', { class: className, 'aria-hidden': 'true' })
-  group.append(...borders)
+  const group = svg('g', { class: className, 'aria-hidden': 'true', 'pointer-events': 'none',
+    fill: 'none', 'stroke-linecap': 'round' })
+  // Batch edges by owner so even large planets only need one blur per layer.
+  const halo = svg('g', { class: 'rail-glow', 'stroke-width': 4 })
+  const rails = svg('g', { 'stroke-width': className === 'glowing-borders' ? 2.25 : 1.6 })
+  for (const [stroke, segments] of borders) {
+    const d = segments.join('')
+    group.append(svg('path', { d, stroke: '#050f1c', 'stroke-width': 3.5 }))
+    halo.append(svg('path', { d, stroke }))
+    rails.append(svg('path', { d, stroke }))
+  }
+  group.append(halo, rails)
   return group
 }
 
@@ -793,6 +786,8 @@ function logText(state, event, world) {
   if (event.type === 'openingClaim') return [name(event.seat) + ' started at ' + place(event.at) + ' · Preference ' + event.preference]
   if (event.type === 'sanctions') return event.sanctions.map(({ from, target, planet }) =>
     name(from) + ' barred ' + name(target) + ' from deploying regular starships to ' + planetName(planet))
+  if (event.type === 'tradeAgreements') return event.trades.map(({ from, target }) =>
+    name(from) + ' granted ' + name(target) + ' one extra starship for Year ' + event.forYear)
   if (event.type === 'flagshipOrders') return event.factions.map(id => name(id) + ' commissioned a flagship for Year ' + event.forYear)
   if (event.type === 'flagshipSalvage') return event.awards.filter(({ planet }) => !world || planet === world)
     .map(({ owner, planet }) => `${name(owner)} restored a flagship at ${planetName(planet)} for Year ${event.forYear}.`)
@@ -990,7 +985,7 @@ function render() {
   if (!source) return
   const frames = source.events.filter(event => event.snapshot)
   const frame = position === null ? null : frames[Math.min(position, frames.length - 1)]
-  const state = frame ? { ...source, ...frame.snapshot } : source
+  const state = frame ? { ...source, ...frame.snapshot, board: clockBoard(source.board, frame.year, frame.turn) } : source
   const { board, seats, owners } = state
   const onSurface = view === 'surface'
   const single = source !== preview && source.gameType === 'planet'
@@ -1001,7 +996,7 @@ function render() {
   const turn = frame?.turn ?? source.turn
   const date = 'Year ' + year + (turn ? ' · Turn ' + turn + ' of 4' : '')
   const visibleEvents = source.events.filter(event => event.year === year && (!frame || event.seq <= frame.seq))
-  const imperialOrders = source.events.filter(event => ['sanctions', 'flagshipOrders', 'flagshipSalvage'].includes(event.type)
+  const imperialOrders = source.events.filter(event => ['sanctions', 'tradeAgreements', 'flagshipOrders', 'flagshipSalvage'].includes(event.type)
     && (!frame || event.seq <= frame.seq) && (event.forYear === year || event.forYear === year + 1))
   const planetSanctions = imperialOrders.filter(event => event.type === 'sanctions').flatMap(({ forYear, sanctions }) =>
     sanctions.map(order => ({ ...order, forYear })))
@@ -1010,19 +1005,27 @@ function render() {
   const name = id => seats.find(seat => seat.id === id)?.name ?? id
   const planet = board.planets.find(world => world.id === worldId) ?? board.planets[0]
   worldId = planet.id
-  $('perspective').textContent = onSurface ? 'Admiral’s view' : 'Emperor’s view'
-  $('view-heading').textContent = onSurface ? planet.name : 'Orbital orrery'
-  const description = onSurface && typeof planet.description === 'string' ? planet.description.trim() : ''
-  $('planet-description').textContent = description
-  $('planet-description').hidden = !description
-  const totalMetros = planet.surface.filter(id => board.regions[id].metro && board.regions[id].special?.type !== 'nativeHub').length
-  $('summary').textContent = onSurface ? date + (single ? ` · ${Math.floor(totalMetros / 2) + 1} of ${totalMetros} metropolises to win` : '')
-    : board.planets.length + (board.planets.length === 1 ? ' planet' : ' planets')
-    + ' · ' + board.gateways.length + (board.gateways.length === 1 ? ' gateway pair' : ' gateway pairs') + ' · Seed ' + board.seed
-    + (source !== preview && source.planetsToWin ? ` · Victory at ${source.planetsToWin} ${source.planetsToWin === 1 ? 'planet' : 'planets'}` : '')
+  $('view-heading').textContent = onSurface ? planet.name : 'System View'
+  $('view-heading').title = onSurface ? planet.description ?? '' : ''
+  const goal = $('victory-goal')
+  if (single) {
+    const total = planet.surface.filter(id => board.regions[id].metro && board.regions[id].special?.type !== 'nativeHub').length
+    goal.textContent = `${Math.floor(total / 2) + 1} of ${total} metropolises to win`
+  } else {
+    goal.textContent = source !== preview && source.planetsToWin
+      ? `${source.planetsToWin} ${source.planetsToWin === 1 ? 'planet' : 'planets'} to win` : ''
+  }
+  goal.hidden = !goal.textContent
   $('orbital-year').textContent = 'Year ' + String(year).padStart(2, '0')
-  $('sanction-key').hidden = planetSanctions.length === 0
-  orrery.update(state, year, factionsOnBoard(board, seats), planetSanctions)
+  const orderUnits = activeMapUnits()
+  const orbitalState = !onSurface && orderUnits.size ? {
+    ...state,
+    fleet: state.fleet.map(ship => {
+      const draft = orderUnits.get(ship.id)
+      return draft ? { ...ship, planet: draft.read().planet } : ship
+    }),
+  } : state
+  orrery.update(orbitalState, year, factionsOnBoard(board, seats), planetSanctions)
   const live = !!match && match.status === 'running'
   const beforeLaunch = source === preview
   const last = source.events.at(-1)
@@ -1054,7 +1057,6 @@ function render() {
     score.append(title, node('small', `${metros} ${metros === 1 ? 'metropolis' : 'metropolises'} | ${ports} ${ports === 1 ? 'starport' : 'starports'}`))
     return score
   }))
-  const orderUnits = activeMapUnits()
   if (onSurface || activeVisit) renderMap(state, planet, orders, drafts, orderUnits)
   renderFleetTray(state, planet, onSurface, orderUnits)
   $('map-order-controls').hidden = orderUnits.size === 0
@@ -1081,6 +1083,7 @@ function render() {
       const fallbackPhase = event.type === 'fallback' ? event.phase
         ?? ({ imperialConference: 'Imperial deliberations', briefings: 'Admiral briefings' }[event.stage]) : undefined
       const imperialLabel = event.type === 'sanctions' ? 'Sanctions · Year ' + event.forYear
+        : event.type === 'tradeAgreements' ? 'Trade Agreements · Year ' + event.forYear
         : event.type === 'flagshipOrders' ? 'Flagships · Year ' + event.forYear
           : event.type === 'flagshipSalvage' ? 'Flagship salvage · Year ' + event.forYear : undefined
       const label = fallbackPhase ?? imperialLabel ?? labels[event.type] ?? (event.round
@@ -1301,7 +1304,6 @@ $('setting-tilt').addEventListener('input', event => {
   localStorage.setItem('stellar-tilt', event.target.value)
 })
 $('back-to-system').addEventListener('click', () => visitPlanet(null))
-compactMap.addEventListener('change', fitSurfaceMap)
 async function setSound(enabled, confirm = true) {
   soundEnabled = await sound.setEnabled(enabled)
   $('sound').textContent = soundEnabled ? 'Sound on' : 'Sound off'

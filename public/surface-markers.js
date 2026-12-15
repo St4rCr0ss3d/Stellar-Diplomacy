@@ -1,15 +1,29 @@
 const gatewayColors = ['#34d399', '#38bdf8', '#f472b6', '#fbbf24', '#a78bfa', '#fb7185', '#2dd4bf']
-const symbolColors = { metro: '#f7bb58', starport: '#7ddfff', gateway: '#c4a7ff', special: '#d9a3fa' }
+const ink = '#091523'
 
-// Planet Maker v3 draws these same silhouettes on its canvas.
+// The orbital renderer uses these two markers when the camera dives toward a world.
 export const structureIcons = {
   weaponDepot: {
-    outline: 'M0-10L10 0 0 10-10 0Z', detail: 'M-4.5-4.5L4.5 4.5M4.5-4.5L-4.5 4.5',
-    fill: '#0b0f19eb', stroke: '#fb923c', detailColor: '#ffedd5', detailWidth: 2,
+    outline: 'M0-11L11 0 0 11-11 0Z', stroke: '#ff9138', width: 2.3,
+    detail: 'M-4.7-4.7L4.7 4.7M4.7-4.7L-4.7 4.7', detailColor: '#fffaf2', detailWidth: 2.3,
   },
   stronghold: {
-    outline: 'M0-10L8.5-6V1.5Q8.5 7.5 0 10.5Q-8.5 7.5-8.5 1.5V-6Z', detail: 'M-3.5 1L0-3 3.5 1M0-3V5',
-    fill: '#1e1b4beb', stroke: '#818cf8', detailColor: '#e0e7ff', detailWidth: 1.8,
+    outline: 'M0-12L11-8V0Q11 8 0 13Q-11 8 -11 0V-8Z', stroke: '#b1adff', width: 1.4,
+    detail: 'M-7-5H-4V-2H-2V-6H2V-2H4V-5H7V0L5 1V5H2V2Q0-1 -2 2V5H-5V1L-7 0Z',
+  },
+}
+
+const emblems = {
+  ...structureIcons,
+  metro: {
+    outline: 'M0-13L11-6V6L0 13 -11 6V-6Z', stroke: '#ffbf50', width: 1.4,
+    detail: 'M-7 5V-1L-4-3V5H-2V-5L0-8 2-5V5H4V-3L7-1V5Z',
+    accent: 'M-4 7H4', accentColor: '#fff2be', accentWidth: 1,
+  },
+  starport: {
+    outline: 'M-8-10H8L12-4V5L7 10H-7L-12 5V-4Z', stroke: '#71e0ff', width: 1.4,
+    detail: 'M0-8L8 5 0 2 -8 5Z',
+    accent: 'M-3 6H3', accentColor: '#f5ffff', accentWidth: 1.6,
   },
 }
 
@@ -38,33 +52,31 @@ export function gatewayPairs(pairs) {
   }), endpoint => endpoint.region)
 }
 
-export function surfaceIcon(svg, type, [x, y], scale, { color = symbolColors[type], label = '', count = 0 } = {}) {
-  const mark = svg('g', { class: 'surface-icon', 'aria-hidden': 'true',
+export function surfaceIcon(svg, type, [x, y], scale, { color = '#c4a7ff', label = '', count = 0 } = {}) {
+  const mark = svg('g', { class: 'surface-icon', 'aria-hidden': 'true', 'data-structure': type,
     transform: 'translate(' + x + ' ' + y + ') scale(' + scale + ')' })
-  const structure = structureIcons[type]
-  if (structure) {
+  const emblem = emblems[type]
+  const line = (d, stroke, width) => svg('path', { d, fill: 'none', stroke, 'stroke-width': width,
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round' })
+  if (emblem) {
     mark.append(
-      svg('path', { d: structure.outline, fill: structure.fill, stroke: structure.stroke, 'stroke-width': 2.2 }),
-      svg('path', { d: structure.detail, fill: 'none', stroke: structure.detailColor, 'stroke-width': structure.detailWidth,
-        'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+      svg('path', { d: emblem.outline, fill: ink, stroke: ink, 'stroke-width': 3.5, 'stroke-linejoin': 'round' }),
+      line(emblem.outline, emblem.stroke, emblem.width),
+      emblem.detailWidth ? line(emblem.detail, emblem.detailColor, emblem.detailWidth)
+        : svg('path', { d: emblem.detail, fill: emblem.stroke }),
     )
-    return mark
-  }
-  mark.append(svg('circle', { r: 12, fill: '#0d1520', stroke: color,
-    'stroke-opacity': type === 'gateway' ? 1 : .78, 'stroke-width': type === 'gateway' ? 1.8 : 1.1 }))
-
-  if (type === 'metro') {
-    mark.append(svg('path', { d: 'M-8 5V2Q-8-4 0-4Q8-4 8 2V5Z', fill: color }),
-      svg('path', { d: 'M0-8V1M-5 3H5', fill: 'none', stroke: '#fff1c6', 'stroke-width': 1.6, 'stroke-linecap': 'round' }))
-  } else if (type === 'starport') {
-    mark.append(svg('circle', { r: 7.7, fill: 'none', stroke: color, 'stroke-width': 1.1, 'stroke-opacity': .75 }),
-      svg('path', { d: 'M0-10V-7.8M10 0H7.8M0 10V7.8M-10 0H-7.8', stroke: color, 'stroke-width': 1.6 }),
-      svg('path', { d: 'M0-5L4.6 4 0 2.4-4.6 4Z', fill: '#d9f5ff' }))
+    if (emblem.accent) mark.append(line(emblem.accent, emblem.accentColor, emblem.accentWidth))
   } else if (type === 'gateway') {
-    mark.append(svg('text', { y: 3.2, fill: color, 'font-size': label.length > 2 ? 8 : 10,
-      'text-anchor': 'middle', class: 'gateway-id' }, label || 'G'))
+    mark.append(
+      svg('circle', { r: 11, fill: ink, stroke: color, 'stroke-width': 1.5 }),
+      svg('circle', { r: 8.5, fill: 'none', stroke: color, 'stroke-width': .6 }),
+      line('M0-13V-9M0 9V13M-13 0H-9M9 0H13', color, 2),
+      svg('text', { y: 3, fill: '#ebffff', 'font-size': label.length > 2 ? 7 : 9,
+        'text-anchor': 'middle', class: 'gateway-id' }, label || 'G'),
+    )
   } else {
-    mark.append(svg('path', { d: 'M0-8L2.7-2.7 8 0 2.7 2.7 0 8-2.7 2.7-8 0-2.7-2.7Z', fill: color }),
+    mark.append(svg('circle', { r: 12, fill: ink, stroke: '#d9a3fa', 'stroke-width': 1.1 }),
+      svg('path', { d: 'M0-8L2.7-2.7 8 0 2.7 2.7 0 8-2.7 2.7-8 0-2.7-2.7Z', fill: '#d9a3fa' }),
       svg('circle', { r: 1.8, fill: '#faf5ff' }))
   }
   if (count) mark.append(svg('text', { x: 7, y: 11, fill: '#e9f8ff', 'font-size': 9,

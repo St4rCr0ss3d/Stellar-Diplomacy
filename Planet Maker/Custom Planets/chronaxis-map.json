@@ -1,0 +1,996 @@
+{
+  "name": "Chronaxis",
+  "biome": "Ancient Mechanical World",
+  "description": "An artificial planet constructed by a vanished civilization. Its continents are enormous interlocking mechanical plates, slowly rotating around a colossal planetary engine.",
+  "maxStartingFactions": 4,
+  "stats": {
+    "totalMetropolises": 7,
+    "startingMetropolises": 7,
+    "totalStarports": 4,
+    "totalWeaponsDepots": 2,
+    "totalStrongholds": 1,
+    "totalGatewayPairs": 2,
+    "totalSpecialMarkers": 2,
+    "totalRegions": 30,
+    "totalHexes": 127,
+    "impassablePercent": 25
+  },
+  "bodies": [
+    {
+      "id": "body-1",
+      "name": "Chronaxis",
+      "radius": 6
+    }
+  ],
+  "regions": [
+    {
+      "id": "reg-1797318869156-587",
+      "bodyId": "body-1",
+      "name": "Clockwork Chasms",
+      "impassable": true,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": -3,
+          "r": -1
+        },
+        {
+          "q": -2,
+          "r": -2
+        },
+        {
+          "q": -1,
+          "r": -3
+        },
+        {
+          "q": 0,
+          "r": -4
+        },
+        {
+          "q": 1,
+          "r": -4
+        },
+        {
+          "q": 3,
+          "r": -4
+        },
+        {
+          "q": 4,
+          "r": -4
+        },
+        {
+          "q": 4,
+          "r": -3
+        },
+        {
+          "q": 4,
+          "r": -2
+        },
+        {
+          "q": 4,
+          "r": -1
+        },
+        {
+          "q": 3,
+          "r": 1
+        },
+        {
+          "q": 2,
+          "r": 2
+        },
+        {
+          "q": 1,
+          "r": 3
+        },
+        {
+          "q": 0,
+          "r": 4
+        },
+        {
+          "q": -1,
+          "r": 4
+        },
+        {
+          "q": -3,
+          "r": 4
+        },
+        {
+          "q": -4,
+          "r": 4
+        },
+        {
+          "q": -4,
+          "r": 3
+        },
+        {
+          "q": -4,
+          "r": 2
+        },
+        {
+          "q": -4,
+          "r": 1
+        },
+        {
+          "q": -2,
+          "r": 0
+        },
+        {
+          "q": -1,
+          "r": -1
+        },
+        {
+          "q": 2,
+          "r": -1
+        },
+        {
+          "q": 2,
+          "r": 0
+        },
+        {
+          "q": 1,
+          "r": 1
+        },
+        {
+          "q": -2,
+          "r": 1
+        },
+        {
+          "q": 0,
+          "r": -2
+        },
+        {
+          "q": 2,
+          "r": -2
+        },
+        {
+          "q": 1,
+          "r": -2
+        },
+        {
+          "q": -2,
+          "r": 2
+        },
+        {
+          "q": -1,
+          "r": 2
+        },
+        {
+          "q": 0,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1797318997651-627",
+      "bodyId": "body-1",
+      "name": "City of Twelve",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -5
+        },
+        {
+          "q": 3,
+          "r": -6
+        },
+        {
+          "q": 3,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319029604-64",
+      "bodyId": "body-1",
+      "name": "City of Nine",
+      "impassable": false,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": -5,
+          "r": -1
+        },
+        {
+          "q": -5,
+          "r": 0
+        },
+        {
+          "q": -6,
+          "r": 1
+        },
+        {
+          "q": -6,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319033659-88",
+      "bodyId": "body-1",
+      "name": "City of Three",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": 5,
+          "r": 0
+        },
+        {
+          "q": 6,
+          "r": -1
+        },
+        {
+          "q": 6,
+          "r": 0
+        },
+        {
+          "q": 5,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319036569-256",
+      "bodyId": "body-1",
+      "name": "City of Six",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": -3,
+          "r": 6
+        },
+        {
+          "q": -2,
+          "r": 5
+        },
+        {
+          "q": -3,
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319087779-488",
+      "bodyId": "body-1",
+      "name": "Prime Mover",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": 0,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": -1
+        },
+        {
+          "q": 1,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": 1
+        },
+        {
+          "q": -1,
+          "r": 1
+        },
+        {
+          "q": -1,
+          "r": 0
+        },
+        {
+          "q": 0,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319153318-171",
+      "bodyId": "body-1",
+      "name": "Left Escapement",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": -2,
+          "r": -1
+        },
+        {
+          "q": -3,
+          "r": 0
+        },
+        {
+          "q": -3,
+          "r": 1
+        },
+        {
+          "q": -4,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319167648-259",
+      "bodyId": "body-1",
+      "name": "Right Escapement",
+      "impassable": false,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": 3,
+          "r": -1
+        },
+        {
+          "q": 3,
+          "r": 0
+        },
+        {
+          "q": 2,
+          "r": 1
+        },
+        {
+          "q": 4,
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319171614-400",
+      "bodyId": "body-1",
+      "name": "Meridian Station",
+      "impassable": false,
+      "color": "#6366f1",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 3
+        },
+        {
+          "q": -1,
+          "r": 3
+        },
+        {
+          "q": -2,
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319175133-994",
+      "bodyId": "body-1",
+      "name": "Brass Cathedral",
+      "impassable": false,
+      "color": "#84cc16",
+      "hexes": [
+        {
+          "q": 1,
+          "r": -3
+        },
+        {
+          "q": 2,
+          "r": -3
+        },
+        {
+          "q": 2,
+          "r": -4
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319178355-259",
+      "bodyId": "body-1",
+      "name": "Cog Flats",
+      "impassable": false,
+      "color": "#fb923c",
+      "hexes": [
+        {
+          "q": 3,
+          "r": -3
+        },
+        {
+          "q": 3,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319181058-303",
+      "bodyId": "body-1",
+      "name": "Counterweight",
+      "impassable": false,
+      "color": "#22d3ee",
+      "hexes": [
+        {
+          "q": 1,
+          "r": 2
+        },
+        {
+          "q": 0,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319183673-645",
+      "bodyId": "body-1",
+      "name": "Lower Pulley",
+      "impassable": false,
+      "color": "#c084fc",
+      "hexes": [
+        {
+          "q": -3,
+          "r": 3
+        },
+        {
+          "q": -3,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319185896-779",
+      "bodyId": "body-1",
+      "name": "Upper Pulley",
+      "impassable": false,
+      "color": "#4ade80",
+      "hexes": [
+        {
+          "q": -1,
+          "r": -2
+        },
+        {
+          "q": 0,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319419697-440",
+      "bodyId": "body-1",
+      "name": "Worm Gear",
+      "impassable": false,
+      "color": "#f87171",
+      "hexes": [
+        {
+          "q": 4,
+          "r": -5
+        },
+        {
+          "q": 5,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319433658-468",
+      "bodyId": "body-1",
+      "name": "One Straight",
+      "impassable": false,
+      "color": "#38bdf8",
+      "hexes": [
+        {
+          "q": 4,
+          "r": -6
+        },
+        {
+          "q": 5,
+          "r": -6
+        },
+        {
+          "q": 6,
+          "r": -6
+        },
+        {
+          "q": 6,
+          "r": -5
+        },
+        {
+          "q": 6,
+          "r": -4
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319437593-375",
+      "bodyId": "body-1",
+      "name": "Time Governor",
+      "impassable": false,
+      "color": "#f59e0b",
+      "hexes": [
+        {
+          "q": 1,
+          "r": -5
+        },
+        {
+          "q": 0,
+          "r": -5
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319440104-706",
+      "bodyId": "body-1",
+      "name": "Eleven Straight",
+      "impassable": false,
+      "color": "#10b981",
+      "hexes": [
+        {
+          "q": 2,
+          "r": -6
+        },
+        {
+          "q": 1,
+          "r": -6
+        },
+        {
+          "q": 0,
+          "r": -6
+        },
+        {
+          "q": -1,
+          "r": -5
+        },
+        {
+          "q": -2,
+          "r": -4
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319444063-3",
+      "bodyId": "body-1",
+      "name": "Pendulum Catch Left",
+      "impassable": false,
+      "color": "#a855f7",
+      "hexes": [
+        {
+          "q": -4,
+          "r": 5
+        },
+        {
+          "q": -5,
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319448021-619",
+      "bodyId": "body-1",
+      "name": "Seven Straight",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": -4,
+          "r": 6
+        },
+        {
+          "q": -5,
+          "r": 6
+        },
+        {
+          "q": -6,
+          "r": 6
+        },
+        {
+          "q": -6,
+          "r": 5
+        },
+        {
+          "q": -6,
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319451907-540",
+      "bodyId": "body-1",
+      "name": "Pendulum Catch Right",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": -1,
+          "r": 5
+        },
+        {
+          "q": 0,
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "reg-1797319455625-719",
+      "bodyId": "body-1",
+      "name": "Five Straight",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": -2,
+          "r": 6
+        },
+        {
+          "q": -1,
+          "r": 6
+        },
+        {
+          "q": 0,
+          "r": 6
+        },
+        {
+          "q": 1,
+          "r": 5
+        },
+        {
+          "q": 2,
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "reg-1797320183122-677",
+      "bodyId": "body-1",
+      "name": "Winding Spring",
+      "impassable": false,
+      "color": "#f43f5e",
+      "hexes": [
+        {
+          "q": -4,
+          "r": -2
+        },
+        {
+          "q": -4,
+          "r": -1
+        }
+      ]
+    },
+    {
+      "id": "reg-1797320190591-850",
+      "bodyId": "body-1",
+      "name": "Falling Weight",
+      "impassable": false,
+      "color": "#eab308",
+      "hexes": [
+        {
+          "q": -5,
+          "r": 1
+        },
+        {
+          "q": -6,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1797320193062-758",
+      "bodyId": "body-1",
+      "name": "Unwinding Spring",
+      "impassable": false,
+      "color": "#14b8a6",
+      "hexes": [
+        {
+          "q": 5,
+          "r": -1
+        },
+        {
+          "q": 6,
+          "r": -2
+        }
+      ]
+    },
+    {
+      "id": "reg-1797320203265-14",
+      "bodyId": "body-1",
+      "name": "Rising Weight",
+      "impassable": false,
+      "color": "#ec4899",
+      "hexes": [
+        {
+          "q": 4,
+          "r": 1
+        },
+        {
+          "q": 4,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "reg-1797320207143-20",
+      "bodyId": "body-1",
+      "name": "Port of Ten",
+      "impassable": false,
+      "color": "#6366f1",
+      "hexes": [
+        {
+          "q": -3,
+          "r": -3
+        },
+        {
+          "q": -3,
+          "r": -2
+        },
+        {
+          "q": -2,
+          "r": -3
+        },
+        {
+          "q": -1,
+          "r": -4
+        }
+      ]
+    },
+    {
+      "id": "reg-1797320210894-810",
+      "bodyId": "body-1",
+      "name": "Port of Two",
+      "impassable": false,
+      "color": "#84cc16",
+      "hexes": [
+        {
+          "q": 5,
+          "r": -4
+        },
+        {
+          "q": 5,
+          "r": -3
+        },
+        {
+          "q": 5,
+          "r": -2
+        },
+        {
+          "q": 6,
+          "r": -3
+        }
+      ]
+    },
+    {
+      "id": "reg-1797320214324-752",
+      "bodyId": "body-1",
+      "name": "Port of Four",
+      "impassable": false,
+      "color": "#fb923c",
+      "hexes": [
+        {
+          "q": 3,
+          "r": 2
+        },
+        {
+          "q": 3,
+          "r": 3
+        },
+        {
+          "q": 2,
+          "r": 3
+        },
+        {
+          "q": 1,
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "reg-1797320218133-434",
+      "bodyId": "body-1",
+      "name": "Port of Eight",
+      "impassable": false,
+      "color": "#22d3ee",
+      "hexes": [
+        {
+          "q": -5,
+          "r": 2
+        },
+        {
+          "q": -5,
+          "r": 3
+        },
+        {
+          "q": -5,
+          "r": 4
+        },
+        {
+          "q": -6,
+          "r": 3
+        }
+      ]
+    }
+  ],
+  "markers": {
+    "metropolises": [
+      {
+        "bodyId": "body-1",
+        "q": 0,
+        "r": 0,
+        "regionId": "reg-1797319087779-488"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 3,
+        "r": -6,
+        "regionId": "reg-1797318997651-627"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 6,
+        "r": 0,
+        "regionId": "reg-1797319033659-88"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -6,
+        "r": 0,
+        "regionId": "reg-1797319029604-64"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -3,
+        "r": 6,
+        "regionId": "reg-1797319036569-256"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 2,
+        "r": -3,
+        "regionId": "reg-1797319175133-994"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -2,
+        "r": 3,
+        "regionId": "reg-1797319171614-400"
+      }
+    ],
+    "starports": [
+      {
+        "bodyId": "body-1",
+        "q": -6,
+        "r": 3,
+        "regionId": "reg-1797320218133-434"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 3,
+        "r": 3,
+        "regionId": "reg-1797320214324-752"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 6,
+        "r": -3,
+        "regionId": "reg-1797320210894-810"
+      },
+      {
+        "bodyId": "body-1",
+        "q": -3,
+        "r": -3,
+        "regionId": "reg-1797320207143-20"
+      }
+    ],
+    "weaponsDepots": [
+      {
+        "bodyId": "body-1",
+        "q": -3,
+        "r": 0,
+        "regionId": "reg-1797319153318-171"
+      },
+      {
+        "bodyId": "body-1",
+        "q": 3,
+        "r": 0,
+        "regionId": "reg-1797319167648-259"
+      }
+    ],
+    "strongholds": [
+      {
+        "bodyId": "body-1",
+        "q": 1,
+        "r": -1,
+        "regionId": "reg-1797319087779-488"
+      }
+    ],
+    "gateways": [
+      {
+        "id": "gw-1797319345012",
+        "from": {
+          "bodyId": "body-1",
+          "q": 0,
+          "r": -1
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": 2,
+          "r": -5
+        }
+      },
+      {
+        "id": "gw-1797319403194",
+        "from": {
+          "bodyId": "body-1",
+          "q": 1,
+          "r": 0
+        },
+        "to": {
+          "bodyId": "body-1",
+          "q": 2,
+          "r": -4
+        }
+      }
+    ],
+    "special": [
+      {
+        "id": "sp-1797319704188",
+        "bodyId": "body-1",
+        "q": -1,
+        "r": 0,
+        "label": "Minute Hand",
+        "note": "Gateway 1 shifts its connection at the end of every turn. It cycles from City of 12 to 3 to 6 to 9 before back to 12 at the beginning of each year"
+      },
+      {
+        "id": "sp-1797319839124",
+        "bodyId": "body-1",
+        "q": -1,
+        "r": 1,
+        "label": "Hour Hand",
+        "note": "Gateway 2 shifts its connection at the end of every year. It cycles from Brass Cathedral to Right Escapement to Merdian Station to Left Escapement then finally back to Brass Cathedral."
+      }
+    ]
+  },
+  "hexPalette": {
+    "planetClear": "#ebf1ff",
+    "planetObstruct": "#4f3f1c",
+    "moonClear": "#172554",
+    "moonObstruct": "#334155",
+    "extra1": "#575757",
+    "extra2": "#cacc28"
+  },
+  "hexColors": {
+    "body-1:-6,0": "extra1",
+    "body-1:-5,0": "extra1",
+    "body-1:-3,-3": "extra1",
+    "body-1:0,-6": "extra1",
+    "body-1:3,-6": "extra1",
+    "body-1:2,-5": "extra1",
+    "body-1:3,-5": "extra1",
+    "body-1:6,-6": "extra1",
+    "body-1:6,-3": "extra1",
+    "body-1:6,0": "extra1",
+    "body-1:5,0": "extra1",
+    "body-1:3,3": "extra1",
+    "body-1:0,6": "extra1",
+    "body-1:-3,6": "extra1",
+    "body-1:-2,5": "extra1",
+    "body-1:-3,5": "extra1",
+    "body-1:-6,6": "extra1",
+    "body-1:-6,3": "extra1",
+    "body-1:0,0": "extra1",
+    "body-1:-3,0": "extra2",
+    "body-1:-5,1": "extra2",
+    "body-1:-6,2": "extra2",
+    "body-1:-4,-1": "extra2",
+    "body-1:-4,-2": "extra2",
+    "body-1:3,0": "extra2",
+    "body-1:5,-1": "extra2",
+    "body-1:6,-2": "extra2",
+    "body-1:4,1": "extra2",
+    "body-1:4,2": "extra2",
+    "body-1:-2,3": "extra2",
+    "body-1:-1,3": "extra2",
+    "body-1:1,-3": "extra2",
+    "body-1:2,-3": "extra2",
+    "body-1:3,-1": "extra2",
+    "body-1:2,1": "extra2",
+    "body-1:-2,-1": "extra2",
+    "body-1:-3,1": "extra2",
+    "body-1:1,-5": "extra2",
+    "body-1:4,-5": "extra2",
+    "body-1:-1,5": "extra2",
+    "body-1:-4,5": "extra2"
+  }
+}

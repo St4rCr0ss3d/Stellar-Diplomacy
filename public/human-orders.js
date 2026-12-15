@@ -1,6 +1,6 @@
 const headings = {
   decree: 'Opening decree', preferences: 'Rank your starting planets', claim: 'Choose a starting metropolis',
-  deployment: 'Place your fleet', orders: 'Military orders', sanction: 'Year-end imperial order', briefings: 'Brief your admirals',
+  deployment: 'Place your fleet', orders: 'Military orders', sanction: 'Imperial order', briefings: 'Brief your admirals',
   supply: 'Army supply', retreats: 'Retreat orders',
 }
 
@@ -91,6 +91,7 @@ export function showDecision(task, sendMessage) {
     read = () => ({ orders: orders.map(unit => ({ id: unit.id, ...unit.read().order })),
       missions: missions.map(unit => unit.read().order).filter(Boolean) })
   } else if (view.stage === 'deployment') {
+    if (view.year === 1) box.append(element('p', 'Year 1 includes one free starship for every faction. From Year 2, negotiate Trade Agreements for extra ships.'))
     const destinations = ids => [{ label: 'Reserve', targets: ['reserve'], planet: null },
       ...ids.map(planet => ({ label: planets.get(planet), targets: [planet], planet }))]
     const regular = destinations(view.eligiblePlanets)
@@ -104,24 +105,34 @@ export function showDecision(task, sendMessage) {
       flagships.has(id) ? flagship : regular, { parent: fields }))
     read = () => ({ deployments: Object.fromEntries(fleet.map(unit => [unit.id, unit.read().planet])) })
   } else if (view.stage === 'sanction') {
-    const options = [['pass', 'Pass'], ['sanction', 'Sanction a faction']]
-    if (view.nextFleetSlots >= 2) options.push(['flagship', 'Trade two starships for a flagship'])
-    const choice = select(box, 'Imperial order', options)
+    box.append(element('p', `You have ${view.fleetSlots} regular ${view.fleetSlots === 1 ? 'ship' : 'ships'} from starports. All choices are revealed together.`))
+    const options = [['pass', 'Pass'], ['trade', 'Trade Agreement'], ['sanction', 'Sanction a faction']]
+    if (view.fleetSlots >= 2) options.push(['flagship', 'Commission a flagship'])
+    const choice = select(box, 'Year ' + view.year + ' order', options)
     const fields = element('div')
     fields.className = 'imperial-order-fields'
     fields.hidden = true
     box.append(fields)
     const target = select(fields, 'Faction', view.targets.map(id => [id, faction(id)]))
     const planet = select(fields, 'Planet', view.eligiblePlanets.map(id => [id, planets.get(id)]))
-    const detail = element('p', `The flagship replaces two starships for Year ${view.nextYear}. It ignores sanctions and can land an elite at any vacant starport.`)
+    const detail = element('p')
     detail.hidden = true
     box.append(detail)
     choice.addEventListener('change', () => {
-      fields.hidden = choice.value !== 'sanction'
-      detail.hidden = choice.value !== 'flagship'
+      fields.hidden = !['sanction', 'trade'].includes(choice.value)
+      planet.parentElement.hidden = choice.value !== 'sanction'
+      detail.hidden = choice.value === 'pass'
+      detail.textContent = {
+        trade: 'Give this faction one extra regular starship for this year. You keep your ships. Agreements stack and the recipient can choose any order.',
+        sanction: 'Block this faction’s regular ships from deploying to this planet for this year. Flagships can still deploy.',
+        flagship: 'Replace two regular ships with one flagship for this year. It ignores sanctions and can land an elite at any vacant starport.',
+      }[choice.value] ?? ''
     })
-    read = () => choice.value === 'flagship' ? { sanction: null, flagship: true }
-      : { sanction: choice.value === 'sanction' ? { target: target.value, planet: planet.value } : null }
+    read = () => {
+      if (choice.value === 'trade') return { sanction: null, trade: target.value }
+      if (choice.value === 'flagship') return { sanction: null, flagship: true }
+      return { sanction: choice.value === 'sanction' ? { target: target.value, planet: planet.value } : null }
+    }
   } else if (view.stage === 'briefings') {
     const fields = view.notePlanets.map(({ id, name }) => [id, textArea(box, name, 2400)])
     read = () => ({ planetNotes: Object.fromEntries(fields.map(([id, input]) => [id, input.value])) })

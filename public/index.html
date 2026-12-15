@@ -47,7 +47,7 @@
   </section>
   <main class="workspace" id="workspace" data-view="orbit" hidden>
     <div class="masthead">
-      <div class="view-title"><p id="perspective">Emperor’s view</p><h1 id="view-heading" tabindex="-1">Orbital orrery</h1><p id="planet-description" hidden></p><p id="summary">Loading system…</p></div>
+      <h1 id="view-heading" tabindex="-1">System View</h1>
       <div id="status" class="status waiting" role="status">Standby</div>
     </div>
     <p id="error" class="error" role="alert" hidden></p>
@@ -57,9 +57,14 @@
             <strong id="orbital-year">Year 01</strong>
             <label class="tilt-control">Orbital tilt <input id="tilt" type="range" min="27" max="70" value="52" aria-valuetext="52 degrees"><output id="tilt-angle" for="tilt">52°</output></label>
           </div>
-          <div class="map-top surface-only">
+          <div class="map-top surface-only surface-toolbar">
             <button id="back-to-system" class="quiet" type="button"><span aria-hidden="true">←</span> Solar system</button>
             <p id="world-info"></p>
+            <div class="surface-zoom" role="group" aria-label="Planet zoom">
+              <button class="quiet" type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+              <button class="quiet" type="button" id="zoom-fit" title="Fit planet to view" aria-label="Fit planet to view">100%</button>
+              <button class="quiet" type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+            </div>
           </div>
           <div id="playback" class="playback" hidden>
             <label for="frames" id="playback-period">Timeline</label>
@@ -68,22 +73,22 @@
           </div>
           <div id="viewport" class="camera-viewport">
             <canvas id="orrery" aria-hidden="true"></canvas>
+            <canvas id="orbiting-ships" aria-hidden="true"></canvas>
             <div id="planet-targets" role="group" aria-label="Orbital planets"></div>
             <div id="surface-scene" inert>
-              <svg id="hex-map" viewBox="0 -14 700 448" role="group" aria-label="Tactical hex map. Use the arrow keys to select a region."></svg>
+              <svg id="hex-map" viewBox="0 -14 700 448" role="group" aria-label="Tactical hex map. Use arrow keys to select a region. Scroll or pinch to zoom, drag terrain to pan, or press 0 to fit."></svg>
             </div>
           </div>
-          <div class="chart-footer">
+          <div class="chart-footer surface-only">
             <div class="legend" aria-label="Map legend">
               <span><span id="legend-metro" aria-hidden="true"></span> Metropolis</span>
               <span><span id="legend-starport" aria-hidden="true"></span> Starport</span>
               <span><span id="legend-gateway" aria-hidden="true"></span> Gateway pair</span>
-              <span class="orbit-only" id="sanction-key" hidden><span class="planet-sanction" aria-hidden="true">⊘</span> Fleet sanction</span>
-              <span class="surface-only"><span id="legend-weaponDepot" aria-hidden="true"></span> Weapons depot</span>
-              <span class="surface-only"><span id="legend-stronghold" aria-hidden="true"></span> Stronghold</span>
-              <span class="surface-only" id="blocked-terrain" hidden><span id="blocked-colors" aria-hidden="true"></span> Blocked terrain</span>
+              <span><span id="legend-weaponDepot" aria-hidden="true"></span> Weapons depot</span>
+              <span><span id="legend-stronghold" aria-hidden="true"></span> Stronghold</span>
+              <span id="blocked-terrain" hidden><span id="blocked-colors" aria-hidden="true"></span> Blocked terrain</span>
             </div>
-            <div class="order-key surface-only" aria-label="Order arrows" hidden>
+            <div class="order-key" aria-label="Order arrows" hidden>
               <span id="revealed-key" hidden></span><span id="draft-key" hidden>Your draft</span>
             </div>
           </div>
@@ -139,7 +144,7 @@
           </form>
         </section>
         <section class="panel campaign-standing orbit-only" aria-labelledby="standing-title">
-          <div class="section-head"><h2 id="standing-title">Faction standings</h2></div>
+          <div class="section-head"><div><h2 id="standing-title">Faction standings</h2><p id="victory-goal" hidden></p></div></div>
           <div id="scores"></div>
         </section>
         <section class="panel planet-effects surface-only" id="planet-effects" aria-labelledby="planet-effects-title" hidden inert>
@@ -189,15 +194,17 @@
     <div class="section-head"><h2>Planetary campaign rules</h2><form method="dialog"><button class="quiet">Close</button></form></div>
     <ol>
       <li>At the start of a solar campaign, players rank the planets. Agentic Conflict and Emperor mode open with public decrees. Admirals with a higher preference pick a starting metropolis first. Generated planets admit up to two starting factions with 3–4 metropolises, three with 5–6, four with 7–8, five with 9–10, and six with 11 or more. Authored worlds can set their own starting limits.</li>
-      <li>Each year starts with two rounds of imperial deliberation, or three in a five- or six-faction campaign. Each faction gets one starship plus one per controlled starport. Several ships can deploy to the same planet. Assignments are revealed together, then Emperors brief their Admirals.</li>
+      <li>Each controlled starport supplies one regular starship. In Year 1 every faction also gets one free ship. In solar campaigns, AI Emperors deliberate for two rounds each year, or three with five or six factions. Human players can negotiate while choosing their orders.</li>
+      <li>From Year 2, each Emperor secretly chooses one imperial action or passes. All orders are revealed together before deployment and last one year. A <strong>Trade Agreement</strong> gives another faction one extra regular starship. You keep your own ships. Multiple agreements stack and promises to reciprocate are voluntary.</li>
+      <li>A <strong>Sanction</strong> bars a rival’s regular ships from one open planet. <strong>Commission a flagship</strong> to exchange two ships supplied by starports for one flagship that ignores sanctions. Incoming trade ships arrive after this choice.</li>
+      <li>Several ships can deploy to the same planet. Assignments are revealed together, then Emperors brief their Admirals.</li>
       <li>Each year has four turns, alternating Transit and Settlement. At each Transit, planetside deliberations have zero rounds with up to two factions, one with three, and at most two with four to six. Ship-only factions skip round one when there are two rounds.</li>
       <li>On each Transit, a regular starship can support at strength 1 or land a walker at a vacant friendly metropolis or a vacant neutral or friendly starport. A flagship supports or lands at strength 1.5 and can use a vacant starport of any owner or a vacant friendly metropolis. A flagship lands a starred elite walker. Walkers take orders next turn and have their own supply slots until they expire at year end. Landings compete at full strength against other landings and advances. Ties bounce.</li>
       <li>Regular armies have strength 1. Elite armies have a star and strength 1.5. Ground support adds the supporting army’s full strength. Each weapons depot trains a randomly chosen local army as an elite for the year. Strongholds add +0.5 defense to a hold order in their region.</li>
       <li>Each outlined region is one space and holds at most one army. Armies move, support, and retreat between neighboring regions or across a gateway pair. A planet generates with zero, two, or three gateways in separate, non-touching regions. Mountains and oceans are impassable. Orders resolve simultaneously across planets.</li>
       <li>After each Settlement, armies claim occupied regions and each metropolis supplies one local army. At the start of the year, vacant controlled metropolises automatically replenish missing armies up to the local supply limit. Factions need an army or a ship to take local decisions.</li>
-      <li>Admirals report privately to the Emperor at year end. Each Emperor may sanction one rival on one planet or exchange two regular starships for one flagship. Either order lasts through the following year. Sanctions block regular starship deployments. Flagships can deploy to sanctioned worlds.</li>
-      <li>In 1 Planet skirmishes, capture a strict majority of the eligible metropolises at Settlement to win. Starships are assigned automatically each year. In Solar System Conflict, secure the required number of planets. A world normally falls when one faction owns all its metropolises, with exceptions for authored objectives.</li>
-      <li>In Human Conflict, use System diplomacy for public broadcasts or private dispatches to other factions during the game. The first locked submission in Transit, Settlement, fleet placement, or year-end imperial orders starts the optional countdown. Unsubmitted armies hold, ships take no mission or stay in reserve, and imperial orders default to a pass.</li>
+      <li>In 1 Planet skirmishes, capture a strict majority of the eligible metropolises at Settlement to win. Each faction gets one free ship plus one per starport every year, all assigned automatically. There are no imperial actions. In Solar System Conflict, secure the required number of planets. A world normally falls when one faction owns all its metropolises, with exceptions for authored objectives.</li>
+      <li>In Human Conflict, use System diplomacy for public broadcasts or private dispatches to other factions during the game. The first locked submission in Transit, Settlement, fleet placement, or imperial orders starts the optional countdown. Unsubmitted armies hold, ships take no mission or stay in reserve, and imperial orders default to a pass.</li>
     </ol>
   </dialog>
 </body>

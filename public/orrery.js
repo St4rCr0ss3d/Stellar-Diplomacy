@@ -1,5 +1,6 @@
 import { structureIcons } from './surface-markers.js'
-import { biomeKey } from './terrain.js'
+import { shipGlyph } from './unit-art.js'
+import { biomeKey, planetBiome } from './terrain.js'
 
 const TAU = Math.PI * 2
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value))
@@ -9,17 +10,22 @@ const smooth = (from, to, value) => {
   return t * t * (3 - 2 * t)
 }
 const phases = [-2.23, 0.37, 2.68, -0.52, -1.86, 0.98, 1.65, 3.12]
-const colors = [
-  [[28, 57, 75], [133, 151, 114], [220, 222, 174], '#a5d7f3'],
-  [[67, 41, 41], [179, 101, 65], [232, 166, 107], '#f4b990'],
-  [[33, 64, 75], [90, 143, 157], [194, 224, 219], '#a8e7ef'],
-  [[48, 45, 72], [137, 116, 158], [216, 186, 185], '#c4b7ff'],
-  [[43, 56, 48], [115, 156, 117], [201, 218, 156], '#c8e5a2'],
-  [[62, 50, 44], [173, 134, 90], [228, 205, 159], '#f9d797'],
-  [[36, 58, 85], [108, 133, 183], [202, 222, 237], '#a3bbff'],
-  [[65, 38, 60], [166, 104, 125], [226, 180, 189], '#ffadcc'],
-]
-const biomeColors = { oceanic: 2, desert: 5, 'gas giant + moons': 3, ecumenopolis: 6, jungle: 4, fungal: 7 }
+// Deep terrain, shallows, lowlands, highlands and atmospheric tint.
+const palettes = {
+  oceanic: [[9, 47, 105], [16, 181, 187], [70, 139, 102], [198, 172, 110], [70, 175, 255]],
+  desert: [[128, 48, 29], [209, 87, 38], [242, 139, 65], [255, 211, 147], [255, 146, 72]],
+  giant: [[58, 30, 105], [119, 73, 170], [184, 139, 211], [255, 210, 209], [167, 117, 255]],
+  volcanic: [[62, 22, 32], [255, 99, 25], [140, 55, 34], [247, 148, 64], [255, 102, 51]],
+  glacial: [[10, 55, 100], [32, 174, 216], [121, 198, 217], [195, 227, 240], [116, 211, 255]],
+  jungle: [[13, 56, 77], [78, 171, 123], [52, 132, 68], [180, 209, 83], [96, 229, 170]],
+  ecumenopolis: [[26, 37, 66], [72, 100, 137], [130, 157, 187], [216, 214, 202], [114, 171, 255]],
+  'ancient mechanical world': [[36, 29, 27], [105, 77, 43], [184, 135, 69], [255, 229, 168], [255, 184, 82]],
+  fungal: [[53, 23, 87], [194, 78, 149], [165, 72, 133], [255, 168, 153], [216, 97, 244]],
+  shattered: [[41, 34, 53], [115, 92, 122], [154, 126, 141], [225, 198, 187], [153, 129, 207]],
+  'tomb world': [[34, 38, 43], [89, 114, 111], [133, 132, 108], [222, 201, 148], [118, 191, 172]],
+  moon: [[44, 45, 54], [98, 95, 94], [140, 139, 143], [217, 210, 196], [124, 140, 172]],
+}
+const lightDirection = Math.atan2(-.6, -.8)
 const resourceColors = { metro: '#ffd899', starport: '#a6e0ff', gateway: '#eeb1ff' }
 const structurePaths = new Map()
 const seedOf = text => Array.from(text).reduce((hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619), 2166136261) >>> 0
@@ -60,37 +66,111 @@ function noise(x, y, seed) {
   return mix(mix(cell(ix, iy), cell(ix + 1, iy), u), mix(cell(ix, iy + 1), cell(ix + 1, iy + 1), u), v)
 }
 
-function texture(seed, tones, gasGiant = false) {
-  const size = 288
+function fbm(x, y, seed, octaves) {
+  let sum = 0
+  let weight = .53
+  for (let i = 0; i < octaves; i++) {
+    sum += weight * (noise(x, y, seed + i * 131) - .5)
+    const u = 1.61 * x + 1.32 * y
+    y = -1.32 * x + 1.61 * y + 13
+    x = u
+    weight *= .53
+  }
+  return sum
+}
+
+// Curved city blocks sit between ring roads and radial transit lines.
+function cityDistrict(u, v, seed) {
+  const col = Math.round(u)
+  const row = Math.round(v)
+  const x = u - col
+  const y = v - row
+  const radius = Math.hypot(x, y)
+  const angle = Math.atan2(y, x) + (seed % 8) * Math.PI / 16
+  const ring = Math.min(Math.abs(radius - .105), Math.abs(radius - .265), Math.abs(radius - .43))
+  const spoke = Math.abs(Math.sin(angle * 4)) * radius / 4
+  const transit = Math.min(ring, spoke, .5 - Math.abs(y))
+  const road = 1 - smooth(.002, .022, transit)
+  const block = noise(Math.floor(u * 21), Math.floor(v * 21), seed)
+  const sector = noise(col * 20 + Math.floor(radius * 11), row * 10 + Math.floor(angle * 4), seed + 13)
+  const tower = noise(Math.floor(u * 95), Math.floor(v * 95), seed + 8)
+  const hub = 1 - smooth(.015, .085, radius)
+  return {
+    metal: (.16 + block * .32 + sector * .4 + tower * .2) * (1 - road * .65),
+    lights: road * (.55 + sector * .7) + hub * 1.9 + (tower > .75 ? block * sector * 2 : 0),
+  }
+}
+
+// Bake the terrain, clouds and sunlight once per body. Rotate the shaded disk
+// toward the star during orbital motion, keeping tactical anchors map-aligned.
+function texture(seed, biome) {
+  const [deep, shoal, low, high, air] = palettes[biome]
+  const dry = ['desert', 'volcanic', 'shattered', 'moon', 'tomb world'].includes(biome)
+  const giant = biome === 'giant'
+  const city = biome === 'ecumenopolis' || biome === 'ancient mechanical world'
+  const size = biome === 'moon' ? 96 : city ? 384 : 224
   const raster = document.createElement('canvas')
   raster.width = raster.height = size
   const ctx = raster.getContext('2d')
   const pixels = ctx.createImageData(size, size)
-  const [sea, land, high] = tones
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const a = (x + 0.5) * 2 / size - 1
-      const b = (y + 0.5) * 2 / size - 1
-      const r = a * a + b * b
-      if (r >= 1) continue
-      const z = Math.sqrt(1 - r)
-      const u = Math.atan2(a, z) * 2.2
-      const v = Math.asin(b) * 2.2
-      const coarse = noise(u, v, seed)
-      const grain = noise(u * 7, v * 7, seed + 19)
-      const relief = 0.62 * coarse + 0.25 * noise(u * 2.9, v * 2.9, seed + 9) + 0.13 * grain
-      const cloud = noise(u * 2 + coarse, v * 6, seed + 263) + grain * 0.15
-      const snow = smooth(.66, .86, relief + (Math.abs(b) ** 5) * .21)
-      const fog = 0.57 * smooth(.57, .88, cloud)
-      const bands = (1 + Math.sin(v * 13 + noise(u * 2.5, v * 2.1, seed + 73) * 2.7)) / 2
-      const shore = gasGiant ? bands : smooth(.40, .53, relief)
-      const shading = (.63 + .37 * z) * (.87 + .22 * grain)
-      const i = (y * size + x) * 4
-      for (let channel = 0; channel < 3; channel++) {
-        const ground = mix(mix(sea[channel], land[channel], shore), high[channel], snow)
-        pixels.data[i + channel] = mix(ground * shading, 209 + channel * 9, fog)
+  const night = [3, 7, 19]
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      const x = (2 * i + 1) / size - 1
+      const y = (2 * j + 1) / size - 1
+      const d = x * x + y * y
+      if (d >= 1) continue
+      const z = Math.sqrt(1 - d)
+      const v = Math.asin(y * .963 + x * .27)
+      const a = Math.atan2(x * .963 - y * .27, z) * 2.5
+      const b = v * 2.5
+      const dot = (-x * .8 - y * .6) * .91 + z * .414
+      const day = smooth(-.17, .28, dot)
+      const light = .045 + day * (.42 + .61 * Math.sqrt(Math.max(0, dot)))
+      const scatter = (1 - z) ** 3 * (.21 + .81 * day) + .24 * Math.exp(-Math.abs(dot) * 6)
+      const rim = (1 - z) ** 9 * day * 140
+      const idx = (j * size + i) * 4
+      pixels.data[idx + 3] = 255 * clamp((1 - d) * size / 3)
+      if (city) {
+        const { metal, lights } = cityDistrict(a * .61 + .28, b * .61 - .19, seed)
+        const glow = lights * (.16 + .84 * (1 - day))
+        for (let k = 0; k < 3; k++) {
+          const panel = mix(deep[k], high[k], metal)
+          pixels.data[idx + k] = night[k] + panel * (light + .08) + scatter * air[k] + rim + glow * [255, 166, 69][k]
+        }
+        continue
       }
-      pixels.data[i + 3] = clamp((1 - Math.sqrt(r)) * size) * 255
+      const warp = fbm(a, b, seed + 22, 4)
+      const fine = fbm(a * 15, b * 15, seed + 43, 4)
+      const wind = fbm(a * 1.2, b * 1.6, seed + 123, 5)
+      if (giant) {
+        const lat = v * 11 + warp * 1.6 + wind * .62
+        const band = .5 + .24 * Math.sin(lat) + .18 * Math.sin(3 * lat) + .08 * Math.sin(8 * lat)
+          + .08 * Math.cos(17 * lat) + fine * .32
+        for (let k = 0; k < 3; k++) {
+          const sky = mix(mix(deep[k], low[k], band * 1.2), high[k], smooth(.58, .97, band))
+          pixels.data[idx + k] = night[k] + sky * light + scatter * air[k] + rim
+        }
+      } else {
+        const height = fbm(a + warp, b + warp * .7, seed, 8) + Math.abs(v) ** 4 * .043
+        const coarse = fbm(a * 2.7, b * 2.7, seed + 76, 5)
+        const ridges = 1 - Math.abs(fbm(a * 5 + warp * 6, b * 5, seed + 77, 5)) * 4
+        const elevation = height + coarse * .14 + fine * .08
+        const shore = dry ? smooth(-.18, .03, elevation) : smooth(.018, .035, elevation)
+        const shallows = dry ? smooth(-.26, .13, height + fine * .25) : smooth(-.062, .038, elevation) * .9
+        const snow = dry ? 0 : smooth(.72, 1.32, Math.abs(v) + elevation * .55 + coarse * .4)
+        const hills = clamp((elevation - .05) * 3 + coarse * 1.4 + fine * .9 + ridges * .22)
+        const wisp = fbm(a * 1.6 + wind * 1.8, b * 3.9 + warp * 5.7 + wind * 2.5, seed + 1, 7)
+        const clouds = biome === 'moon' ? 0 : smooth(.024, .31, wisp + wind * .7 + fine * .17) * (dry ? .38 : .92)
+        const spec = Math.exp(-((x + .47) ** 2 + (y + .33) ** 2) * 23) * (1 - shore) * 59
+        for (let k = 0; k < 3; k++) {
+          const sea = mix(deep[k], shoal[k], shallows)
+          const land = mix(low[k], high[k], hills)
+          const ground = mix(sea, land, shore) * (1 + .24 * coarse + .21 * ridges * shore + .23 * fine)
+          const sky = mix(mix(ground, 242, snow), 240 + 5 * k, clouds)
+          pixels.data[idx + k] = night[k] + (sky + spec) * light + scatter * air[k] + rim
+        }
+      }
     }
   }
   ctx.putImageData(pixels, 0, 0)
@@ -132,29 +212,21 @@ function star(ctx, x, y, radius, detail) {
   ctx.stroke()
 }
 
-function shipGlyph(ctx, x, y, size, angle, color, flagship = false) {
-  ctx.save()
-  ctx.translate(x, y)
-  ctx.rotate(angle)
-  ctx.beginPath()
-  ctx.moveTo(size, 0)
-  if (flagship) {
-    ctx.lineTo(size * .08, -size * .44)
-    ctx.lineTo(size * .48, -size * .85)
-    ctx.lineTo(-size * .8, -size * .94)
-    ctx.lineTo(-size * .45, 0)
-    ctx.lineTo(-size * .8, size * .94)
-    ctx.lineTo(size * .48, size * .85)
-    ctx.lineTo(size * .08, size * .44)
-  } else {
-    ctx.lineTo(-size * .65, -size * .57)
-    ctx.lineTo(-size * .37, 0)
-    ctx.lineTo(-size * .65, size * .57)
-  }
-  ctx.closePath()
-  ctx.fillStyle = color
-  ctx.fill()
-  ctx.restore()
+export function fleetOrbit(fleet, radius, phase, now) {
+  const rx = radius * 1.52
+  const ry = radius + 3
+  const rotation = phase + TAU * (now % 14000) / 14000
+  const ships = fleet.map((ship, index) => {
+    const angle = rotation + index * TAU / fleet.length
+    const cos = Math.cos(angle)
+    const sin = Math.sin(angle)
+    return {
+      ...ship, position: [rx * cos, ry * sin],
+      angle: Math.atan2(ry * cos, -rx * sin),
+      size: clamp(radius * .23, 5, 7.5) * (ship.flagship ? 1.18 : 1),
+    }
+  })
+  return { rx, ry, ships }
 }
 
 function drawStructure(ctx, type, x, y, size) {
@@ -164,15 +236,20 @@ function drawStructure(ctx, type, x, y, size) {
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(size / 7, size / 7)
-  ctx.fillStyle = icon.fill
+  ctx.fillStyle = '#091523'
   ctx.fill(outline)
   ctx.strokeStyle = icon.stroke
-  ctx.lineWidth = 2.2
+  ctx.lineWidth = icon.width
   ctx.stroke(outline)
-  ctx.strokeStyle = icon.detailColor
-  ctx.lineWidth = icon.detailWidth
-  ctx.lineJoin = ctx.lineCap = 'round'
-  ctx.stroke(detail)
+  if (icon.detailWidth) {
+    ctx.strokeStyle = icon.detailColor
+    ctx.lineWidth = icon.detailWidth
+    ctx.lineJoin = ctx.lineCap = 'round'
+    ctx.stroke(detail)
+  } else {
+    ctx.fillStyle = icon.stroke
+    ctx.fill(detail)
+  }
   ctx.restore()
 }
 
@@ -181,36 +258,43 @@ function globe(ctx, object, x, y, starX, starY, progress, zoom) {
   const direction = Math.atan2(starY - y, starX - x)
   const dx = Math.cos(direction)
   const dy = Math.sin(direction)
-  const rim = world.tones[3]
-  circle(ctx, x, y, r * 1.13)
-  ctx.fillStyle = radial(ctx, x, y, r * 1.13, [[.72, rim + '64'], [.91, rim + '34'], [1, rim + '00']])
-  ctx.fill()
+  const rim = world.tint
+  ctx.fillStyle = radial(ctx, x, y, r * 1.34, [[.6, rim + 'b8'], [.74, rim + '47'], [.82, rim + '11'], [1, rim + '00']])
+  ctx.fillRect(x - r * 1.4, y - r * 1.4, r * 2.8, r * 2.8)
 
   ctx.save()
   circle(ctx, x, y, r)
   ctx.clip()
-  ctx.drawImage(world.texture, x - r, y - r, r * 2, r * 2)
-  const shade = ctx.createLinearGradient(x + dx * r, y + dy * r, x - dx * r, y - dy * r)
-  shade.addColorStop(0, '#ffebb22c')
-  shade.addColorStop(.44, '#0d111a12')
-  shade.addColorStop(.72, '#040914d0')
-  shade.addColorStop(1, '#030711f3')
-  ctx.fillStyle = shade
-  ctx.fillRect(x - r, y - r, 2 * r, 2 * r)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(direction - lightDirection)
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(world.texture, -r, -r, r * 2, r * 2)
+  ctx.restore()
   for (const mark of world.markers) {
     const mx = x + mark.x * r
     const my = y + mark.y * r
-    const night = smooth(.04, .52, -(mark.x * dx + mark.y * dy))
+    const night = smooth(-.22, .38, -(mark.x * dx + mark.y * dy))
     const size = clamp(r * .04, 1.1, 2.1)
     if (mark.type === 'metro') {
-      const glow = size * (1.9 + night * 1.8)
-      ctx.fillStyle = radial(ctx, mx, my, glow, [[0, '#ffe1a4e0'], [.31, '#ffba6464'], [1, '#ffb65b00']])
+      const lightSize = Math.max(1.12 / zoom, r * .013)
+      const glow = lightSize * 6.5
+      ctx.save()
+      ctx.globalCompositeOperation = 'lighter'
+      ctx.globalAlpha = .16 + .84 * night
+      ctx.fillStyle = radial(ctx, mx, my, glow, [[0, '#ffae66bb'], [.28, '#ff8d3f46'], [1, '#ff894100']])
       ctx.fillRect(mx - glow, my - glow, glow * 2, glow * 2)
-      ctx.fillStyle = '#ffe5b4'
-      for (const [ox, oy] of [[0, 0], [-.81, -.55], [.82, .41], [-.28, .88]]) {
-        circle(ctx, mx + ox * size, my + oy * size, (ox ? .25 : .49) * size)
+      const count = clamp(Math.round(r * zoom * .7), 4, 100)
+      for (let j = 0; j < count; j++) {
+        const angle = noise(j * 11, 3, mark.seed) * TAU
+        const spread = j ? noise(j * 6, 0, mark.seed + 32) ** 2 * r * .126 : 0
+        const offset = Math.cos(angle) * spread
+        circle(ctx, mx + offset, my + Math.sin(angle) * spread * .54 + offset * (mark.y - .15),
+          lightSize * (j ? .07 + .288 * noise(j * 9, 1, 2) : .6))
+        ctx.fillStyle = j % 4 ? '#f09547' : '#fffbd5'
         ctx.fill()
       }
+      ctx.restore()
     } else if (structureIcons[mark.type]) {
       drawStructure(ctx, mark.type, mx, my, size)
     } else {
@@ -235,18 +319,18 @@ function globe(ctx, object, x, y, starX, starY, progress, zoom) {
   if (progress > .1 && progress < .8) {
     for (const ship of object.ships) {
       const [sx, sy] = ship.position
-      shipGlyph(ctx, x + sx * .69 - dx * r * .28, y + sy * .69 - dy * r * .28, ship.size * 1.5, ship.angle, '#070a1280', ship.flagship)
+      shipGlyph(ctx, x + sx * .69 - dx * r * .28, y + sy * .69 - dy * r * .28, ship.size * 1.5, ship.angle, '#070a1280', ship.flagship, true)
     }
   }
   ctx.restore()
 
   const limb = ctx.createLinearGradient(x + dx * r, y + dy * r, x - dx * r, y - dy * r)
-  limb.addColorStop(0, rim + 'df')
-  limb.addColorStop(.55, rim + '5a')
-  limb.addColorStop(1, rim + '17')
+  limb.addColorStop(0, '#fffef0')
+  limb.addColorStop(.36, rim + 'e8')
+  limb.addColorStop(.7, rim + '1f')
   circle(ctx, x, y, r)
   ctx.strokeStyle = limb
-  ctx.lineWidth = Math.max(.7, Math.min(1.8, .9 * zoom))
+  ctx.lineWidth = Math.max(.73 / zoom, r * .009)
   ctx.stroke()
 }
 
@@ -275,8 +359,9 @@ function cloudBreach(ctx, width, height, progress, tint) {
   ctx.restore()
 }
 
-export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
+export function createOrrery({ canvas, shipCanvas, targets, surface, onPlanet, onLock }) {
   const ctx = canvas.getContext('2d')
+  const shipCtx = shipCanvas.getContext('2d')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const starDetail = Array.from({ length: 105 }, (_, i) => [i * 2.39996, Math.sqrt((i + .5) / 105), .018 + i % 5 * .008])
   let width = 0
@@ -292,9 +377,22 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
   let selected
   let progress = 0
   let frame = 0
+  let tracks
 
   function schedule() {
+    tracks = undefined
     if (!frame) frame = requestAnimationFrame(draw)
+  }
+
+  // Between map updates only the transparent ship layer needs to move.
+  function drawFleets(now) {
+    for (const { x, y, radius, phase, fleet } of tracks) {
+      const { ships } = fleetOrbit(fleet, radius, phase, reduced.matches ? 0 : now)
+      for (const ship of ships) {
+        shipGlyph(shipCtx, x + ship.position[0], y + ship.position[1], ship.size, ship.angle, ship.color, ship.flagship)
+      }
+    }
+    if (tracks.length && !reduced.matches) frame = requestAnimationFrame(draw)
   }
 
   const initials = name => name.trim().split(/\s+/).slice(0, 3).map(word => Array.from(word)[0]).join('').toUpperCase()
@@ -307,7 +405,7 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
         ?? Math.max(...planet.hexes.map(({ q, r }) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))))
       const orbitalRadius = primaryRadius === 0 ? 10 : primaryRadius
       const sizeScale = 1 + (orbitalRadius - 5) * .05
-      const tones = colors[biomeColors[biomeKey(planet.biome ?? '')]] ?? colors[index % colors.length]
+      const biome = biomeKey(planetBiome(planet, index))
       const markers = planet.hexes.filter(hex => hex.resource).map(hex => ({ ...hex, type: hex.resource }))
       if (!markers.length) {
         for (const id of planet.surface) {
@@ -346,18 +444,19 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
       fleetSlot.className = 'planet-fleet-slot'
       fleetSlot.hidden = true
       const parts = (planet.bodies ?? [{ id: undefined }]).map((body, i) => {
-        const colorsForBody = i === 0 ? tones : colors[(index + i * 2) % colors.length]
+        const material = body.radius === 0 ? 'giant' : i ? 'moon' : Object.hasOwn(palettes, biome) ? biome : 'oceanic'
+        const tint = '#' + palettes[material][4].map(channel => channel.toString(16).padStart(2, '0')).join('')
         const span = body.radius !== undefined ? body.radius * Math.sqrt(3)
           : Math.max(...planet.hexes.map(hex => Math.hypot(...hexPosition(hex.q, hex.r))))
         return {
-          tones: colorsForBody, texture: texture(seed + i * 97, colorsForBody, body.radius === 0),
+          tint, texture: texture(seed + i * 97, material),
           markers: markers.filter(mark => mark.bodyId === body.id).map(({ q, r, type }) => {
             const [x, y] = hexPosition(q, r).map(value => value * .76 / Math.max(1, span))
-            return { type, x, y }
+            return { type, x, y, seed: seed + q * 113 + r * 241 }
           }),
         }
       })
-      return { planet, index, seed, tones, parts, sizeScale, button, caption, control, banners, sanctions, description, tooltip, fleetSlot }
+      return { planet, index, seed, parts, sizeScale, button, caption, control, banners, sanctions, description, tooltip, fleetSlot }
     })
   }
 
@@ -383,9 +482,13 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
     const sanctionsByPlanet = Map.groupBy(sanctions, order => order.planet)
     const presence = new Map(board.planets.map(({ id }) => [id, new Set()]))
     for (const army of state.armies) presence.get(board.regions[army.at]?.planet)?.add(army.owner)
-    for (const ship of state.fleet) if (!ship.landed) presence.get(ship.planet)?.add(ship.owner)
+    const fleets = Map.groupBy(state.fleet.filter(ship => ship.planet && !ship.landed), ship => ship.planet)
+    const shipColors = new Map(factions.map(seat => [seat.id, seat.color]))
     for (const world of worlds) {
       const id = world.planet.id
+      const fleet = fleets.get(id) ?? []
+      for (const ship of fleet) presence.get(id).add(ship.owner)
+      world.fleet = fleet.map(ship => ({ color: shipColors.get(ship.owner) ?? '#dbe7f0', flagship: ship.flagship }))
       const winner = names.get(state.won[id])
       const present = factions.filter(faction => presence.get(id).has(faction.id))
       world.control.textContent = winner ? winner + ' control' : ''
@@ -464,13 +567,16 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
     width = rect.width
     height = rect.height
     scale = Math.min(devicePixelRatio || 1, 2)
-    canvas.width = Math.max(1, Math.round(width * scale))
-    canvas.height = Math.max(1, Math.round(height * scale))
+    canvas.width = shipCanvas.width = Math.max(1, Math.round(width * scale))
+    canvas.height = shipCanvas.height = Math.max(1, Math.round(height * scale))
+    shipCtx.setTransform(scale, 0, 0, scale, 0, 0)
     schedule()
   }
 
   function draw(now) {
     frame = 0
+    shipCtx.clearRect(0, 0, width, height)
+    if (tracks) return drawFleets(now)
     if (flight) {
       const fraction = clamp((now - flight.start) / flight.duration)
       progress = mix(flight.from, flight.to, smooth(0, 1, fraction))
@@ -505,7 +611,6 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
     const limitX = width * (width < 580 ? .387 : .408)
     const limitY = Math.min(height * .46 / Math.cos(27 * Math.PI / 180), limitX) * plane
     const camera = smooth(0, .94, progress)
-    const shipColors = new Map(state.seats.map(seat => [seat.id, seat.color]))
     const standardRadius = clamp(Math.min(width, height * 1.62) * .037, 14, 36)
     const orbits = worlds.map((world, i) => {
       const fraction = mix(.255, 1, i / Math.max(1, worlds.length - 1))
@@ -515,15 +620,7 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
       const ry = limitY * fraction
       const x = centerX + Math.cos(angle) * rx
       const y = centerY + Math.sin(angle) * ry
-      const ships = state.fleet.filter(ship => ship.planet === world.planet.id && !ship.landed).map((ship, j, fleet) => {
-        const a = j * TAU / fleet.length - 1.21 + angle * .4
-        return {
-          position: [Math.cos(a) * radius * 1.48, Math.sin(a) * radius * .85],
-          angle: a + Math.PI / 2, size: clamp(radius * .155, 3, 5.8) * (ship.flagship ? 1.28 : 1),
-          color: shipColors.get(ship.owner) ?? '#dbe7f0', flagship: ship.flagship,
-        }
-      })
-      return { world, x, y, rx, ry, radius, ships }
+      return { world, x, y, rx, ry, radius, fleet: world.fleet, phase: angle * .4 - 1.21 }
     })
     const target = orbits.find(object => object.world.planet.id === selected)
     const zoom = target ? Math.exp(Math.log(Math.max(width, height) * .74 / target.radius) * camera) : 1
@@ -546,10 +643,12 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
       }
       star(ctx, centerX, centerY, clamp(Math.min(width, height * 1.42) * .048, 24, 47), starDetail)
       for (const object of orbits.toSorted((a, b) => a.y - b.y)) {
-        const { x, y, ships, radius } = object
-        if (ships.length) {
+        const { x, y, fleet, radius, phase } = object
+        const orbit = fleetOrbit(fleet, radius, phase, reduced.matches ? 0 : now)
+        const ships = progress ? orbit.ships : []
+        if (fleet.length) {
           ctx.beginPath()
-          ctx.ellipse(x, y, radius * 1.48, radius * .85, 0, 0, TAU)
+          ctx.ellipse(x, y, orbit.rx, orbit.ry, 0, 0, TAU)
           ctx.lineWidth = .8 / zoom
           ctx.strokeStyle = '#acd8f265'
           ctx.stroke()
@@ -557,7 +656,7 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
         for (const ship of ships.filter(ship => ship.position[1] < 0)) {
           shipGlyph(ctx, x + ship.position[0], y + ship.position[1], ship.size, ship.angle, ship.color, ship.flagship)
         }
-        globe(ctx, { ...object, world: object.world.parts[0] }, x, y, centerX, centerY, object === target ? progress : 0, zoom)
+        globe(ctx, { radius, ships, world: object.world.parts[0] }, x, y, centerX, centerY, object === target ? progress : 0, zoom)
         for (const [i, part] of object.world.parts.slice(1).entries()) {
           const body = object.world.planet.bodies[i + 1]
           const angle = displayedYear * .35 + i * 2.6 + object.world.index
@@ -588,11 +687,16 @@ export function createOrrery({ canvas, targets, surface, onPlanet, onLock }) {
         }
       }
       ctx.restore()
-      cloudBreach(ctx, width, height, progress, target?.world.tones[3] ?? '#90b5d8')
+      cloudBreach(ctx, width, height, progress, target?.world.parts[0].tint ?? '#90b5d8')
+    }
+    if (progress === 0) {
+      tracks = orbits.filter(object => object.fleet.length)
+      drawFleets(now)
     }
     if (flight || yearTween) schedule()
   }
 
+  reduced.addEventListener('change', schedule)
   new ResizeObserver(resize).observe(canvas)
   return {
     update, setFleetMarkers, flightTo, setTilt(value) { tilt = value; schedule() },
